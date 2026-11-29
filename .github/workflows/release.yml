@@ -5,7 +5,8 @@
 #   2. build:   Linux AppImage and Windows installer + portable .exe, in parallel, uploaded to the draft
 #   3. publish: checks every file is there, then publishes the draft
 #
-# Builds apps/desktop-demo (the Electron MVP), the only app released this way.
+# Builds apps/desktop-demo (the desktop demo: the current web system in one Electron app), the only
+# app released this way. It's a root workspace: it bundles apps/api and builds the three web apps.
 #
 # Runs when `bun run release` pushes a v<version> tag. It can also be started by hand
 # (Actions tab > Release > Run workflow) to retry a tag whose run failed.
@@ -99,14 +100,16 @@ jobs:
         with:
           bun-version: 1.4.5
 
-      # postinstall rebuilds better-sqlite3 for Electron on this OS
+      # At the root: the desktop app is a workspace and builds the other apps' code. Electron's
+      # binary is downloaded by the desktop's postinstall; there are no native modules to rebuild.
       - name: Install dependencies
-        working-directory: apps/desktop-demo
         run: bun install --frozen-lockfile
 
+      # Typecheck, the three web apps (out/web), the migrations (out/drizzle), the main process
+      # with the API bundled in, and PGlite (out/pglite)
       - name: Typecheck and build
         working-directory: apps/desktop-demo
-        run: bun run build
+        run: bun run build:desktop
 
       # Uploads into the draft created above (electron-builder.yml has releaseType: draft)
       - name: Package and upload to the draft release

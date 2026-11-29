@@ -1,28 +1,21 @@
 # Masarat desktop demo
 
-The Electron MVP shown to the government agency. It has the fleet owner and government panels in
-one window, with simulated E-Sali payments and demo data. **It's frozen at 1.1.1**: production work
-happens in the web apps, and this copy keeps its own `src/shared` so it never breaks.
+The whole Masarat system in one app, for demonstrations: the landing page and login, the Company
+portal, the Government portal and the API. It runs on one machine with no server, database or
+internet connection (an embedded Postgres, PGlite, keeps the data). It's built from the current
+code: the real API and the real web apps.
 
-It's a separate bun project, not one of the root workspaces, so it has its own `bun.lock` and
-`node_modules`.
+From the repo root:
 
 ```bash
-bun install     # rebuilds better-sqlite3 for Electron
-bun run dev
+bun install
+bun run dev:demo
 ```
 
 On Linux, if Electron stops with "The SUID sandbox helper binary was found, but is not configured
-correctly", either fix the helper once:
+correctly", run `ELECTRON_DISABLE_SANDBOX=1 bun run dev:demo`.
 
-```bash
-sudo chown root node_modules/electron/dist/chrome-sandbox
-sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
-```
+The first start prepares the demo data (about 10 seconds). The login page lists the demo accounts
+(e.g. `ministry.demo` / `govt2026`, `nile.transport` / `nile2026`).
 
-or run with `ELECTRON_DISABLE_SANDBOX=1 bun run dev`.
-
-Demo accounts are listed on the login pages (e.g. `ministry.demo` / `govt2026`,
-`nile.transport` / `nile2026`).
-
-Releasing: see `CLAUDE.md` in this folder.
+How it works and how to release it: see `CLAUDE.md` in this folder.

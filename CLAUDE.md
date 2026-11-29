@@ -4,7 +4,7 @@
 
 Masarat is an electronic transport, manifests, and tax-collection system tailored for Sudan. Its goal is to improve how transport taxes are paid and collected.
 
-It started as an **Electron MVP / demo** for the relevant government agency (kept, frozen, in `apps/desktop-demo`). We are now building the **production web version**. External integrations (E-Sali, banks) are still **simulated** behind interfaces. OCR was removed: government staff review clearances instead (see _Government review_).
+It started as an **Electron MVP / demo** for the relevant government agency. We are now building the **production web version**; `apps/desktop-demo` packages that web system as one Electron app for demonstrations (see _Repo layout_). External integrations (E-Sali, banks) are still **simulated** behind interfaces. OCR was removed: government staff review clearances instead (see _Government review_).
 
 ## App shape
 
@@ -84,7 +84,7 @@ Login, both portals and the verify page work end to end on Postgres.
 
 ## Repo layout
 
-Bun workspaces (`apps/api`, `apps/site`, `apps/*-portal`, `packages/*`):
+Bun workspaces (`apps/api`, `apps/site`, `apps/*-portal`, `apps/desktop-demo`, `packages/*`, `e2e`):
 
 - `packages/shared` (`@masarat/shared/<module>`): domain rules in plain TS (plates, phones, permissions and roles, members and branches, trip cost and taxes, bill IDs, analytics filters, demo companies), used by the API and both portals.
 - `brand/`: the logo kit (see _Brand_).
@@ -99,7 +99,13 @@ Bun workspaces (`apps/api`, `apps/site`, `apps/*-portal`, `packages/*`):
 - `apps/owner-portal/src/components`: `fleet/`, `owner/` (profile), `company/` (`BranchesPanel`, `RolesPanel`), `OwnerWorkspace` (the sections, each behind its permission), and the trip form and list (`trips/TripForm`, `TripsPanel`, `CargoItemsEditor`, `DocumentsField`, …).
 - `apps/govt-portal/src/components/govt`: the dashboard, search, tax settings, report, exports and `users/`.
 - `apps/api/src`: `app.ts` (middleware and routes), `index.ts` (startup, then serves `app`), `routes/`, `http/` (context, cookie, middleware), `services/`, `db/` (`schema.ts`, `client.ts`, `migrate.ts`), `scripts/` (`createAdmin.ts`), `config.ts` (env from `apps/api/.env`, see `.env.example`: `APP_ENV`, `DATABASE_URL` (the `masarat_app` role), `MIGRATION_DATABASE_URL` (the owner), `REDIS_URL`, `S3_*`, `LOG_*`, `HOT_DAYS`, `MAX_IN_FLIGHT`, `EXPORT_CONCURRENCY`, `PORT`, `REUSE_PORT`, `STORAGE_DIR`, `DEMO_MODE`, `SITE_URL`, `OWNER_URL`, `GOVT_URL`, `COOKIE_DOMAIN`, `TRUST_PROXY`). Migrations are in `apps/api/drizzle`, tests in `apps/api/test` (services, and the HTTP routes through `app.request()`).
-- `apps/desktop-demo`: the Electron MVP as of 1.1.1. It's a **separate bun project** (its own `bun.lock`, not a workspace) with its own copy of `src/shared`, so changes here never break it. See its `CLAUDE.md`.
+- `apps/desktop-demo` (workspace `masarat-mvp`, 2.x): the **desktop demo**, the current system in one Electron app.
+  - Its main process bundles the real `apps/api/src`: the Hono app on Node, migrated and seeded on **PGlite** (Postgres in WASM, under the user's data folder).
+  - Only five infrastructure modules are swapped at build time: the db client, Redis and storage (memory and files), the export queue (in-process) and the log (`src/main/overrides`).
+  - It serves the three real web apps, built with its localhost URLs, to one window on ports 47300–47303.
+  - Changes to the web system reach it on the next build; don't change it to add features.
+  - Printing goes through a _Save as PDF / Print_ bridge, since Electron has no print preview. See its `CLAUDE.md`.
+  - (1.x was the old SQLite MVP, kept in git history.)
 
 Short paths in the rules below: `services/*` is `apps/api/src/services/*`. Component and `lib/` paths are in `packages/ui/src` or in the portal that owns them.
 
@@ -172,7 +178,7 @@ Short paths in the rules below: `services/*` is `apps/api/src/services/*`. Compo
   - A passenger trip's manifest is the **passenger manifest** (`PassengerManifestPage.tsx`) (كشف ركاب), numbered `PSG-<yyyy>-<manifestId 6 digits>` (`manifestNoFor`), so an officer tells it from the number: the bus, route, departure and arrival, carrier and driver, then the passengers (name, ID, seat, notes; each infant after the passenger whose seat they share) paginated like the cargo, the head count, ticket price and fares, and the carrier's and driver's signatures.
   - **Pagination** (`usePagedRows.ts`): the manifest renders a hidden copy of itself on one sheet with every cargo row, measures it (again once fonts load), and deals the rows out: page 1 opens with the vehicle, trip and parties table, later pages are titled "(تابع)" and repeat the cargo table header, and the total row, financial section and signatures stay together on the last page with at least one row above them.
   - The barcodes come from `bwip-js` (imported as `bwip-js/node`), rendered as SVG by the API (the main process in the demo).
-- **QR code** (`verifyUrl` in `packages/shared/src/billing.ts`): a link to the public verify page, `<SITE_URL>/verify/<certificates.qr_token>` (32 random hex characters), the same on both documents. The desktop demo still encodes its old JSON payload.
+- **QR code** (`verifyUrl` in `packages/shared/src/billing.ts`): a link to the public verify page, `<SITE_URL>/verify/<certificates.qr_token>` (32 random hex characters), the same on both documents. In the desktop demo it's the app's own `http://localhost:47301/verify/…`, which opens in the app but not on a phone.
 - **Verify page** (`apps/site/src/pages/VerifyPage.tsx`, `VerifyApp.tsx`; `GET /verify/:token`, `services/verify.ts`): public, no sign-in, and it never redirects (an officer may or may not be signed in). It shows **Valid** until the certificate's `valid_until`, then **Expired**; a revoked clearance shows **Revoked** (with the date, `revokedAt`, and that the vehicle isn't cleared to travel) whatever its validity; while a report is open it stays **Valid** with a **"Reported — under review"** band (`underReview`); a cancelled trip never had a certificate, so nothing is found. It shows the MNF / PSG and MSR numbers, plate, trip type, route, departure and estimated arrival, carrier, taxes and fees paid and issue date, plus when it was checked. A passenger trip shows its **head count** instead of the trip type ("48 passengers, 3 infants"), for the officer to compare with the bus. Only paid bills' certificates are found; an unknown or malformed token shows "No manifest found". **No sender, receiver, driver or passenger names or IDs** leave the API. The route allows 60 checks a minute per IP (`VERIFY_RATE_LIMIT`; `http/rateLimit.ts`, counted in Redis so every API instance shares it, and let through if Redis is down).
 
 ## Government dashboard & demo data
@@ -286,14 +292,14 @@ All from the repo root:
 - `bun run dev`: the API, the export worker and the three web apps together. Or one at a time: `bun run dev:api` (port 3000), `dev:site` (5175), `dev:owner` (5173), `dev:govt` (5174). Open http://localhost:5175 to log in.
 - `bun run --filter @masarat/api worker:exports`: the export worker (its own process in production; `bun run dev` starts it)
 - `bun run --filter @masarat/api user:create-admin <username> <phone> "<full name>"`: a government admin, for a new deployment
-- `bun run dev:demo`: the Electron demo. Run `bun install` in `apps/desktop-demo` first, since it isn't a workspace.
+- `bun run dev:demo`: the desktop demo (builds the web apps, then runs Electron). `bun run --filter masarat-mvp build:desktop` builds it, and `build:linux` / `build:win` package it.
 - `bun run typecheck`, `bun run test` (API), `bun run e2e` (end to end, its own stack), `bun run build` (the three web apps), `bun run lint`, `bun run format`
 - `bun run --filter @masarat/api trips:archive` (move due trips to the archive now), `storage:migrate` (attachments from the old disk layout to the bucket, once)
 - **Load test** (`loadtest/`, see its README): `loadtest/stack.sh` runs a separate Postgres (port 5434), the API (port 3100) and the export worker, each pinned to set CPUs, `bun run --filter @masarat/api load:seed` fills it with national-scale data (only a database named `*load*`), and `loadtest/run.sh` runs the k6 scenarios at a server size and load. `DB_POOL_MAX` sets the API's Postgres pool (default 10).
 
 ## Releasing
 
-Only the desktop demo has a release process for now: `bun run release`. See `apps/desktop-demo/CLAUDE.md`. The web deployment is still to be decided.
+Only the desktop demo has a release process for now: `bun run release` (a tag; GitHub Actions builds the AppImage and the Windows installer and portable `.exe` from the whole repo). See `apps/desktop-demo/CLAUDE.md`. The web deployment is still to be decided.
 
 ## Guidelines
 

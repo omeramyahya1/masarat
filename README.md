@@ -4,8 +4,8 @@ Electronic transport manifests and tax collection for Sudan: transport companies
 their branches, the system prices their taxes and fees, issues an E-Sali bill ID, and once it's paid issues the payment
 receipt and the authorized manifest with a QR code checkpoint officers can scan.
 
-The production version is being built for the web. The original Electron MVP is kept in
-`apps/desktop-demo`.
+The production version is being built for the web. `apps/desktop-demo` packages it as one
+Electron app for demonstrations.
 
 ## Layout
 
@@ -19,7 +19,7 @@ The production version is being built for the web. The original Electron MVP is 
 | `packages/ui`         | React components, i18n (English / Arabic) and styles the web apps use  |
 | `packages/api-client` | Typed client the web apps use to call the API                          |
 | `e2e`                 | End-to-end tests (Playwright), run against a stack of their own        |
-| `apps/desktop-demo`   | The Electron MVP (separate bun project, frozen)                        |
+| `apps/desktop-demo`   | The desktop demo: the whole system in one Electron app (PGlite)        |
 
 Docs: `docs/deployment/` (architecture, pre-deployment checklist, backup plan, sizing),
 `docs/testing/e2e-scenarios.md`, `loadtest/README.md`.
@@ -67,8 +67,7 @@ http://localhost:3000/openapi.json (OpenAPI, built from the routes' schemas).
 ## Desktop demo
 
 ```bash
-cd apps/desktop-demo && bun install   # once
-bun run dev:demo                      # from the root
+bun run dev:demo   # from the root: builds the web apps, then runs Electron
 ```
 
 See `apps/desktop-demo/README.md`.

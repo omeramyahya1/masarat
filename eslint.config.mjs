@@ -6,13 +6,11 @@ import eslintPluginReactHooks from 'eslint-plugin-react-hooks'
 import eslintPluginReactRefresh from 'eslint-plugin-react-refresh'
 
 export default defineConfig(
-  // apps/desktop-demo is a separate bun project with its own lint config
   {
     ignores: [
       '**/node_modules',
       '**/dist',
       '**/out',
-      'apps/desktop-demo/**',
       // Other checkouts of the repo (git worktrees), linted in their own right
       '.claude/**',
       'e2e/report/**',

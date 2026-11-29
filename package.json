@@ -8,6 +8,7 @@
     "apps/api",
     "apps/site",
     "apps/*-portal",
+    "apps/desktop-demo",
     "packages/*",
     "e2e"
   ],
@@ -17,7 +18,7 @@
     "dev:site": "bun --filter @masarat/site dev",
     "dev:owner": "bun --filter @masarat/owner-portal dev",
     "dev:govt": "bun --filter @masarat/govt-portal dev",
-    "dev:demo": "cd apps/desktop-demo && bun run dev",
+    "dev:demo": "bun run --filter masarat-mvp dev:desktop",
     "build": "bun --filter './apps/*' build",
     "typecheck": "bun --filter '*' typecheck",
     "test": "bun --filter @masarat/api test",
@@ -39,5 +40,10 @@
     "eslint-plugin-react-refresh": "^0.5.7",
     "prettier": "^3.9.10",
     "typescript": "^5.9.3"
-  }
+  },
+  "trustedDependencies": [
+    "electron",
+    "electron-winstaller",
+    "esbuild"
+  ]
 }

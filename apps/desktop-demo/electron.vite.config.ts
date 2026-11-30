@@ -9,8 +9,10 @@ import { normalizePath, type Plugin } from 'vite'
 const api = resolve(import.meta.dirname, '../api/src')
 const overrides = resolve(import.meta.dirname, 'src/main/overrides')
 
-// Production module → its desktop replacement, with the same exports. Paths are compared in
-// Vite's form (forward slashes, also on Windows).
+// Production module → its desktop replacement, with the same exports. Both sides are in Vite's
+// form (forward slashes, also on Windows): a replacement given as C:\…\db.ts would be a different
+// module id from the C:/…/db.ts that startup.ts imports, so the bundle would hold two copies of
+// it, and the API's copy of the database would never be opened.
 const OVERRIDES = new Map(
   [
     ['db/client.ts', 'db.ts'],
@@ -18,7 +20,7 @@ const OVERRIDES = new Map(
     ['services/storage.ts', 'storage.ts'],
     ['services/exportQueue.ts', 'exportQueue.ts'],
     ['log.ts', 'log.ts']
-  ].map(([from, to]) => [normalizePath(resolve(api, from)), resolve(overrides, to)])
+  ].map(([from, to]) => [normalizePath(resolve(api, from)), normalizePath(resolve(overrides, to))])
 )
 
 // Swaps the modules by their resolved path, so './redis', '../services/redis' and a desktop
@@ -37,6 +39,20 @@ function apiOverrides(): Plugin {
       const resolved = await this.resolve(source, importer, { ...options, skipSelf: true })
       const replacement = resolved && OVERRIDES.get(normalizePath(resolved.id))
       return replacement ? replacement : resolved
+    },
+    // Each override holds state (the open database, the in-memory Redis), so it must be bundled
+    // once. The same file under two ids (slashes, drive-letter case) fails the build here.
+    buildEnd(error) {
+      if (error) return
+      const seen = new Map<string, string>()
+      for (const id of this.getModuleIds()) {
+        const key = normalizePath(id).toLowerCase()
+        const other = seen.get(key)
+        if (other !== undefined && other !== id) {
+          this.error(`One module is bundled twice, as ${other} and ${id}`)
+        }
+        seen.set(key, id)
+      }
     }
   }
 }

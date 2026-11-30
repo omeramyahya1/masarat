@@ -33,6 +33,11 @@ this folder. Use bun, not npm. 1.x was the old Electron MVP (SQLite, its own cop
 
   `hono/bun`'s `getConnInfo` becomes `@hono/node-server`'s.
 
+  Replacement paths must be in Vite's form (`normalizePath`, forward slashes). On Windows a
+  `C:\…\db.ts` id differs from the `C:/…/db.ts` that `startup.ts` imports, so the bundle got two
+  copies of the db module, and the API's copy was never opened ("The demo database is not open
+  yet", 2.0.0). The build now fails if any module is bundled under two ids.
+
 - **PGlite vs postgres.js** (`overrides/db.ts`):
   - `execute()` returns a row array, as postgres.js does.
   - int8 values stay strings.

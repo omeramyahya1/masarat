@@ -1009,6 +1009,10 @@
         "route": "Route",
         "amount": "Amount",
         "status": "Status"
+      },
+      "home": {
+        "title": "Find a trip",
+        "body": "Search above by E-Sali bill ID, MNF-, PSG- or MSR- number, trip number, plate, a passenger's national ID or passport number, company, driver or city. Open a trip to check its documents and, if something is wrong, report it."
       }
     },
     "export": {

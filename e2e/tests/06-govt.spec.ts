@@ -5,7 +5,7 @@ import { ACCOUNTS, URLS, apiAs, authorizedTrip, exportText, logIn, openSection }
 
 test.describe('Government', () => {
   test('GOV-01 the dashboard opens on the last 30 days', async ({ page }) => {
-    await logIn(page, ACCOUNTS.agent, URLS.govt)
+    await logIn(page, ACCOUNTS.govtAdmin, URLS.govt)
     await expect(page.getByText('Revenue collected').first()).toBeVisible()
     await expect(page.getByText('Collection rate').first()).toBeVisible()
   })
@@ -44,7 +44,7 @@ test.describe('Government', () => {
   })
 
   test("GOV-05 data exports include passengers' IDs only when asked", async () => {
-    const govt = await apiAs(ACCOUNTS.agent, URLS.govt)
+    const govt = await apiAs(ACCOUNTS.govtAdmin, URLS.govt)
     const input = {
       filters: { range: { preset: '90d' }, category: 'passenger' },
       dateBasis: 'trip',
@@ -93,12 +93,22 @@ test.describe('Government', () => {
     expect(roles.join(' ')).not.toMatch(/admin/i)
   })
 
-  test('GOV-10 an agent has no admin sections', async ({ page }) => {
+  test('GOV-10 an agent has no sections: their home is the search', async ({ page }) => {
     await logIn(page, ACCOUNTS.agent, URLS.govt)
-    const nav = page.locator('nav')
-    for (const hidden of ['Taxes and fees', 'Settings', 'Users']) {
-      await expect(nav.getByRole('button', { name: hidden, exact: true })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Find a trip' })).toBeVisible()
+    for (const hidden of ['Overview', 'Reports', 'Taxes and fees', 'Settings', 'Users']) {
+      await expect(page.getByRole('button', { name: hidden, exact: true })).toHaveCount(0)
     }
+    await expect(page.getByRole('button', { name: 'Export', exact: true })).toHaveCount(0)
+  })
+
+  test('GOV-12 a supervisor opens on Reports, with no dashboard or exports', async ({ page }) => {
+    await logIn(page, ACCOUNTS.supervisor, URLS.govt)
+    const nav = page.locator('nav')
+    await expect(nav.getByRole('button', { name: 'Reports', exact: true })).toBeVisible()
+    await expect(nav.getByRole('button', { name: 'Overview', exact: true })).toHaveCount(0)
+    await expect(page.getByText('Revenue collected')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Export', exact: true })).toHaveCount(0)
   })
 })
 

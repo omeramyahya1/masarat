@@ -9,7 +9,7 @@ test.describe('Sessions and access', () => {
   })
 
   test('AUTH-02 a government user logs in to the government portal', async ({ page }) => {
-    await logIn(page, ACCOUNTS.agent, URLS.govt)
+    await logIn(page, ACCOUNTS.govtAdmin, URLS.govt)
     await expect(page.locator('nav').getByRole('button', { name: 'Overview' })).toBeVisible()
   })
 

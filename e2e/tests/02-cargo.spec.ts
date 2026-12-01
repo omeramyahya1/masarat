@@ -45,7 +45,7 @@ test.describe('Clerk: cargo trips', () => {
     await names.nth(1).fill('Form Receiver Co')
     await addresses.nth(1).fill('Port Sudan')
     await phones.nth(1).fill('0911000002')
-    await page.getByLabel('Item 1 cargo type').selectOption({ index: 1 })
+    await page.getByLabel('Item 1 cargo category').selectOption({ index: 1 })
     await page.getByLabel('Item 1 name').fill('Cement')
     await page.getByLabel('Item 1 weight').fill('12')
     await page.getByLabel('Item 1 packing type').fill('Sacks')

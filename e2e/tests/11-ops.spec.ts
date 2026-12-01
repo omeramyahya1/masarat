@@ -1,0 +1,91 @@
+import { expect, test } from '@playwright/test'
+import { ACCOUNTS, URLS, apiAs, authorizedTrip, logIn, openSection } from './support'
+
+// The platform operators' portal (ops.masarat.com)
+test.describe('Platform operators', () => {
+  test('OPS-01 the platform admin lands on the overview of the ops portal', async ({ page }) => {
+    await logIn(page, ACCOUNTS.opsAdmin, URLS.ops)
+    await expect(page.getByRole('heading', { name: 'Platform overview' })).toBeVisible()
+    await expect(page.getByText("Masarat's revenue").first()).toBeVisible()
+    const nav = page.locator('nav')
+    for (const section of ['Overview', 'Trips', 'Manifest fee', 'Statements'])
+      await expect(nav.getByRole('button', { name: section, exact: true })).toBeVisible()
+    await expect(nav.getByRole('button', { name: 'System', exact: true })).toHaveCount(0)
+  })
+
+  test('OPS-02 the trips by route, with the map', async ({ page }) => {
+    await logIn(page, ACCOUNTS.opsAdmin, URLS.ops)
+    await openSection(page, 'Trips')
+    await expect(page.getByRole('img', { name: 'Map of the trips by place' })).toBeVisible()
+    await expect(page.locator('main table tbody tr').first()).toBeVisible()
+  })
+
+  test('OPS-03 the platform admin changes the manifest fee; the next bill carries it; the government sees it read-only', async ({
+    page
+  }) => {
+    await logIn(page, ACCOUNTS.opsAdmin, URLS.ops)
+    await openSection(page, 'Manifest fee')
+    const cargo = page.locator('fieldset').filter({ hasText: 'Cargo trips' })
+    await cargo.getByRole('textbox').fill('2000')
+    await page.getByRole('button', { name: 'Review the change' }).click()
+    await expect(page.getByRole('heading', { name: 'Change the manifest fee?' })).toBeVisible()
+    await page.getByRole('button', { name: 'Change the fee' }).click()
+    await expect(page.getByText('The manifest fee is saved.')).toBeVisible()
+
+    // A bill generated now carries the new amount
+    const owner = await apiAs(ACCOUNTS.owner)
+    const id = await authorizedTrip(owner)
+    const trip = (await (await owner.get(`/trips/${id}`)).json()).data.trip
+    expect(trip.taxes.find((l: { code: string }) => l.code === 'manifest_fee').amount).toBe(2000)
+
+    // The government sees it as a fixed fee, changed by the platform, and can't edit it
+    const govt = await page.context().browser()!.newPage()
+    await logIn(govt, ACCOUNTS.govtAdmin, URLS.govt)
+    await openSection(govt, 'Taxes and fees')
+    const row = govt.locator('main table tbody tr').filter({ hasText: 'Manifest fee' }).first()
+    await expect(row.getByText('Fixed fee')).toBeVisible()
+    await expect(row.getByRole('button')).toHaveCount(0)
+    await expect(govt.getByText('Masarat platform').first()).toBeVisible()
+    await govt.close()
+
+    // Back to 1,500 for the other scenarios
+    const ops = await apiAs(ACCOUNTS.opsAdmin, URLS.ops)
+    expect(
+      (
+        await ops.put('/ops/manifest-fee', { data: { cargoValue: 1500, passengerValue: 1500 } })
+      ).ok()
+    ).toBeTruthy()
+  })
+
+  test('OPS-04 the platform admin prepares a month statement and downloads it', async ({
+    page
+  }) => {
+    await logIn(page, ACCOUNTS.opsAdmin, URLS.ops)
+    await openSection(page, 'Statements')
+    const download = page.waitForEvent('download', { timeout: 60_000 })
+    await page.getByRole('button', { name: 'Prepare the statement' }).click()
+    expect((await download).suggestedFilename()).toMatch(/^masarat-statement-\d{4}-\d{2}\.xlsx$/)
+    await expect(page.getByText(/^Downloaded:/)).toBeVisible()
+  })
+
+  test('OPS-05 the developer sees only the system, in English until they pick a language', async ({
+    page
+  }) => {
+    // No language cookie: the developer's portal opens in English by itself
+    await page.goto(`${URLS.site}/login`)
+    await page.locator('input[autocomplete=username]').fill(ACCOUNTS.opsDev.username)
+    await page.locator('input[autocomplete=current-password]').fill(ACCOUNTS.opsDev.password)
+    await page.locator('button[type=submit]').click()
+    await page.waitForURL(`${URLS.ops}/**`)
+    await expect(page.getByRole('heading', { name: 'System status' })).toBeVisible()
+    await expect(page.getByText('Background jobs')).toBeVisible()
+    await expect(page.getByText('platform.dev').first()).toBeVisible()
+    await expect(page.getByText('Platform overview')).toHaveCount(0)
+  })
+
+  test('OPS-06 the other portals send an ops account to its own', async ({ page }) => {
+    await logIn(page, ACCOUNTS.opsAdmin, URLS.ops)
+    await page.goto(`${URLS.govt}/`)
+    await page.waitForURL(`${URLS.ops}/**`)
+  })
+})

@@ -16,7 +16,8 @@ import {
 async function openGovtTrip(page: Page, id: number): Promise<void> {
   await page.getByRole('searchbox').first().fill(`#${id}`)
   await page.getByRole('button', { name: 'Search', exact: true }).click()
-  await page.locator('main table tbody tr').first().click()
+  // The visible results: a supervisor's Reports list stays mounted, hidden, behind them
+  await page.locator('main table tbody tr:visible').first().click()
   await expect(page.getByText('Transport company').first()).toBeVisible()
 }
 

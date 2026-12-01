@@ -1,7 +1,7 @@
 // End-to-end tests (docs/testing/e2e-scenarios.md): `bun run e2e` from the repo root. Needs the
 // local services (`bun run db:up`: Postgres, Redis, MinIO). Starts its own stack on separate
-// ports: a fresh masarat_e2e database (reset each run), the API in demo mode, and the three web
-// apps, then runs the scenarios in Chromium.
+// ports: a fresh masarat_e2e database (reset each run, with the two ops accounts), the API in demo
+// mode, and the four web apps, then runs the scenarios in Chromium.
 import { defineConfig, devices, type PlaywrightTestConfig } from '@playwright/test'
 import { E2E, URLS } from './env'
 
@@ -48,6 +48,7 @@ export default defineConfig({
     },
     web('site', URLS.site),
     web('owner-portal', URLS.owner),
-    web('govt-portal', URLS.govt)
+    web('govt-portal', URLS.govt),
+    web('ops-portal', URLS.ops)
   ]
 })

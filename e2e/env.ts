@@ -5,8 +5,12 @@ export const URLS = {
   api: `http://localhost:${API_PORT}`,
   site: 'http://localhost:5275',
   owner: 'http://localhost:5273',
-  govt: 'http://localhost:5274'
+  govt: 'http://localhost:5274',
+  ops: 'http://localhost:5276'
 }
+
+// The ops accounts' password (scripts/reset-db.ts makes them)
+export const OPS_PASSWORD = 'ops2026'
 
 const databaseUrl = 'postgres://masarat_app:masarat_app@localhost:5433/masarat_e2e'
 const migrationDatabaseUrl = 'postgres://masarat:masarat@localhost:5433/masarat_e2e'
@@ -24,6 +28,7 @@ export const E2E = {
     SITE_URL: URLS.site,
     OWNER_URL: URLS.owner,
     GOVT_URL: URLS.govt,
+    OPS_URL: URLS.ops,
     COOKIE_DOMAIN: '',
     S3_BUCKET: 'masarat-test',
     STORAGE_DIR: new URL('./.storage', import.meta.url).pathname,
@@ -38,6 +43,7 @@ export const E2E = {
     VITE_SITE_URL: URLS.site,
     VITE_OWNER_URL: URLS.owner,
     VITE_GOVT_URL: URLS.govt,
+    VITE_OPS_URL: URLS.ops,
     VITE_COOKIE_DOMAIN: ''
   }
 }

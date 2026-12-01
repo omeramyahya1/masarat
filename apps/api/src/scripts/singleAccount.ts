@@ -10,10 +10,9 @@
 import { and, eq, isNull, ne } from 'drizzle-orm'
 import { USERNAME_PATTERN } from '@masarat/shared/auth'
 import type { BuiltinRoleKey } from '@masarat/shared/permissions'
-import { getDb, isUniqueViolation, roles, users } from '../db'
+import { getDb, isUniqueViolation, roles, sessions, users } from '../db'
 import { accountPhone, hashPassword, isPhoneConflict, phoneTaken } from '../services/auth'
 import { temporaryPassword } from '../services/members'
-import { deleteUserSessions } from '../services/sessions'
 
 export type Outcome =
   | { ok: true; action: 'created' | 'updated'; username: string; password: string }
@@ -109,10 +108,14 @@ export async function createOrUpdateSingleAccount(
     .limit(1)
   if (phoneClash) return { ok: false, message: 'Not updated: phone_taken' }
 
-  await db
-    .update(users)
-    .set({ username, phone, fullName, passwordHash, mustChangePassword: true, disabledAt: null })
-    .where(eq(users.id, existing.id))
-  await deleteUserSessions(existing.id)
+  // The new password and the sign-out everywhere together: a failure leaves neither, so the
+  // command can simply be run again
+  await db.transaction(async (tx) => {
+    await tx
+      .update(users)
+      .set({ username, phone, fullName, passwordHash, mustChangePassword: true, disabledAt: null })
+      .where(eq(users.id, existing.id))
+    await tx.delete(sessions).where(eq(sessions.userId, existing.id))
+  })
   return { ok: true, action: 'updated', username, password }
 }

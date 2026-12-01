@@ -47,8 +47,12 @@ function syncDocument(lng: string): void {
   document.title = i18n.t('app.windowTitle')
 }
 
+// The language picked on this page, also when the cookie couldn't be written (blocked cookies)
+let picked: Language | null = null
+
 // The user picks a language (the header's switch): it's kept, and every site opens in it
 export function chooseLanguage(lng: Language): void {
+  picked = lng
   storeLanguage(lng)
   void i18n.changeLanguage(lng)
 }
@@ -56,7 +60,8 @@ export function chooseLanguage(lng: Language): void {
 // A portal's default for its account (the developer's ops portal opens in English), used only
 // until the user picks a language themselves. Nothing is stored, so the other sites keep theirs.
 export function applyAccountLanguage(lng: Language | undefined): void {
-  if (lng && chosenLanguage() === null && i18n.language !== lng) void i18n.changeLanguage(lng)
+  if (!lng || picked !== null || chosenLanguage() !== null) return
+  if (i18n.language !== lng) void i18n.changeLanguage(lng)
 }
 
 i18n.on('languageChanged', syncDocument)

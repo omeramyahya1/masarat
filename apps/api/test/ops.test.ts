@@ -3,7 +3,7 @@
 // government sees it read-only.
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { and, eq, isNull } from 'drizzle-orm'
-import { getDb, roles, users } from '../src/db'
+import { charges, getDb, roles, users } from '../src/db'
 import { createOrUpdateOpsUser } from '../src/scripts/createOpsUser'
 import { resetData, signedIn, type Browser } from './helpers'
 
@@ -235,6 +235,21 @@ describe('the manifest fee', () => {
       passengerValue: 1500
     })
     expect(passengersOnly.body.data.fee).toMatchObject({ cargoValue: null, passengerValue: 1500 })
+  })
+
+  test('saving switches it back on if the government had switched it off before', async () => {
+    await getDb().update(charges).set({ active: false }).where(eq(charges.code, 'manifest_fee'))
+    const saved = await opsAdmin.call('PUT', '/ops/manifest-fee', {
+      cargoValue: null,
+      passengerValue: 1500
+    })
+    expect(saved.body.data.fee.active).toBe(true)
+    expect(saved.body.data.history[0]).toMatchObject({
+      field: 'active',
+      oldValue: 'false',
+      newValue: 'true',
+      changedByKind: 'ops'
+    })
   })
 })
 

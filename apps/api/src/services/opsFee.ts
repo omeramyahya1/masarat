@@ -7,6 +7,9 @@
 // bill is generated); bills already issued keep the line they were issued with (manifest_charges).
 // Each changed value is logged in charge_changes under the platform admin, like the government's
 // changes to the other charges.
+//
+// The fee is always on for the platform admin: saving it switches it back on if the government had
+// switched it off before the fee became the platform's (logged as a change of `active`).
 import { desc, eq } from 'drizzle-orm'
 import { chargeChanges, charges, getDb, users } from '../db'
 import type { FleetResult } from '@masarat/shared/fleet'
@@ -41,7 +44,7 @@ export async function getManifestFee(db: Db = getDb()): Promise<ManifestFeeView>
   }
 }
 
-const FIELDS = ['cargoValue', 'passengerValue'] as const
+const FIELDS = ['cargoValue', 'passengerValue', 'active'] as const
 
 export async function updateManifestFee(
   userId: number,
@@ -62,19 +65,21 @@ export async function updateManifestFee(
     // A fee charged on no kind of trip would never be billed: switch it off instead (not offered)
     if (input.cargoValue === null && input.passengerValue === null)
       return { ok: false, error: 'invalid_charge' }
-    const changed = FIELDS.filter((field) => input[field] !== current[field])
+    const next = {
+      cargoValue: input.cargoValue,
+      passengerValue: input.passengerValue,
+      active: true
+    }
+    const changed = FIELDS.filter((field) => next[field] !== current[field])
     if (changed.length === 0) return { ok: true, data: null }
-    await tx
-      .update(charges)
-      .set({ cargoValue: input.cargoValue, passengerValue: input.passengerValue })
-      .where(eq(charges.id, current.id))
+    await tx.update(charges).set(next).where(eq(charges.id, current.id))
     const changedAt = new Date()
     await tx.insert(chargeChanges).values(
       changed.map((field) => ({
         chargeId: current.id,
         field,
         oldValue: current[field] === null ? null : String(current[field]),
-        newValue: input[field] === null ? null : String(input[field]),
+        newValue: next[field] === null ? null : String(next[field]),
         changedBy: userId,
         changedAt
       }))

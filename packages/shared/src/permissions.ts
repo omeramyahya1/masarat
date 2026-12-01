@@ -135,22 +135,17 @@ export const BUILTIN_ROLES: Record<
   },
   govt_admin: { kind: 'govt', scope: 'company', permissions: GOVT_PERMISSIONS },
   // Reviews the reports agents file: dismisses them or revokes the clearance, and cancels trips
-  // whose bill isn't paid yet
+  // whose bill isn't paid yet. No dashboard or exports: revenue and bulk data are the admin's
   govt_supervisor: {
     kind: 'govt',
     scope: 'company',
-    permissions: [
-      'govt.dashboard',
-      'govt.search',
-      'govt.exports',
-      'govt.reports.create',
-      'govt.reports.review'
-    ]
+    permissions: ['govt.search', 'govt.reports.create', 'govt.reports.review']
   },
+  // Checks clearances: finds a trip, views it read-only and reports it
   govt_agent: {
     kind: 'govt',
     scope: 'company',
-    permissions: ['govt.dashboard', 'govt.search', 'govt.exports', 'govt.reports.create']
+    permissions: ['govt.search', 'govt.reports.create']
   }
 }
 

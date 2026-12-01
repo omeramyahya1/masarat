@@ -46,21 +46,26 @@ describe('access', () => {
     }
   })
 
-  test('agents see the dashboard, search and exports, but not taxes and fees or users', async () => {
+  test('agents search and open trips, but see no dashboard, exports, taxes and fees or users', async () => {
     expect((await agent.call('GET', '/govt/search?query=nile')).status).toBe(200)
-    expect((await agent.call('GET', '/govt/companies')).status).toBe(200)
+    expect((await agent.call('GET', '/govt/reference')).status).toBe(200)
+    for (const [method, path] of [
+      ['GET', '/govt/companies'],
+      ['POST', '/govt/dashboard'],
+      ['POST', '/govt/dashboard/history'],
+      ['POST', '/govt/dashboard/today'],
+      ['POST', '/govt/exports'],
+      ['GET', '/govt/exports/current']
+    ]) {
+      expect((await agent.call(method, path, method === 'POST' ? {} : undefined)).status).toBe(403)
+    }
     expect((await agent.call('GET', '/govt/charges')).status).toBe(403)
     expect((await agent.call('POST', '/govt/charges', {})).status).toBe(403)
     expect((await agent.call('PUT', '/govt/charges/1', {})).status).toBe(403)
     expect((await agent.call('GET', '/govt/users')).status).toBe(403)
     const me = (await agent.call('GET', '/auth/me')).body.user
     expect(me).toMatchObject({ kind: 'govt', company: null, role: { key: 'govt_agent' } })
-    expect(me.permissions).toEqual([
-      'govt.dashboard',
-      'govt.search',
-      'govt.exports',
-      'govt.reports.create'
-    ])
+    expect(me.permissions).toEqual(['govt.search', 'govt.reports.create'])
   })
 })
 
@@ -460,5 +465,9 @@ describe('demo regenerate', () => {
     } finally {
       config.demoMode = true
     }
+  })
+
+  test('only from the dashboard: an agent is refused', async () => {
+    expect((await agent.call('POST', '/govt/demo/regenerate')).status).toBe(403)
   })
 })

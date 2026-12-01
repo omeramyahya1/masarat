@@ -3,7 +3,7 @@
 // needs its permission (packages/shared/src/permissions.ts).
 import { Hono } from 'hono'
 import { manifestFeeSchema } from '@masarat/shared/schemas'
-import { getManifestFee, updateManifestFee } from '../services/opsFee'
+import { manifestFeeView, updateManifestFee } from '../services/opsFee'
 import { send, type AppEnv } from '../http/context'
 import { requireKind, requirePermission, requireUser } from '../http/middleware'
 import { body, doc } from '../http/validate'
@@ -17,7 +17,7 @@ export const opsRoutes = new Hono<AppEnv>()
     '/manifest-fee',
     doc(O, 'The manifest fee and its changes'),
     requirePermission('ops.fee'),
-    async (c) => send(c, { ok: true, data: await getManifestFee() })
+    async (c) => send(c, { ok: true, data: await manifestFeeView() })
   )
   .put(
     '/manifest-fee',

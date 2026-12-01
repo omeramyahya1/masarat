@@ -89,8 +89,8 @@ export async function createOrUpdateSingleAccount(
     return {
       ok: false,
       message:
-        `A ${account.label} already exists (${existing.username}). There can only be one: remove ` +
-        'it by hand first (see docs/deployment/predeployment-checklist.md), then run this again.'
+        `A ${account.label} already exists (${existing.username}). There can only be one: take ` +
+        'the role from them by hand first (a database change by the operator), then run this again.'
     }
   }
 
@@ -109,13 +109,38 @@ export async function createOrUpdateSingleAccount(
   if (phoneClash) return { ok: false, message: 'Not updated: phone_taken' }
 
   // The new password and the sign-out everywhere together: a failure leaves neither, so the
-  // command can simply be run again
-  await db.transaction(async (tx) => {
-    await tx
-      .update(users)
-      .set({ username, phone, fullName, passwordHash, mustChangePassword: true, disabledAt: null })
-      .where(eq(users.id, existing.id))
-    await tx.delete(sessions).where(eq(sessions.userId, existing.id))
-  })
+  // command can simply be run again. The holder is locked first: one removed meanwhile is reported,
+  // not given a password that was never saved.
+  try {
+    const updated = await db.transaction(async (tx) => {
+      const [holder] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.id, existing.id), eq(users.roleId, role.id)))
+        .for('update')
+      if (!holder) return false
+      await tx
+        .update(users)
+        .set({
+          username,
+          phone,
+          fullName,
+          passwordHash,
+          mustChangePassword: true,
+          disabledAt: null
+        })
+        .where(eq(users.id, holder.id))
+      await tx.delete(sessions).where(eq(sessions.userId, holder.id))
+      return true
+    })
+    if (!updated)
+      return { ok: false, message: `Not updated: the ${account.label} changed meanwhile` }
+  } catch (error) {
+    // Taken by another account since the checks above
+    if (isPhoneConflict(error)) return { ok: false, message: 'Not updated: phone_taken' }
+    if (isUniqueViolation(error, 'users_username_unique'))
+      return { ok: false, message: 'Not updated: username_taken' }
+    throw error
+  }
   return { ok: true, action: 'updated', username, password }
 }

@@ -22,6 +22,13 @@ type Db = ReturnType<typeof getDb> | Tx
 
 const HISTORY_LIMIT = 50
 
+// The fee and its history from one snapshot, so the values and the log agree
+export const manifestFeeView = (): Promise<ManifestFeeView> =>
+  getDb().transaction((tx) => getManifestFee(tx), {
+    isolationLevel: 'repeatable read',
+    accessMode: 'read only'
+  })
+
 export async function getManifestFee(db: Db = getDb()): Promise<ManifestFeeView> {
   const [fee] = await db.select().from(charges).where(eq(charges.code, MANIFEST_FEE_CODE)).limit(1)
   const history = await db
@@ -50,7 +57,9 @@ export async function updateManifestFee(
   userId: number,
   input: ManifestFeeInput
 ): Promise<FleetResult<ManifestFeeView>> {
-  const result = await getDb().transaction(async (tx): Promise<FleetResult<null>> => {
+  // The answer is read inside the transaction, with the row still locked: it shows this change,
+  // and if reading it fails, the change is rolled back too (a retry can't apply it twice)
+  return getDb().transaction(async (tx): Promise<FleetResult<ManifestFeeView>> => {
     // Locked so two changes log their old values in order
     const [current] = await tx
       .select()
@@ -71,7 +80,7 @@ export async function updateManifestFee(
       active: true
     }
     const changed = FIELDS.filter((field) => next[field] !== current[field])
-    if (changed.length === 0) return { ok: true, data: null }
+    if (changed.length === 0) return { ok: true, data: await getManifestFee(tx) }
     await tx.update(charges).set(next).where(eq(charges.id, current.id))
     const changedAt = new Date()
     await tx.insert(chargeChanges).values(
@@ -84,7 +93,6 @@ export async function updateManifestFee(
         changedAt
       }))
     )
-    return { ok: true, data: null }
+    return { ok: true, data: await getManifestFee(tx) }
   })
-  return result.ok ? { ok: true, data: await getManifestFee() } : result
 }

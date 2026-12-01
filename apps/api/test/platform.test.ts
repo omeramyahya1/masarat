@@ -17,6 +17,7 @@ const PRODUCTION = {
   SITE_URL: 'https://masarat.com',
   OWNER_URL: 'https://owner.masarat.com',
   GOVT_URL: 'https://govt.masarat.com',
+  OPS_URL: 'https://ops.masarat.com',
   COOKIE_DOMAIN: '.masarat.com',
   REDIS_URL: 'redis://redis:6379',
   S3_ENDPOINT: 'https://storage.internal',
@@ -40,6 +41,13 @@ describe('production configuration', () => {
     expect(config.production).toBe(true)
     expect(config.cookieSecure).toBe(true)
     expect(config.log.pretty).toBe(false)
+    // The four web apps, and nothing else, may call the API with the cookie
+    expect(config.allowedOrigins).toEqual([
+      'https://masarat.com',
+      'https://owner.masarat.com',
+      'https://govt.masarat.com',
+      'https://ops.masarat.com'
+    ])
   })
 
   test('nothing falls back to a development default', () => {

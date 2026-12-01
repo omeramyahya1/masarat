@@ -19,14 +19,14 @@ const COOKIE_DOMAIN = import.meta.env.VITE_COOKIE_DOMAIN
 
 const isLanguage = (value: unknown): value is Language => LANGUAGES.includes(value as Language)
 
-// The user's last choice (cookies can be unavailable, so never throw)
-function storedLanguage(): Language {
+// The language the user picked, if they ever did (cookies can be unavailable, so never throw)
+function chosenLanguage(): Language | null {
   try {
     const match = document.cookie.match(new RegExp(`(?:^|; )${COOKIE_NAME}=([^;]*)`))
     const value = match?.[1]
-    return isLanguage(value) ? value : DEFAULT_LANGUAGE
+    return isLanguage(value) ? value : null
   } catch {
-    return DEFAULT_LANGUAGE
+    return null
   }
 }
 
@@ -45,7 +45,18 @@ function syncDocument(lng: string): void {
   document.documentElement.lang = lng
   document.documentElement.dir = RTL_LANGUAGES.includes(lng as Language) ? 'rtl' : 'ltr'
   document.title = i18n.t('app.windowTitle')
+}
+
+// The user picks a language (the header's switch): it's kept, and every site opens in it
+export function chooseLanguage(lng: Language): void {
   storeLanguage(lng)
+  void i18n.changeLanguage(lng)
+}
+
+// A portal's default for its account (the developer's ops portal opens in English), used only
+// until the user picks a language themselves. Nothing is stored, so the other sites keep theirs.
+export function applyAccountLanguage(lng: Language | undefined): void {
+  if (lng && chosenLanguage() === null && i18n.language !== lng) void i18n.changeLanguage(lng)
 }
 
 i18n.on('languageChanged', syncDocument)
@@ -55,7 +66,7 @@ i18n.use(initReactI18next).init({
     en: { translation: en },
     ar: { translation: ar }
   },
-  lng: storedLanguage(),
+  lng: chosenLanguage() ?? DEFAULT_LANGUAGE,
   fallbackLng: FALLBACK_LANGUAGE,
   supportedLngs: LANGUAGES,
   interpolation: {

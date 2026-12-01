@@ -21,6 +21,11 @@
       "tab": "Transport company",
       "title": "Company Portal",
       "subtitle": "Register trips, pay transport tax and receive authorized manifests."
+    },
+    "ops": {
+      "tab": "Platform",
+      "title": "Operations",
+      "subtitle": "Masarat's own dashboard: revenue, the manifest fee and the system's health."
     }
   },
   "auth": {
@@ -1457,7 +1462,9 @@
       "permissions": "What it can do",
       "save": "Save role"
     },
-    "govt_supervisor": "Government supervisor"
+    "govt_supervisor": "Government supervisor",
+    "ops_admin": "Platform admin",
+    "ops_dev": "Developer"
   },
   "branches": {
     "title": "Branches",

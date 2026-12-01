@@ -217,16 +217,17 @@ async function setMarker(db: Executor, key: string, value: number): Promise<void
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`)
 }
 
-async function marker(key: string): Promise<number | null> {
-  const [row] = await getDb().execute<{ value: number }>(
+async function marker(key: string, db: Executor = getDb()): Promise<number | null> {
+  const [row] = await db.execute<{ value: number }>(
     sql`SELECT value FROM system_settings WHERE key = ${key}`
   )
   return row ? Number(row.value) : null
 }
 
 // The last day the aggregates cover, or null
-export async function aggregatedThrough(): Promise<string | null> {
-  const n = await marker(THROUGH_KEY)
+// (read through `db` when the aggregates are: a replica's watermark must match its own rows)
+export async function aggregatedThrough(db: Executor = getDb()): Promise<string | null> {
+  const n = await marker(THROUGH_KEY, db)
   return n ? dayFromNumber(n) : null
 }
 

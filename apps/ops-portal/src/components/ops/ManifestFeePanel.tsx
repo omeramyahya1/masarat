@@ -107,7 +107,11 @@ function ManifestFeePanel(): React.JSX.Element {
       }
       setConfirming(null)
     } catch {
-      if (mounted.current) setNotice({ tone: 'error', message: t('fleet.errors.unknown') })
+      // Closed, so the message shows; the draft is kept for another try
+      if (mounted.current) {
+        setNotice({ tone: 'error', message: t('fleet.errors.unknown') })
+        setConfirming(null)
+      }
     } finally {
       if (mounted.current) setPending(false)
     }

@@ -70,7 +70,15 @@ function TripsMap({
               strokeLinejoin="round"
             >
               {state && (
-                <title>{title(format.isArabic ? state.nameAr : state.name, state.id)}</title>
+                <title>
+                  {/* By state, the state's trips; by city, just its name (the dots carry the
+                      cities' counts, and their ids aren't the states') */}
+                  {level === 'state'
+                    ? title(format.isArabic ? state.nameAr : state.name, state.id)
+                    : format.isArabic
+                      ? state.nameAr
+                      : state.name}
+                </title>
               )}
             </path>
           )

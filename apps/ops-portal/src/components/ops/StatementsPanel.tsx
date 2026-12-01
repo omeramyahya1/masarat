@@ -113,8 +113,14 @@ function StatementsPanel(): React.JSX.Element {
   }
 
   const cancel = async (id: string): Promise<void> => {
-    const result = await api.ops.statements.cancel(id)
-    if (result.ok && mounted.current) queryClient.setQueryData(queryKeys.statementJob, result.data)
+    try {
+      const result = await api.ops.statements.cancel(id)
+      if (!mounted.current) return
+      if (result.ok) queryClient.setQueryData(queryKeys.statementJob, result.data)
+      else setError(result.error as FleetErrorCode)
+    } catch {
+      if (mounted.current) setError('unknown')
+    }
   }
 
   return (

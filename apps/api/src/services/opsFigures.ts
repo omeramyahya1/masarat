@@ -50,7 +50,7 @@ export async function opsOverview(period: OpsPeriod): Promise<OpsOverview> {
   const range = opsRange(period)
   return cachedValue('ops:overview', range, cacheS(), async () => {
     const db = getReadDb()
-    const through = await aggregatedThrough()
+    const through = await aggregatedThrough(db)
     const yearStart = `${range.to.slice(0, 5)}01-01`
     const [revenue, monthly, billsPast, billsToday, growth, stale] = await Promise.all([
       // The period's revenue: the total, and each charge under its latest name
@@ -137,7 +137,7 @@ export async function opsTrips(period: OpsPeriod, level: OpsTripLevel): Promise<
   const range = opsRange(period)
   return cachedValue('ops:trips', { range, level }, cacheS(), async () => {
     const db = getReadDb()
-    const through = await aggregatedThrough()
+    const through = await aggregatedThrough(db)
     // A city's id, or its state's
     const place = (city: SQL): SQL =>
       level === 'city' ? city : sql`(SELECT state_id FROM cities WHERE id = ${city})`

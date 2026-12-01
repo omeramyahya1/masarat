@@ -18,6 +18,7 @@
     "dev:site": "bun --filter @masarat/site dev",
     "dev:owner": "bun --filter @masarat/owner-portal dev",
     "dev:govt": "bun --filter @masarat/govt-portal dev",
+    "dev:ops": "bun --filter @masarat/ops-portal dev",
     "dev:demo": "bun run --filter masarat-mvp dev:desktop",
     "build": "bun --filter './apps/*' build",
     "typecheck": "bun --filter '*' typecheck",

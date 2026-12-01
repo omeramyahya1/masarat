@@ -127,8 +127,16 @@ export interface ExportInput {
 // would pass it in any dataset is refused for Excel; CSV has no limit.
 export const EXCEL_MAX_ROWS = 1_048_575
 
-// Rows written per dataset
-export type ExportRows = Partial<Record<ExportDataset, number>>
+// The revenue statement's sheets with rows (the platform admin's monthly statement, ops.ts)
+export type StatementSheet = 'days' | 'bills'
+
+// Rows written per dataset (or per statement sheet)
+export type ExportRows = Partial<Record<ExportDataset | StatementSheet, number>>
+
+// What the export worker builds: the government's data export, or the platform admin's monthly
+// revenue statement. One queue for both, one export at a time per account.
+export const EXPORT_JOB_TYPES = ['data', 'revenue_statement'] as const
+export type ExportJobType = (typeof EXPORT_JOB_TYPES)[number]
 
 // Exports run as jobs on the export worker (apps/api/src/exportWorker.ts), queued in Redis: the
 // API queues one, the portal follows it and downloads the file once it's ready

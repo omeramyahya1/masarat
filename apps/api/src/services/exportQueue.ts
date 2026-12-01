@@ -20,8 +20,10 @@ import {
   type ExportInput,
   type ExportJob,
   type ExportJobStatus,
+  type ExportJobType,
   type ExportRows
 } from '@masarat/shared/exports'
+import type { RevenueStatementInput } from '@masarat/shared/ops'
 import { getDb, roles, users } from '../db'
 import { getRedis } from './redis'
 
@@ -39,10 +41,12 @@ export const exportKeys = {
   cancel: (id: string): string => `exports:cancel:${id}`
 }
 
-// What's kept for a job: the public view plus who asked, what for, and where its file is
+// What's kept for a job: the public view plus who asked, what for, and where its file is. A job
+// without a type (queued before statements existed) is a data export.
 export interface StoredExportJob extends Omit<ExportJob, 'ahead'> {
   ownerId: number
-  input: ExportInput
+  type?: ExportJobType
+  input: ExportInput | RevenueStatementInput
   fileKey: string | null
 }
 
@@ -105,15 +109,30 @@ redis.call('RPUSH', KEYS[3], ARGV[1])
 return 1`
 
 // Queues an export for the account; one at a time per account
-export async function queueExport(
+export const queueExport = (
   ownerId: number,
   input: ExportInput,
   now = Date.now()
+): Promise<QueueResult<ExportJob>> => admit(ownerId, 'data', input, now)
+
+// Queues the platform admin's revenue statement: the same queue and rules as an export
+export const queueStatement = (
+  ownerId: number,
+  input: RevenueStatementInput,
+  now = Date.now()
+): Promise<QueueResult<ExportJob>> => admit(ownerId, 'revenue_statement', input, now)
+
+async function admit(
+  ownerId: number,
+  type: ExportJobType,
+  input: ExportInput | RevenueStatementInput,
+  now: number
 ): Promise<QueueResult<ExportJob>> {
   const id = randomBytes(12).toString('hex')
   const job: StoredExportJob = {
     id,
     ownerId,
+    type,
     input,
     status: 'queued',
     createdAt: now,
@@ -193,8 +212,12 @@ export async function exportFile(
 
 // ---- The worker's side ----
 
-// As many exports at once as there are active accounts that may export (the government admin; at
-// least one); EXPORT_CONCURRENCY, when set, replaces it
+// The accounts that may queue work: the government admin (exports) and the platform admin
+// (statements)
+export const EXPORTING_ROLES = ['govt_admin', 'ops_admin'] as const
+
+// As many exports at once as there are active accounts that may export (at least one);
+// EXPORT_CONCURRENCY, when set, replaces it
 export async function exportConcurrency(override: number | null): Promise<number> {
   if (override !== null) return override
   const [row] = await getDb()
@@ -202,9 +225,22 @@ export async function exportConcurrency(override: number | null): Promise<number
     .from(users)
     .innerJoin(roles, eq(users.roleId, roles.id))
     .where(
-      and(eq(users.kind, 'govt'), isNull(users.disabledAt), inArray(roles.key, ['govt_admin']))
+      and(
+        isNull(roles.companyId),
+        isNull(users.disabledAt),
+        inArray(roles.key, [...EXPORTING_ROLES])
+      )
     )
   return Math.max(1, row?.n ?? 0)
+}
+
+// How many exports wait and how many are being prepared (the developer's status page)
+export async function queueSizes(): Promise<{ queued: number; running: number }> {
+  const [queued, running] = await Promise.all([
+    getRedis().send('LLEN', [exportKeys.queue]),
+    getRedis().send('ZCARD', [exportKeys.running])
+  ])
+  return { queued: Number(queued), running: Number(running) }
 }
 
 // Takes the next export when fewer than `limit` are being prepared, with a lease of `leaseMs`.

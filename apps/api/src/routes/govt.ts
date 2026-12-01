@@ -22,7 +22,6 @@ import { aggregateDashboard, resetDashboardFacts } from '../services/dashboardFa
 import { regenerateDemoData } from '../services/demoData'
 import { liftRequestTimeout } from '../http/timeout'
 import { findOwnedDocumentFile } from '../services/documents'
-import { exportContentType } from '../services/exports'
 import {
   cancelExport,
   exportFile,
@@ -37,24 +36,11 @@ import { cancelTrip } from '../services/reviews'
 import { getSettings, updateSettings } from '../services/settings'
 import { getReferenceData } from '../services/trips'
 import { fail, idParam, send, type AppEnv } from '../http/context'
-import { contentDisposition, sendFile } from '../http/files'
+import { sendFile } from '../http/files'
+import { download, exportId } from '../http/exports'
 import { requireKind, requirePermission, requireUser } from '../http/middleware'
 import { body, doc, query } from '../http/validate'
 import { sendTrip } from './reports'
-
-// An export id as the queue makes them (24 hex characters), or null
-const exportId = (raw: string): string | null => (/^[0-9a-f]{24}$/.test(raw) ? raw : null)
-
-const download = (name: string, body: ReadableStream<Uint8Array>, rows: object): Response =>
-  new Response(body, {
-    headers: {
-      'Content-Type': exportContentType(name),
-      'Content-Disposition': contentDisposition('attachment', name),
-      // Rows written per dataset, for the dialog's summary
-      'X-Export-Rows': JSON.stringify(rows),
-      'Cache-Control': 'private, no-store'
-    }
-  })
 
 const G = 'Government'
 

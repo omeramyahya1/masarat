@@ -14,7 +14,7 @@ Three web apps and one API, each on its own (sub)domain:
 2. **Company portal** (`apps/owner-portal`, `owner.masarat.com`; the folder and subdomain keep their old names for now): used by **transport companies** (شركات النقل) and their staff. It has the trips, vehicles, drivers, profile and, by permission, _Team_, _Branches_ and _Roles_.
 3. **Government portal** (`apps/govt-portal`, `govt.masarat.com`): used by government staff. It has the dashboard, search, exports and, for government admins, _Taxes and fees_ and _Users_.
 4. **API** (`apps/api`, `api.masarat.com`): one Hono app on Bun that all three call.
-5. **Ops** (`ops.masarat.com`, `OPS_URL` / `VITE_OPS_URL`, port 5176 locally): the platform operators' own dashboard, Masarat's side apart from the government (see _Platform operators_). Its accounts and API exist; the web app (`apps/ops-portal`) is next.
+5. **Ops portal** (`apps/ops-portal`, `ops.masarat.com`, `OPS_URL` / `VITE_OPS_URL`, port 5176 locally): the platform operators' own dashboard, Masarat's side apart from the government (see _Platform operators_).
 
 The Electron demo showed both panels in one window with a toggle. The web apps don't: the account's kind (`users.kind`: `company`, `govt` or `ops`) decides the portal.
 
@@ -241,6 +241,15 @@ Masarat's own side (`ops.masarat.com`), apart from the government: business figu
 - **Made from the server's shell**, like the government admin: `bun run --filter @masarat/api ops:create-user <admin|dev> <username> <phone> "<full name>"` (`scripts/createOpsUser.ts`) prints a temporary password. Production only creates a role's account when nobody holds it; development updates the holder. Both commands share `scripts/singleAccount.ts`.
 - They log in on masarat.com like everyone (`PORTAL_URLS.ops`). The government's _Users_ never offers or lists them: the government's roles are its fixed keys (`sideRoles` in `services/members.ts`), not every role without a company. `accountOf` keeps only the permissions of the account's own kind (`KIND_PERMISSIONS`).
 - Routes: `routes/ops.ts`, under `/ops` (`requireKind('ops')` and the permission per route).
+- **The portal** (`apps/ops-portal/src/components/ops/OpsWorkspace.tsx`), one section per permission:
+  - **Overview** (`ops.business`, `GET /ops/overview?period=today|month|ytd`, `services/opsFigures.ts`): what was paid through the system, Masarat's cut (the bills' `manifest_fee` lines), the government's fees by charge, the share of bills issued in the period that are paid, new companies and vehicles, and Masarat's cut per month of the year (what to ask MOF to transfer). Revenue reads `daily_revenue` (exact, real time); bills read the nightly aggregates plus today's live `payments`.
+  - **Trips** (`ops.business`, `GET /ops/trips?period=…&level=city|state`, `/ops/reference`): every booked trip by route and status (the aggregates' `status` rows plus today's live `manifests`), as a table and an offline SVG map of the states (`components/map/sudanStates.ts`, generated from geoBoundaries' SDN ADM1, CC BY 4.0; shaded by state, or a dot per city). No map library or tile server.
+  - **Manifest fee** (`ops.fee`): the amounts per kind of trip, a confirmation dialog showing old → new, and the change log.
+  - **Statements** (`ops.statements`, `/ops/statements`): a month's manifest fees as an Arabic Excel workbook (summary, per day, optionally every bill with its bill ID, receipt number, company and fee), for settling with MOF. A bill counts in the month E-Sali reported it paid. It's the export queue's second job type (`queueStatement`, `type: 'revenue_statement'`, `services/revenueStatement.ts`), built by the export worker from the bills' own lines; one at a time per account; the platform admin counts towards `exportConcurrency` with the government admin. The portal sends the Arabic labels (`ops.statements.file.*`).
+  - **System** (`ops.system`, `GET /ops/system`, `services/opsSystem.ts`): sessions active in the last 2 h by account kind and the ops accounts online, this instance's readiness checks, the database's size and connections (and a replica's lag), Redis's memory, the export queue's sizes (`queueSizes`), each job's last run (`runJob` writes `jobs:last:<name>` in Redis, `jobRuns`), the aggregates' last day and the revenue summary's state, and a link to Grafana (`VITE_GRAFANA_URL`).
+  - Answers are cached in Redis (a minute for the figures, 15 s for the system; none when `DASHBOARD_CACHE_S=0`, as in the tests) and read through `getReadDb()`: the replica when `REPLICA_DATABASE_URL` is set, the primary otherwise.
+- `Card`, `Segmented`, `KpiCard` and `BarList` live in `packages/ui/src/components/ui/` (the government portal re-exports them).
+- The ops portal isn't in the desktop demo (it's internal to Masarat). The e2e stack runs it on port 5276 with its two accounts made by `e2e/scripts/reset-db.ts` (`platform.admin` / `platform.dev`, `ops2026`).
 
 ## Government review
 
@@ -302,7 +311,7 @@ All from the repo root:
 
 - `bun install`
 - `bun run db:up` / `db:down` (local Postgres on 5433, Redis on 6380, MinIO on 9000 with its console on 9001, and the buckets; `compose.yaml`), `bun run db:migrate`, `bun run db:generate` (new migration from `schema.ts`)
-- `bun run dev`: the API, the export worker and the three web apps together. Or one at a time: `bun run dev:api` (port 3000), `dev:site` (5175), `dev:owner` (5173), `dev:govt` (5174). Open http://localhost:5175 to log in.
+- `bun run dev`: the API, the export worker and the four web apps together. Or one at a time: `bun run dev:api` (port 3000), `dev:site` (5175), `dev:owner` (5173), `dev:govt` (5174), `dev:ops` (5176). Open http://localhost:5175 to log in.
 - `bun run --filter @masarat/api worker:exports`: the export worker (its own process in production; `bun run dev` starts it)
 - `bun run --filter @masarat/api user:create-admin <username> <phone> "<full name>"`: a government admin, for a new deployment
 - `bun run --filter @masarat/api ops:create-user <admin|dev> <username> <phone> "<full name>"`: the platform admin or the developer (ops.masarat.com), one of each

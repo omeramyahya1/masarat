@@ -9,8 +9,10 @@ import {
   type ExportInput,
   type ExportJob,
   type ExportJobStatus,
+  type ExportJobType,
   type ExportRows
 } from '@masarat/shared/exports'
+import type { RevenueStatementInput } from '@masarat/shared/ops'
 import { getDb, roles, users } from '../../../../api/src/db'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -27,7 +29,8 @@ export const exportKeys = {
 
 export interface StoredExportJob extends Omit<ExportJob, 'ahead'> {
   ownerId: number
-  input: ExportInput
+  type?: ExportJobType
+  input: ExportInput | RevenueStatementInput
   fileKey: string | null
 }
 
@@ -83,10 +86,23 @@ export type QueueResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: 'export_in_progress' | 'export_not_found' | 'export_not_ready' }
 
-export async function queueExport(
+export const queueExport = (
   ownerId: number,
   input: ExportInput,
   now = Date.now()
+): Promise<QueueResult<ExportJob>> => admit(ownerId, 'data', input, now)
+
+export const queueStatement = (
+  ownerId: number,
+  input: RevenueStatementInput,
+  now = Date.now()
+): Promise<QueueResult<ExportJob>> => admit(ownerId, 'revenue_statement', input, now)
+
+async function admit(
+  ownerId: number,
+  type: ExportJobType,
+  input: ExportInput | RevenueStatementInput,
+  now: number
 ): Promise<QueueResult<ExportJob>> {
   const current = active.get(ownerId)
   const currentJob = current ? readJob(current) : null
@@ -97,6 +113,7 @@ export async function queueExport(
   const job: StoredExportJob = {
     id,
     ownerId,
+    type,
     input,
     status: 'queued',
     createdAt: now,
@@ -157,6 +174,8 @@ export async function exportFile(
 
 // ---- The worker's side ----
 
+export const EXPORTING_ROLES = ['govt_admin', 'ops_admin'] as const
+
 export async function exportConcurrency(override: number | null): Promise<number> {
   if (override !== null) return override
   const [row] = await getDb()
@@ -164,9 +183,17 @@ export async function exportConcurrency(override: number | null): Promise<number
     .from(users)
     .innerJoin(roles, eq(users.roleId, roles.id))
     .where(
-      and(eq(users.kind, 'govt'), isNull(users.disabledAt), inArray(roles.key, ['govt_admin']))
+      and(
+        isNull(roles.companyId),
+        isNull(users.disabledAt),
+        inArray(roles.key, [...EXPORTING_ROLES])
+      )
     )
   return Math.max(1, row?.n ?? 0)
+}
+
+export async function queueSizes(): Promise<{ queued: number; running: number }> {
+  return { queued: queue.length, running: running.size }
 }
 
 export async function claimExport(

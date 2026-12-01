@@ -347,7 +347,8 @@
       "report_open": "This trip has already been reported. A supervisor is reviewing it.",
       "report_not_found": "Report not found.",
       "report_closed": "This report has already been decided.",
-      "invalid_review": "Choose a reason and write a note of up to 500 characters."
+      "invalid_review": "Choose a reason and write a note of up to 500 characters.",
+      "invalid_month": "Pick a month that has started."
     },
     "groupSummary": "{{count}} vehicles",
     "list": {
@@ -1653,5 +1654,222 @@
         "status": "Status"
       }
     }
+  },
+  "ops": {
+    "sections": "Sections",
+    "tabs": {
+      "overview": "Overview",
+      "trips": "Trips",
+      "fee": "Manifest fee",
+      "statements": "Statements",
+      "system": "System"
+    },
+    "period": {
+      "label": "Period",
+      "today": "Today",
+      "month": "This month",
+      "ytd": "Year to date"
+    },
+    "refresh": "Refresh",
+    "error": "These figures couldn't be loaded. Try again.",
+    "range": "{{from}} to {{to}}",
+    "overview": {
+      "title": "Platform overview",
+      "subtitle": "What was paid through Masarat, and Masarat's own cut: the manifest fee.",
+      "stale": "The revenue summary is being rebuilt, so revenue may be incomplete for a few minutes.",
+      "kpis": {
+        "platformFee": "Masarat's revenue",
+        "platformFeeHint": "Manifest fees on {{value}} paid bills",
+        "revenue": "Total paid through the system",
+        "revenueHint": "Taxes and fees on {{value}} bills",
+        "paidShare": "Bills paid",
+        "paidShareHint": "{{paid}} of {{issued}} bills issued in the period",
+        "companies": "New transport companies",
+        "vehicles": "New vehicles",
+        "inPeriod": "Registered in the period"
+      },
+      "govtFees": {
+        "title": "Government taxes and fees",
+        "hint": "Collected for the government on the same bills."
+      },
+      "monthly": {
+        "title": "Masarat's revenue by month ({{year}})",
+        "hint": "What to ask the Ministry of Finance to transfer for each month.",
+        "month": "Month",
+        "bills": "Bills",
+        "amount": "Amount",
+        "total": "Total"
+      },
+      "empty": "Nothing in this period yet."
+    },
+    "trips": {
+      "title": "Trips from and to",
+      "subtitle": "Every trip booked in the period, by route and status.",
+      "level": {
+        "label": "Show",
+        "city": "Cities",
+        "state": "States"
+      },
+      "direction": {
+        "label": "On the map",
+        "both": "All trips",
+        "outgoing": "Leaving",
+        "incoming": "Arriving"
+      },
+      "total": "{{value}} trips",
+      "map": {
+        "title": "Map",
+        "fewer": "Fewer",
+        "more": "More",
+        "attribution": "State borders: geoBoundaries (CC BY 4.0).",
+        "place": "{{name}}: {{outgoing}} leaving, {{incoming}} arriving",
+        "label": "Map of the trips by place"
+      },
+      "table": {
+        "title": "Routes",
+        "route": "Route",
+        "total": "Trips",
+        "more": "The {{shown}} busiest of {{total}} routes."
+      },
+      "empty": "No trips were booked in this period."
+    },
+    "fee": {
+      "title": "Manifest fee",
+      "subtitle": "Masarat's fee on every bill. The government sees it as a fixed fee and can't change it.",
+      "cargo": "Cargo trips",
+      "passenger": "Passenger trips",
+      "notCharged": "Not charged",
+      "off": "The fee is switched off. Saving it switches it back on.",
+      "amount": "Amount",
+      "charge": "Charge it on {{kind}}",
+      "save": "Review the change",
+      "unchanged": "Nothing changed.",
+      "saved": "The manifest fee is saved.",
+      "invalid": "Enter whole amounts from 0 to 1,000,000 SDG, and charge it on at least one kind of trip.",
+      "confirm": {
+        "title": "Change the manifest fee?",
+        "body": "It applies at once to every bill generated from now on. Bills already issued keep their amounts.",
+        "confirm": "Change the fee",
+        "back": "Back"
+      },
+      "history": {
+        "title": "Change history",
+        "date": "Date",
+        "by": "Changed by",
+        "field": "What",
+        "change": "Change",
+        "empty": "No changes yet.",
+        "govt": "Government",
+        "platform": "Platform"
+      },
+      "fields": {
+        "created": "Added",
+        "name": "Name (English)",
+        "nameAr": "Name (Arabic)",
+        "cargoValue": "Cargo trips",
+        "passengerValue": "Passenger trips",
+        "active": "On or off"
+      },
+      "on": "On",
+      "offValue": "Off"
+    },
+    "statements": {
+      "title": "Revenue statements",
+      "subtitle": "A month of Masarat's manifest fees as an Excel workbook, to ask the Ministry of Finance to transfer them.",
+      "month": "Month",
+      "includeBills": "Include every bill (a row per bill, so the ministry can check them)",
+      "prepare": "Prepare the statement",
+      "queued": "Waiting: {{value}} ahead",
+      "queuedNext": "Waiting to start…",
+      "running": "Preparing the statement…",
+      "cancel": "Cancel",
+      "download": "Download",
+      "ready": "{{name}} is ready.",
+      "downloaded": "Downloaded: {{name}}",
+      "cancelled": "The statement was cancelled.",
+      "failed": "The statement couldn't be prepared. Try again.",
+      "tooLarge": "Too many bills for one Excel sheet: prepare it without every bill.",
+      "note": "A bill counts in the month E-Sali reported it paid, in Sudan time.",
+      "file": {
+        "title": "Manifest fees due to the Masarat platform",
+        "sheetSummary": "Summary",
+        "sheetDays": "By day",
+        "sheetBills": "Bills",
+        "month": "Month",
+        "generatedAt": "Prepared on",
+        "totalDue": "Total due",
+        "bills": "Bills",
+        "amount": "Amount (SDG)",
+        "cargo": "Cargo trips",
+        "passenger": "Passenger trips",
+        "total": "Total",
+        "day": "Day",
+        "paidAt": "Paid on",
+        "billId": "E-Sali bill ID",
+        "receiptNo": "Receipt no.",
+        "trip": "Trip no.",
+        "kind": "Kind of trip",
+        "company": "Transport company",
+        "note": "A bill counts in the month E-Sali reported it paid, in Sudan time."
+      }
+    },
+    "system": {
+      "title": "System status",
+      "subtitle": "A quick look at the system now. Grafana keeps the history and the alerts.",
+      "grafana": "Open Grafana",
+      "checkedAt": "Checked at {{time}}",
+      "unknown": "Unknown",
+      "sessions": {
+        "title": "Signed in now",
+        "hint": "Sessions active in the last 2 hours.",
+        "company": "Companies",
+        "govt": "Government",
+        "ops": "Operations",
+        "opsOnline": "Ops accounts online",
+        "none": "Nobody."
+      },
+      "health": {
+        "title": "Health of this API instance",
+        "ok": "OK",
+        "failed": "Failed",
+        "stopping": "Stopping"
+      },
+      "database": {
+        "title": "Database",
+        "size": "Size",
+        "connections": "Connections",
+        "replica": "Read replica",
+        "notConfigured": "Not configured",
+        "lag": "{{seconds}} s behind",
+        "lagUnknown": "Lag unknown"
+      },
+      "redis": {
+        "title": "Redis",
+        "memory": "Memory used"
+      },
+      "queue": {
+        "title": "Export queue",
+        "queued": "Waiting",
+        "running": "Being prepared"
+      },
+      "jobs": {
+        "title": "Background jobs",
+        "job": "Job",
+        "lastRun": "Last run",
+        "result": "Result",
+        "took": "Took",
+        "never": "No run recorded",
+        "ok": "OK",
+        "failed": "Failed"
+      },
+      "aggregates": {
+        "title": "Dashboard data",
+        "through": "The nightly aggregates cover up to {{day}}.",
+        "none": "No nightly aggregates yet.",
+        "stale": "The revenue summary is being rebuilt.",
+        "fresh": "The revenue summary is up to date."
+      }
+    },
+    "historyBehind": "The nightly figures are more than a night behind: the days before today may be incomplete until they catch up."
   }
 }

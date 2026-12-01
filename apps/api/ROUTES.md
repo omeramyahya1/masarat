@@ -52,9 +52,14 @@ for the dialog), `GET /govt/exports/:id` (queued with how many are ahead, being 
 `DELETE /govt/exports/:id` (cancel), and `POST /govt/demo/regenerate` (demo mode, `govt.dashboard`). The report prints from the browser, so
 `govt:save-report-pdf` has no route.
 
-The platform operators' routes (`routes/ops.ts`, ops accounts only): `GET|PUT /ops/manifest-fee`
-(the manifest fee per kind of trip and its change log, `ops.fee`: the platform admin;
-`services/opsFee.ts`).
+The platform operators' routes (`routes/ops.ts`, ops accounts only): `GET /ops/overview` and
+`GET /ops/trips` (`?period=today|month|ytd`, trips also `&level=city|state`) and `GET /ops/reference`
+(`ops.business`, `services/opsFigures.ts`), `GET|PUT /ops/manifest-fee` (the manifest fee per kind of
+trip and its change log, `ops.fee`; `services/opsFee.ts`), the monthly revenue statement
+(`ops.statements`, `services/revenueStatement.ts`, on the export queue): `POST /ops/statements` (202;
+`invalid_month` for a month not started), `GET /ops/statements/current`, `GET /ops/statements/:id`,
+`GET /ops/statements/:id/file` and `DELETE /ops/statements/:id`, and `GET /ops/system` (the
+developer's status page, `ops.system`, `services/opsSystem.ts`).
 
 Public: `GET /verify/:token`, what a manifest's QR code opens (rate-limited per IP).
 

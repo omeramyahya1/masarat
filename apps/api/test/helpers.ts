@@ -212,15 +212,17 @@ export async function signedIn(
 // queue's refusal.
 export async function exportThrough(
   b: Browser,
-  input: unknown
+  input: unknown,
+  // Where it's queued: the government's exports, or the platform admin's statements
+  base = '/govt/exports'
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- checked field by field
 ): Promise<{ status: number | 'failed'; body: any; headers: Headers }> {
-  const queued = await b.call('POST', '/govt/exports', input)
+  const queued = await b.call('POST', base, input)
   if (queued.status !== 202) return queued
   const { drainExports } = await import('../src/services/exportWorker')
   await drainExports()
-  const job = await b.call('GET', `/govt/exports/${queued.body.data.id}`)
+  const job = await b.call('GET', `${base}/${queued.body.data.id}`)
   if (job.body.data.status !== 'done')
     return { status: 'failed', body: job.body.data, headers: job.headers }
-  return b.call('GET', `/govt/exports/${queued.body.data.id}/file`)
+  return b.call('GET', `${base}/${queued.body.data.id}/file`)
 }

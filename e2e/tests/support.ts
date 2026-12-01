@@ -11,7 +11,10 @@ export const ACCOUNTS = {
   accountant: { username: 'nile.accountant', password: 'nile2026' },
   govtAdmin: { username: 'ministry.demo', password: 'govt2026' },
   supervisor: { username: 'ministry.supervisor', password: 'govt2026' },
-  agent: { username: 'ministry.agent', password: 'govt2026' }
+  agent: { username: 'ministry.agent', password: 'govt2026' },
+  // The platform's two accounts (e2e/scripts/reset-db.ts)
+  opsAdmin: { username: 'platform.admin', password: 'ops2026' },
+  opsDev: { username: 'platform.dev', password: 'ops2026' }
 } as const
 type Account = { username: string; password: string }
 

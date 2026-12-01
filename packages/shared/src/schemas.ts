@@ -23,7 +23,14 @@ import {
 } from './fleet'
 import { DATE_BASES, EXPORT_DATASETS, EXPORT_FORMATS, EXPORT_STATUSES } from './exports'
 import { ID_TYPES } from './passengers'
-import type { ManifestFeeInput } from './ops'
+import {
+  OPS_PERIODS,
+  OPS_TRIP_LEVELS,
+  STATEMENT_LABEL_KEYS,
+  type ManifestFeeInput,
+  type RevenueStatementInput,
+  type StatementLabelKey
+} from './ops'
 import { PAGE_SIZES, DEFAULT_PAGE_SIZE } from './paging'
 import { COMPANY_PERMISSIONS, ROLE_SCOPES } from './permissions'
 import {
@@ -298,6 +305,26 @@ export const manifestFeeSchema = shape<ManifestFeeInput>()(
   z.object({
     cargoValue: z.number().nullable(),
     passengerValue: z.number().nullable()
+  })
+)
+
+// The platform admin's figures: a period (today by default) and, for the trips, cities or states
+export const opsFiguresQuerySchema = z.object({
+  period: z.enum(OPS_PERIODS).catch('month').default('month'),
+  level: z.enum(OPS_TRIP_LEVELS).catch('city').default('city')
+})
+
+// The month is checked by the route (isStatementMonth: started, not in the future)
+export const statementSchema = shape<RevenueStatementInput>()(
+  z.object({
+    month: z.string().regex(/^\d{4}-\d{2}$/),
+    includeBills: z.boolean(),
+    labels: z.object(
+      Object.fromEntries(STATEMENT_LABEL_KEYS.map((key) => [key, text(200)])) as Record<
+        StatementLabelKey,
+        z.ZodString
+      >
+    )
   })
 )
 

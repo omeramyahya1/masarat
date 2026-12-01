@@ -73,6 +73,18 @@ async function billedTrip(): Promise<number> {
   return id
 }
 
+// The fee as a test starts from (written directly, unlogged)
+const setFee = async (
+  cargo: number | null,
+  passenger: number | null,
+  active = true
+): Promise<void> => {
+  await getDb()
+    .update(charges)
+    .set({ cargoValue: cargo, passengerValue: passenger, active })
+    .where(eq(charges.code, 'manifest_fee'))
+}
+
 const feeLine = (lines: Lines): number | undefined =>
   lines.find((line) => line.code === 'manifest_fee')?.amount
 
@@ -215,11 +227,13 @@ describe('the manifest fee', () => {
   })
 
   test('the same values change nothing; bad values are refused', async () => {
+    await setFee(2000, 1500)
+    const before = (await opsAdmin.call('GET', '/ops/manifest-fee')).body.data.history.length
     const same = await opsAdmin.call('PUT', '/ops/manifest-fee', {
       cargoValue: 2000,
       passengerValue: 1500
     })
-    expect(same.body.data.history).toHaveLength(1)
+    expect(same.body.data.history).toHaveLength(before)
     for (const [input, error] of [
       [{ cargoValue: -1, passengerValue: 1500 }, 'invalid_fee'],
       [{ cargoValue: 1.5, passengerValue: 1500 }, 'invalid_fee'],
@@ -238,7 +252,7 @@ describe('the manifest fee', () => {
   })
 
   test('saving switches it back on if the government had switched it off before', async () => {
-    await getDb().update(charges).set({ active: false }).where(eq(charges.code, 'manifest_fee'))
+    await setFee(null, 1500, false)
     const saved = await opsAdmin.call('PUT', '/ops/manifest-fee', {
       cargoValue: null,
       passengerValue: 1500

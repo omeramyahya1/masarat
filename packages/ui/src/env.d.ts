@@ -11,6 +11,8 @@ interface ImportMetaEnv {
   readonly VITE_GOVT_URL?: string
   // https://ops.masarat.com, the platform operators' dashboard
   readonly VITE_OPS_URL?: string
+  // Grafana, linked from the developer's status page (ops.masarat.com); hidden when unset
+  readonly VITE_GRAFANA_URL?: string
   // .masarat.com, so the sites share the language cookie; unset locally
   readonly VITE_COOKIE_DOMAIN?: string
 }

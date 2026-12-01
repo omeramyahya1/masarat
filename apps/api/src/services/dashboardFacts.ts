@@ -217,16 +217,17 @@ async function setMarker(db: Executor, key: string, value: number): Promise<void
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`)
 }
 
-async function marker(key: string): Promise<number | null> {
-  const [row] = await getDb().execute<{ value: number }>(
+async function marker(key: string, db: Executor = getDb()): Promise<number | null> {
+  const [row] = await db.execute<{ value: number }>(
     sql`SELECT value FROM system_settings WHERE key = ${key}`
   )
   return row ? Number(row.value) : null
 }
 
 // The last day the aggregates cover, or null
-export async function aggregatedThrough(): Promise<string | null> {
-  const n = await marker(THROUGH_KEY)
+// (read through `db` when the aggregates are: a replica's watermark must match its own rows)
+export async function aggregatedThrough(db: Executor = getDb()): Promise<string | null> {
+  const n = await marker(THROUGH_KEY, db)
   return n ? dayFromNumber(n) : null
 }
 
@@ -300,7 +301,7 @@ function factFilters(f: AnalyticsFilters): SQL {
 // ones computed live (normally none: the nightly job covers up to yesterday). With `months`, the
 // whole months among the stored days come from dashboard_facts_month (a row per month, its day
 // the month's first): for every figure but the revenue by day.
-function factSource(
+export function factSource(
   fromDay: string,
   toDay: string,
   through: string | null,

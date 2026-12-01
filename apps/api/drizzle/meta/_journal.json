@@ -134,6 +134,20 @@
       "when": 1795853975566,
       "tag": "0018_dashboard_facts_month",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796120895554,
+      "tag": "0019_ops_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796120904016,
+      "tag": "0020_seed_ops_roles",
+      "breakpoints": true
     }
   ]
 }

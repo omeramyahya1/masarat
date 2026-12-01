@@ -225,8 +225,8 @@ describe('sign-up and profile', () => {
       password: PASSWORD
     })
     expect(taken).toMatchObject({ status: 409, body: { ok: false, error: 'username_taken' } })
-    // The government's three fixed roles and the company's three
-    expect(await getDb().$count(roles)).toBe(3 + 3)
+    // The government's three fixed roles, the platform's two and the company's three
+    expect(await getDb().$count(roles)).toBe(3 + 2 + 3)
 
     const profile = await b.call('PATCH', '/auth/profile', {
       fullName: 'Renamed',

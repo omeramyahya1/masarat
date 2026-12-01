@@ -1,11 +1,11 @@
-// Who may do what. Every account belongs to a transport company or to the government, and has one
-// role; a role is a set of the permissions below. The lists are the single source for the API's
+// Who may do what. Every account belongs to a transport company, to the government, or to the
+// platform's operators (ops), and has one role; a role is a set of the permissions below. The lists are the single source for the API's
 // checks (requirePermission), the database's CHECK on role_permissions, and the portals (useCan).
 //
 // A role's scope decides how far it reaches inside a company: a "branch" role (a clerk at a booth)
 // sees and books the trips of its member's branch only; a "company" role sees every branch.
 
-export const USER_KINDS = ['company', 'govt'] as const
+export const USER_KINDS = ['company', 'govt', 'ops'] as const
 export type UserKind = (typeof USER_KINDS)[number]
 
 export const COMPANY_PERMISSIONS = [
@@ -46,13 +46,37 @@ export const GOVT_PERMISSIONS = [
 ] as const
 export type GovtPermission = (typeof GOVT_PERMISSIONS)[number]
 
-export const PERMISSIONS = [...COMPANY_PERMISSIONS, ...GOVT_PERMISSIONS] as const
+// The platform's operators (ops.masarat.com): Masarat itself, not the government
+export const OPS_PERMISSIONS = [
+  // Revenue, trips and growth across the platform
+  'ops.business',
+  // The manifest fee (رسوم المنفيست): Masarat's own fee, which only the platform admin sets
+  'ops.fee',
+  // The monthly statement of Masarat's fees, for settling with the Ministry of Finance
+  'ops.statements',
+  // The system's technical health: sessions, the database, Redis, jobs
+  'ops.system'
+] as const
+export type OpsPermission = (typeof OPS_PERMISSIONS)[number]
+
+export const PERMISSIONS = [
+  ...COMPANY_PERMISSIONS,
+  ...GOVT_PERMISSIONS,
+  ...OPS_PERMISSIONS
+] as const
 export type Permission = (typeof PERMISSIONS)[number]
 
 export const isPermission = (value: unknown): value is Permission =>
   PERMISSIONS.includes(value as Permission)
 export const isCompanyPermission = (value: unknown): value is CompanyPermission =>
   COMPANY_PERMISSIONS.includes(value as CompanyPermission)
+
+// The permissions an account of each kind can hold: a role of another side grants nothing
+export const KIND_PERMISSIONS: Record<UserKind, readonly Permission[]> = {
+  company: COMPANY_PERMISSIONS,
+  govt: GOVT_PERMISSIONS,
+  ops: OPS_PERMISSIONS
+}
 
 // Doing something implies seeing it: ticking "Manage vehicles" also ticks "View vehicles"
 const IMPLIES: Partial<Record<Permission, readonly Permission[]>> = {
@@ -98,7 +122,9 @@ export const BUILTIN_ROLE_KEYS = [
   'accountant',
   'govt_admin',
   'govt_supervisor',
-  'govt_agent'
+  'govt_agent',
+  'ops_admin',
+  'ops_dev'
 ] as const
 export type BuiltinRoleKey = (typeof BUILTIN_ROLE_KEYS)[number]
 
@@ -106,6 +132,18 @@ export const COMPANY_ROLE_KEYS = ['company_admin', 'clerk', 'accountant'] as con
 // Highest first: the admin, the supervisor (reviews reports), the agent
 export const GOVT_ROLE_KEYS = ['govt_admin', 'govt_supervisor', 'govt_agent'] as const
 export type GovtRoleKey = (typeof GOVT_ROLE_KEYS)[number]
+// The platform's two accounts, one of each (migration 0020): the platform admin and the developer
+export const OPS_ROLE_KEYS = ['ops_admin', 'ops_dev'] as const
+export type OpsRoleKey = (typeof OPS_ROLE_KEYS)[number]
+export const isOpsRoleKey = (value: unknown): value is OpsRoleKey =>
+  OPS_ROLE_KEYS.includes(value as OpsRoleKey)
+
+// The language a role's portal opens in when the user hasn't picked one (Arabic otherwise): the
+// developer works in English
+export const ROLE_DEFAULT_LANGUAGE: Partial<Record<BuiltinRoleKey, 'ar' | 'en'>> = {
+  ops_admin: 'ar',
+  ops_dev: 'en'
+}
 
 // Roles nobody can edit: their permissions come from here, not the database, so a permission
 // added later reaches them at once
@@ -113,7 +151,9 @@ export const LOCKED_ROLE_KEYS: readonly BuiltinRoleKey[] = [
   'company_admin',
   'govt_admin',
   'govt_supervisor',
-  'govt_agent'
+  'govt_agent',
+  'ops_admin',
+  'ops_dev'
 ]
 
 export const BUILTIN_ROLES: Record<
@@ -146,7 +186,15 @@ export const BUILTIN_ROLES: Record<
     kind: 'govt',
     scope: 'company',
     permissions: ['govt.search', 'govt.reports.create']
-  }
+  },
+  // The platform admin: Masarat's business figures, the manifest fee and the settlement statement
+  ops_admin: {
+    kind: 'ops',
+    scope: 'company',
+    permissions: ['ops.business', 'ops.fee', 'ops.statements']
+  },
+  // The developer: the system's technical health only, no business figures
+  ops_dev: { kind: 'ops', scope: 'company', permissions: ['ops.system'] }
 }
 
 export const isBuiltinRoleKey = (value: unknown): value is BuiltinRoleKey =>

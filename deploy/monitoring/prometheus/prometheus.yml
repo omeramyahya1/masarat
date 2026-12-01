@@ -1,0 +1,98 @@
+# Prometheus for Masarat (README.md). The targets are examples: replace the hosts with the real
+# servers' private addresses. Every API process and every export worker serves its own metrics on
+# its own METRICS_PORT (one process per CPU shares the public port, so each needs a port of its
+# own here).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+
+# Where alerts go (Alertmanager routes them to e-mail, Slack, SMS…)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+scrape_configs:
+  # The API: one target per process (METRICS_PORT 9101, 9102, … on each server)
+  - job_name: masarat-api
+    static_configs:
+      - targets: ['api-1:9101', 'api-1:9102', 'api-1:9103', 'api-1:9104']
+        labels: { server: api-1 }
+      - targets: ['api-2:9101', 'api-2:9102', 'api-2:9103', 'api-2:9104']
+        labels: { server: api-2 }
+
+  # The export worker(s)
+  - job_name: masarat-exports
+    static_configs:
+      - targets: ['worker-1:9110']
+        labels: { server: worker-1 }
+
+  # Readiness as the load balancer sees it: GET /health/ready through the blackbox exporter
+  - job_name: masarat-ready
+    metrics_path: /probe
+    params: { module: [http_2xx] }
+    static_configs:
+      - targets: ['http://api-1:3000/health/ready', 'http://api-2:3000/health/ready']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  # TLS certificates of the public sites (expiry), through the blackbox exporter
+  - job_name: masarat-tls
+    metrics_path: /probe
+    params: { module: [http_2xx] }
+    static_configs:
+      - targets:
+          - https://masarat.com
+          - https://owner.masarat.com
+          - https://govt.masarat.com
+          - https://ops.masarat.com
+          - https://api.masarat.com/health
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  # Postgres (postgres_exporter, with pg_stat_statements on): connections, replication, size
+  - job_name: postgres
+    static_configs:
+      - targets: ['db-primary:9187']
+        labels: { role: primary }
+      - targets: ['db-replica:9187']
+        labels: { role: replica }
+
+  # Redis (redis_exporter)
+  - job_name: redis
+    static_configs:
+      - targets: ['redis:9121']
+
+  # MinIO's own metrics (a bearer token from `mc admin prometheus generate`)
+  - job_name: minio
+    metrics_path: /minio/v2/metrics/cluster
+    bearer_token_file: /etc/prometheus/minio.token
+    static_configs:
+      - targets: ['minio:9000']
+
+  # Every server's CPU, memory and disks (node_exporter)
+  - job_name: node
+    static_configs:
+      - targets:
+          [
+            'api-1:9100',
+            'api-2:9100',
+            'worker-1:9100',
+            'db-primary:9100',
+            'db-replica:9100',
+            'redis:9100',
+            'minio:9100'
+          ]

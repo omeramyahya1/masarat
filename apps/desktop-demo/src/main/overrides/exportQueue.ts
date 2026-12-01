@@ -164,11 +164,7 @@ export async function exportConcurrency(override: number | null): Promise<number
     .from(users)
     .innerJoin(roles, eq(users.roleId, roles.id))
     .where(
-      and(
-        eq(users.kind, 'govt'),
-        isNull(users.disabledAt),
-        inArray(roles.key, ['govt_admin', 'govt_supervisor'])
-      )
+      and(eq(users.kind, 'govt'), isNull(users.disabledAt), inArray(roles.key, ['govt_admin']))
     )
   return Math.max(1, row?.n ?? 0)
 }

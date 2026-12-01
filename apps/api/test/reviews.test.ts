@@ -146,9 +146,7 @@ describe('permissions', () => {
     const me = async (b: Browser): Promise<string[]> =>
       (await b.call('GET', '/auth/me')).body.user.permissions
     expect(await me(supervisor)).toEqual([
-      'govt.dashboard',
       'govt.search',
-      'govt.exports',
       'govt.reports.create',
       'govt.reports.review'
     ])
@@ -157,7 +155,17 @@ describe('permissions', () => {
     expect(await me(admin)).toEqual(
       expect.arrayContaining(['govt.users', 'govt.reports.create', 'govt.reports.review'])
     )
-    // The supervisor can't manage taxes, settings or accounts
+    // The supervisor sees no dashboard or exports, and can't manage taxes, settings or accounts
+    for (const [method, path] of [
+      ['POST', '/govt/dashboard/history'],
+      ['POST', '/govt/dashboard/today'],
+      ['GET', '/govt/companies'],
+      ['POST', '/govt/exports']
+    ]) {
+      expect((await supervisor.call(method, path, method === 'POST' ? {} : undefined)).status).toBe(
+        403
+      )
+    }
     expect((await supervisor.call('GET', '/govt/charges')).status).toBe(403)
     expect((await supervisor.call('GET', '/govt/settings')).status).toBe(403)
     expect((await supervisor.call('GET', '/govt/users')).status).toBe(403)

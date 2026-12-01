@@ -47,7 +47,7 @@ test.describe('Caching: the government dashboard', () => {
   test('CCH-04 Refresh asks for today only; the history is kept until the night', async ({
     page
   }) => {
-    await logIn(page, ACCOUNTS.agent, URLS.govt)
+    await logIn(page, ACCOUNTS.govtAdmin, URLS.govt)
     await expect(page.getByText('Revenue collected').first()).toBeVisible()
     const calls: string[] = []
     page.on('request', (r) => {

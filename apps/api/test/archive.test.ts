@@ -80,7 +80,7 @@ beforeAll(async () => {
       tin: '300999'
     })
   ).b
-  govt = (await signedIn('archive.govt', 'govt_agent')).b
+  govt = (await signedIn('archive.govt', 'govt_admin')).b
   vehicleId = (
     await owner.call('POST', '/vehicles', {
       plateNumber: 'KH 7/7777',

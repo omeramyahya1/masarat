@@ -147,7 +147,7 @@ describe('request validation', () => {
   beforeAll(async () => {
     await resetData()
     owner = (await signedIn('validation.owner', 'company_admin')).b
-    govt = (await signedIn('validation.govt', 'govt_agent')).b
+    govt = (await signedIn('validation.govt', 'govt_admin')).b
   })
 
   test('a body of the wrong shape is refused before any service runs', async () => {

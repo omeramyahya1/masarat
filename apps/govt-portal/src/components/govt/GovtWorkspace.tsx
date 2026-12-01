@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Flag, LayoutDashboard, Percent, SlidersHorizontal, UsersRound } from 'lucide-react'
+import { Flag, LayoutDashboard, Percent, Search, SlidersHorizontal, UsersRound } from 'lucide-react'
 import type { Permission } from '@masarat/shared/permissions'
 import type { GovtSearchInput } from '@masarat/shared/billing'
 import TeamPanel from '@masarat/ui/components/members/TeamPanel'
@@ -36,14 +36,15 @@ const SECTION_LABELS: Record<Section, string> = {
   users: 'members.tab'
 }
 
-// Government home: the collection overview, for supervisors and admins the reports on issued
-// clearances, and for admins the taxes and fees and the government accounts; a search across every
-// company's trips, and a read-only view of any trip (where clearances are reported and reviewed)
+// Government home: for the admin the collection overview, the taxes and fees, the settings and the
+// government accounts; for supervisors and the admin the reports on issued clearances; for everyone
+// a search across every company's trips, and a read-only view of any trip (where clearances are
+// reported and reviewed). An agent has no section: their home is the search
 function GovtWorkspace(): React.JSX.Element {
   const { t } = useTranslation()
   const can = useCan()
   const sections = SECTIONS.filter((s) => can(s.needs))
-  const [section, setSection] = useState<Section>(sections[0]?.id ?? 'overview')
+  const [section, setSection] = useState<Section | null>(sections[0]?.id ?? null)
   // Cached (lib/queries.ts), shared with the dashboard
   const reference = useGovtReference().data ?? null
   const [search, setSearch] = useState<GovtSearchInput | null>(null)
@@ -51,20 +52,22 @@ function GovtWorkspace(): React.JSX.Element {
 
   return (
     <div className="flex flex-1 flex-col">
-      <SectionNav
-        label={t('govt.sections')}
-        sections={sections.map(({ id, icon }) => ({
-          id,
-          label: t(SECTION_LABELS[id]),
-          icon
-        }))}
-        value={section}
-        onChange={(next) => {
-          setSection(next)
-          setSearch(null)
-          setOpenTrip(null)
-        }}
-      />
+      {section !== null && (
+        <SectionNav
+          label={t('govt.sections')}
+          sections={sections.map(({ id, icon }) => ({
+            id,
+            label: t(SECTION_LABELS[id]),
+            icon
+          }))}
+          value={section}
+          onChange={(next) => {
+            setSection(next)
+            setSearch(null)
+            setOpenTrip(null)
+          }}
+        />
+      )}
       {can('govt.search') && (
         <GovtSearchBar
           cities={reference?.cities ?? []}
@@ -105,7 +108,9 @@ function GovtWorkspace(): React.JSX.Element {
         <div hidden={openTrip !== null || search !== null}>
           {/* A section that fails to draw shows an error in its place */}
           <ErrorBoundary key={section}>
-            {section === 'overview' ? (
+            {section === null ? (
+              <SearchHome />
+            ) : section === 'overview' ? (
               <GovtDashboard onOpenTrip={setOpenTrip} />
             ) : section === 'reports' ? (
               <ReportsPanel cities={reference?.cities ?? []} onOpenTrip={setOpenTrip} />
@@ -119,6 +124,18 @@ function GovtWorkspace(): React.JSX.Element {
           </ErrorBoundary>
         </div>
       </div>
+    </div>
+  )
+}
+
+// The home of an account with no section (the agent): what the search above finds
+function SearchHome(): React.JSX.Element {
+  const { t } = useTranslation()
+  return (
+    <div className="card flex flex-col items-center gap-3 px-6 py-14 text-center">
+      <Search size={28} className="text-stone-400" />
+      <h2 className="text-lg font-semibold text-stone-800">{t('govt.search.home.title')}</h2>
+      <p className="max-w-lg text-sm text-stone-500">{t('govt.search.home.body')}</p>
     </div>
   )
 }

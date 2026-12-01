@@ -230,14 +230,19 @@ export const govtRoutes = new Hono<AppEnv>()
       return result.ok ? send(c, result) : fail(c, result.error)
     }
   )
-  // Demo only
-  .post('/demo/regenerate', doc(G, 'Demo only: regenerate the demo data'), async (c) => {
-    if (!config.demoMode) return fail(c, 'forbidden')
-    liftRequestTimeout(c)
-    await regenerateDemoData()
-    // Every day's figures changed: the aggregates are computed again, and the cache dropped
-    await resetDashboardFacts()
-    await aggregateDashboard()
-    await clearDashboardCache()
-    return send(c, { ok: true, data: null })
-  })
+  // Demo only, from the dashboard's menu
+  .post(
+    '/demo/regenerate',
+    doc(G, 'Demo only: regenerate the demo data'),
+    requirePermission('govt.dashboard'),
+    async (c) => {
+      if (!config.demoMode) return fail(c, 'forbidden')
+      liftRequestTimeout(c)
+      await regenerateDemoData()
+      // Every day's figures changed: the aggregates are computed again, and the cache dropped
+      await resetDashboardFacts()
+      await aggregateDashboard()
+      await clearDashboardCache()
+      return send(c, { ok: true, data: null })
+    }
+  )

@@ -73,7 +73,7 @@ scheduleJob({
 })
 log.info('Export worker started', {
   env: config.appEnv,
-  concurrency: config.exportConcurrency ?? 'one per government admin or supervisor'
+  concurrency: config.exportConcurrency ?? 'one per account that may export'
 })
 
 async function shutdown(signal: string): Promise<void> {

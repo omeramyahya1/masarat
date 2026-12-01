@@ -290,7 +290,7 @@
       "city_not_found": "Choose a valid origin and destination.",
       "same_route": "Origin and destination must be different cities.",
       "invalid_quantity": "Cargo quantity must be greater than zero.",
-      "unit_mismatch": "This vehicle can't carry the selected cargo type.",
+      "unit_mismatch": "This vehicle can't carry the selected cargo category.",
       "over_capacity": "Cargo quantity exceeds the vehicle's capacity.",
       "invalid_date": "Enter a valid date and time.",
       "manifest_not_found": "This trip could not be found.",
@@ -528,7 +528,7 @@
     "backToTrip": "Back to trip",
     "items": {
       "title": "Cargo items",
-      "type": "Cargo type",
+      "type": "Cargo category",
       "name": "Description",
       "quantity": "Weight",
       "unit": "Unit",
@@ -542,7 +542,7 @@
       "packageCountPlaceholder": "Qty",
       "notesPlaceholder": "Optional",
       "nameOf": "Item {{n}} name",
-      "typeOf": "Item {{n}} cargo type",
+      "typeOf": "Item {{n}} cargo category",
       "quantityOf": "Item {{n}} weight",
       "unitOf": "Item {{n}} unit",
       "removeOf": "Remove item {{n}}",
@@ -583,7 +583,7 @@
     "list": {
       "search": "Search by trip #, plate, or a whole name: city, driver, sender, receiver, passenger or item",
       "status": "Status",
-      "cargoType": "Cargo type",
+      "cargoType": "Cargo category",
       "vehicle": "Vehicle",
       "from": "Trip date from",
       "to": "Trip date to",
@@ -602,7 +602,7 @@
         "driver": "Driver",
         "route": "Route",
         "tripKind": "Trip type",
-        "cargoType": "Cargo type",
+        "cargoType": "Cargo category",
         "branch": "Branch",
         "category": "Trip type"
       },
@@ -722,7 +722,7 @@
       "origin": "Origin",
       "destination": "Destination",
       "distance": "Estimated distance",
-      "cargoType": "Cargo type",
+      "cargoType": "Cargo category",
       "quantity": "Quantity",
       "departureAt": "Departure",
       "taxAmount": "Total paid",
@@ -851,7 +851,7 @@
         "drafts": "{{value}} still drafts, without a bill"
       },
       "cargo": {
-        "title": "Revenue by cargo type"
+        "title": "Revenue by cargo category"
       },
       "tax": {
         "title": "Revenue by tax and fee"
@@ -861,7 +861,7 @@
           "route": "Revenue by route",
           "originState": "Revenue by origin state",
           "destinationState": "Revenue by destination state",
-          "cargoType": "Revenue by cargo type",
+          "cargoType": "Revenue by cargo category",
           "vehicleType": "Revenue by vehicle type",
           "tripKind": "Revenue by trip type",
           "company": "Revenue by transport company",
@@ -873,7 +873,7 @@
           "route": "Route",
           "originState": "Origin state",
           "destinationState": "Destination state",
-          "cargoType": "Cargo type",
+          "cargoType": "Cargo category",
           "vehicleType": "Vehicle type",
           "tripKind": "Trip type",
           "company": "Transport company",
@@ -981,7 +981,7 @@
       "destination": "Destination",
       "all": "All",
       "wholeState": "{{state}} (whole state)",
-      "cargoType": "Cargo type",
+      "cargoType": "Cargo category",
       "vehicleType": "Vehicle type",
       "tripKind": "Trip type",
       "active": "Filters applied: {{count}}",
@@ -1009,6 +1009,10 @@
         "route": "Route",
         "amount": "Amount",
         "status": "Status"
+      },
+      "home": {
+        "title": "Find a trip",
+        "body": "Search above by E-Sali bill ID, MNF-, PSG- or MSR- number, trip number, plate, a passenger's national ID or passport number, company, driver or city. Open a trip to check its documents and, if something is wrong, report it."
       }
     },
     "export": {
@@ -1027,7 +1031,7 @@
       "sectionNames": {
         "kpis": "Key figures",
         "chart": "Revenue chart",
-        "cargo": "Revenue by cargo type",
+        "cargo": "Revenue by cargo category",
         "tax": "Revenue by tax and fee",
         "breakdown": "Breakdown",
         "progress": "Trip progress"
@@ -1127,7 +1131,7 @@
         "driverPhone": "Driver phone",
         "shipperName": "Sender",
         "receiverName": "Receiver",
-        "cargoTypes": "Cargo types",
+        "cargoTypes": "Cargo categories",
         "cargoQuantity": "Load",
         "cargoUnit": "Load unit",
         "tripCost": "Trip cost (SDG)",
@@ -1156,7 +1160,7 @@
         "manifestNo": "Manifest no.",
         "position": "#",
         "description": "Description",
-        "cargoType": "Cargo type",
+        "cargoType": "Cargo category",
         "packingType": "Packing",
         "packageCount": "Packages",
         "quantity": "Weight",

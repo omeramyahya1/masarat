@@ -96,11 +96,11 @@ export async function runJob(job: Job): Promise<void> {
     }
     const ms = Math.round(performance.now() - started)
     log.info('Job done', { job: job.name, ms })
-    jobLastSuccess.set({ job: job.name }, Date.now() / 1000)
+    jobLastSuccess.set({ task: job.name }, Date.now() / 1000)
     await recordRun(job.name, { ok: true, at: Date.now(), ms })
   } catch (err) {
     log.error('Job failed', err, { job: job.name })
-    jobFailures.inc({ job: job.name })
+    jobFailures.inc({ task: job.name })
     await recordRun(job.name, {
       ok: false,
       at: Date.now(),

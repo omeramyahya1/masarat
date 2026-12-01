@@ -60,7 +60,7 @@ describe('metrics', () => {
     const started = Date.now() / 1000
     await runJob({ name: 'metrics.ok', everyMs: 0, exclusive: false, run: async () => {} })
     expect(
-      await sample('masarat_job_last_success_timestamp_seconds', { job: 'metrics.ok' })
+      await sample('masarat_job_last_success_timestamp_seconds', { task: 'metrics.ok' })
     ).toBeGreaterThanOrEqual(Math.floor(started))
     await runJob({
       name: 'metrics.bad',
@@ -70,7 +70,7 @@ describe('metrics', () => {
         throw new Error('broken on purpose')
       }
     })
-    expect(await sample('masarat_job_failures_total', { job: 'metrics.bad' })).toBe(1)
+    expect(await sample('masarat_job_failures_total', { task: 'metrics.bad' })).toBe(1)
   })
 
   test('served on METRICS_PORT only, at /metrics', async () => {

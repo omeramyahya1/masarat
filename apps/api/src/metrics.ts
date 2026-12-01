@@ -53,17 +53,18 @@ export const inFlight = new Gauge({
   registers: [registry]
 })
 
+// The background job is `task`: Prometheus keeps `job` for its scrape job, and would rename ours
 export const jobLastSuccess = new Gauge({
   name: 'masarat_job_last_success_timestamp_seconds',
   help: 'When each background job last succeeded on this process (Unix time)',
-  labelNames: ['job'] as const,
+  labelNames: ['task'] as const,
   registers: [registry]
 })
 
 export const jobFailures = new Counter({
   name: 'masarat_job_failures_total',
   help: 'Background job runs that failed on this process',
-  labelNames: ['job'] as const,
+  labelNames: ['task'] as const,
   registers: [registry]
 })
 

@@ -557,7 +557,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "time() - max by (job) (masarat_job_last_success_timestamp_seconds)",
+          "expr": "time() - max by (task) (masarat_job_last_success_timestamp_seconds)",
           "format": "table",
           "instant": true
         }
@@ -601,8 +601,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (job) (increase(masarat_job_failures_total[1h]))",
-          "legendFormat": "{{job}}"
+          "expr": "sum by (task) (increase(masarat_job_failures_total[1h]))",
+          "legendFormat": "{{task}}"
         }
       ]
     },
@@ -904,7 +904,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (datname) (pg_database_size_bytes{datname=\"masarat\"})",
+          "expr": "sum by (datname) (pg_database_size_bytes{datname=\"masarat\", role=\"primary\"})",
           "legendFormat": "{{job}}{{instance}}"
         }
       ]
@@ -953,7 +953,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(pg_stat_activity_count{datname=\"masarat\"})",
+          "expr": "sum(pg_stat_activity_count{datname=\"masarat\", role=\"primary\"})",
           "legendFormat": "{{job}}{{instance}}"
         }
       ]

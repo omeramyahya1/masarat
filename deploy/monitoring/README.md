@@ -30,8 +30,8 @@ port in `prometheus.yml`.
 | `masarat_http_request_duration_seconds` (histogram)     | `route`, `method`           | the same                             |
 | `masarat_http_in_flight`                                |                             | the overload guard                   |
 | `masarat_load_shed_total`                               |                             | requests refused with `server_busy`  |
-| `masarat_job_last_success_timestamp_seconds`            | `job`                       | each background job                  |
-| `masarat_job_failures_total`                            | `job`                       | the same                             |
+| `masarat_job_last_success_timestamp_seconds`            | `task`                      | each background job                  |
+| `masarat_job_failures_total`                            | `task`                      | the same                             |
 | `masarat_export_queue_depth`, `masarat_exports_running` |                             | the export worker, every 15 s        |
 | `masarat_exports_total`                                 | `type`, `outcome`           | each export or statement             |
 | `masarat_export_duration_seconds` (histogram)           | `type`                      | the same                             |

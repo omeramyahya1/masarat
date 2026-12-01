@@ -47,6 +47,7 @@ The Electron demo showed both panels in one window with a toggle. The web apps d
     DELETE FROM sessions WHERE user_id NOT IN (SELECT id FROM users WHERE disabled_at IS NULL);
     COMMIT;
     ```
+    The replacement needs a username and phone no other account has (the old holder keeps theirs): check both before committing. If the command then fails, fix its input and run it again; the role stays empty meanwhile.
   - In development it upserts: the existing admin gets the given username, phone and name, a new temporary password, is enabled again and signed out.
   - The _Users_ screen never offers the government admin role (`GET /govt/users/roles` leaves it out), and creating or promoting another admin answers `admin_exists`.
   - The demo seeds `ministry.demo` as the admin only when the database has no admin yet.
@@ -138,7 +139,7 @@ Short paths in the rules below: `services/*` is `apps/api/src/services/*`. Compo
 - **Taxes and fees ("charges")** (`charges` table, `calculateCharges` in `packages/shared/src/tax.ts`): one list, each charge a **percentage** of the trip cost (`kind = 'percent'`, in basis points, 1700 = 17%) or a **fixed amount** in whole SDG (`'fixed'`, not taxed).
   - Each charge has its own value for **cargo trips** and for **passenger trips** (`cargo_value`, `passenger_value`); null means it isn't charged on that kind of trip. It can be switched off (`active`).
   - Four are built in (`BUILTIN_CHARGE_CODES`, `builtin`): VAT (17%), business profit tax (3%), locality tax (2%) and the **manifest fee** (رسوم المنفيست, 1500 SDG), with the same values for both kinds. They can be renamed, changed and switched off, not removed. The admin adds **custom** ones (code `custom_<id>`).
-  - **The manifest fee is Masarat's, not the government's** (`PLATFORM_CHARGE_CODES`, `isPlatformCharge`): Masarat sets it and MOF transfers it to Masarat. The government sees it on every bill and in _Taxes and fees_ as a read-only **Fixed fee** (no edit button); `updateCharge` answers `charge_locked` (409) for it. Only the platform admin changes it, per kind of trip (`GET|PUT /ops/manifest-fee`, `services/opsFee.ts`, `ops.fee`): at once, for every bill generated afterwards. Saving also switches it back on if the government had switched it off before (logged as `active`). Its changes go into `charge_changes` under the ops user; the government's history shows them as **Masarat platform** (`changedBy: null`), never who.
+  - **The manifest fee is Masarat's, not the government's** (`PLATFORM_CHARGE_CODES`, `isPlatformCharge`): Masarat sets it and MOF transfers it to Masarat. The government sees it on the bills that include it and in _Taxes and fees_ as a read-only **Fixed fee** (no edit button); `updateCharge` answers `charge_locked` (409) for it. Only the platform admin changes it, per kind of trip (`GET|PUT /ops/manifest-fee`, `services/opsFee.ts`, `ops.fee`): at once, for every bill generated afterwards. Saving also switches it back on if the government had switched it off before (logged as `active`). Its changes go into `charge_changes` under the ops user; the government's history shows them as **Masarat platform** (`changedBy: null`), never who.
   - Names are stored in both languages (`name`, `name_ar`), not in the translations; `format.chargeName` / `format.taxLine` pick the current language.
   - A bill's lines are the active charges with a value for its kind: the percentages first, then the fixed fees, each in list order (`sort`) and rounded to whole SDG; the total is their sum.
   - The **bill is the total of the taxes and fees** (`manifests.tax_amount`). The trip cost is shown for reference.
@@ -259,6 +260,7 @@ Masarat's own side (`ops.masarat.com`), apart from the government: business figu
   DELETE FROM sessions WHERE user_id NOT IN (SELECT id FROM users WHERE disabled_at IS NULL);
   COMMIT;
   ```
+  The replacement needs a username and phone no other account has (the old holder keeps theirs): check both before committing. If the command then fails, fix its input and run it again; the role stays empty meanwhile.
 - They log in on masarat.com like everyone (`PORTAL_URLS.ops`). The government's _Users_ never offers or lists them: the government's roles are its fixed keys (`sideRoles` in `services/members.ts`), not every role without a company. `accountOf` keeps only the permissions of the account's own kind (`KIND_PERMISSIONS`).
 - Routes: `routes/ops.ts`, under `/ops` (`requireKind('ops')` and the permission per route).
 - **The portal** (`apps/ops-portal/src/components/ops/OpsWorkspace.tsx`), one section per permission:

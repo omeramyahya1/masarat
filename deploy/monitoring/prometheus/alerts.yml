@@ -71,17 +71,17 @@ groups:
       # The jobs that must run daily (they run hourly and work at night, or sweep daily)
       - alert: JobNotSucceeding
         expr: |
-          time() - max by (job) (masarat_job_last_success_timestamp_seconds{job=~"trips.archive|uploads.sweep|dashboard.aggregate|sessions.purge"}) > 26 * 3600
+          time() - max by (task) (masarat_job_last_success_timestamp_seconds{task=~"trips.archive|uploads.sweep|dashboard.aggregate|sessions.purge"}) > 26 * 3600
         for: 15m
         labels: { severity: critical }
         annotations:
-          summary: 'Job {{ $labels.job }} has not succeeded in 26 hours'
+          summary: 'Job {{ $labels.task }} has not succeeded in 26 hours'
 
       - alert: JobFailing
-        expr: sum by (job) (increase(masarat_job_failures_total[1h])) > 2
+        expr: sum by (task) (increase(masarat_job_failures_total[1h])) > 2
         labels: { severity: warning }
         annotations:
-          summary: 'Job {{ $labels.job }} failed more than twice in the last hour'
+          summary: 'Job {{ $labels.task }} failed more than twice in the last hour'
 
       - alert: ExportBacklog
         expr: max(masarat_export_queue_depth) > 5
@@ -127,6 +127,15 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: 'The TLS certificate of {{ $labels.instance }} expires in under 14 days'
+
+      # An expired or invalid certificate fails the handshake, so its expiry series disappears:
+      # the probe failing is what shows it
+      - alert: PublicSiteUnreachable
+        expr: probe_success{job="masarat-tls"} == 0
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: '{{ $labels.instance }} cannot be reached over HTTPS (down, or its certificate is invalid or expired)'
 
       - alert: TlsCertificateExpired
         expr: probe_ssl_earliest_cert_expiry{job="masarat-tls"} - time() <= 0

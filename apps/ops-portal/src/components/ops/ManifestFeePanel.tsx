@@ -96,6 +96,8 @@ function ManifestFeePanel(): React.JSX.Element {
       const result = await api.ops.updateManifestFee(confirming)
       if (!mounted.current) return
       if (result.ok) {
+        // A read started before the save mustn't land after it with the old fee
+        await queryClient.cancelQueries({ queryKey: queryKeys.manifestFee })
         queryClient.setQueryData(queryKeys.manifestFee, result.data)
         setDraft(null)
         setNotice({ tone: 'success', message: t('ops.fee.saved') })

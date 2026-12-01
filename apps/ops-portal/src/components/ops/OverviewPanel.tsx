@@ -37,6 +37,7 @@ function OverviewPanel(): React.JSX.Element {
         <>
           <RangeLabel range={data.range} />
           {data.stale && <FormAlert message={t('ops.overview.stale')} />}
+          {data.historyBehind && <FormAlert message={t('ops.historyBehind')} />}
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
             <KpiCard
               icon={Banknote}

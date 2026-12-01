@@ -105,6 +105,20 @@ function TripsMap({
             )
           })}
       </svg>
+      {/* The places' counts for screen readers: the drawing is one image to them */}
+      <ul className="sr-only">
+        {trips.places.map((place) => {
+          const name =
+            level === 'state'
+              ? reference.states.find((s) => s.id === place.id)
+              : reference.cities.find((c) => c.id === place.id)
+          return (
+            <li key={place.id}>
+              {title(name ? (format.isArabic ? name.nameAr : name.name) : '—', place.id)}
+            </li>
+          )
+        })}
+      </ul>
       <figcaption className="flex flex-wrap items-center justify-between gap-3 text-xs text-stone-500">
         {level === 'state' ? (
           <span className="flex items-center gap-2">

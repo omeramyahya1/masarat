@@ -61,6 +61,9 @@ export interface OpsOverview {
   growth: { companies: number; vehicles: number }
   // The revenue summary is being rebuilt after bulk changes: the revenue may be incomplete
   stale: boolean
+  // The nightly aggregates are more than a night behind: the bills before today are as stored
+  // (possibly incomplete) rather than computed live
+  historyBehind: boolean
 }
 
 export const OPS_TRIP_LEVELS = ['city', 'state'] as const
@@ -82,6 +85,8 @@ export interface OpsTrips {
   rows: OpsTripRow[]
   // Each place's trips leaving it and arriving at it
   places: { id: number; outgoing: number; incoming: number }[]
+  // As OpsOverview's: the trips before today may be incomplete
+  historyBehind: boolean
 }
 
 // The places the trips' table and map name and draw
@@ -94,16 +99,17 @@ export interface OpsReference {
 
 export interface OpsSystem {
   checkedAt: number
-  // Signed-in sessions now (active in the last 2 hours), by account kind
-  sessions: Record<UserKind, number>
-  // The ops accounts signed in now
-  opsOnline: { username: string; fullName: string; role: string }[]
+  // Signed-in sessions now (active in the last 2 hours), by account kind; null: couldn't be read
+  sessions: Record<UserKind, number> | null
+  // The ops accounts signed in now; null: couldn't be read
+  opsOnline: { username: string; fullName: string; role: string }[] | null
   // This API instance's readiness checks (postgres, redis, storage…)
   health: Record<string, 'ok' | 'failed' | 'stopping'>
   database: {
     sizeBytes: number | null
     // Connections to this database by state (active, idle, …)
     connections: { state: string; count: number }[]
+    // How far the replica is behind (0 when it has replayed everything it received)
     replica: { configured: boolean; lagSeconds: number | null }
   }
   redis: { usedMemoryBytes: number | null }
@@ -111,9 +117,9 @@ export interface OpsSystem {
   // Each background job's last run, null when none is recorded
   jobs: { name: string; run: { ok: boolean; at: number; ms: number } | null }[]
   // The last day the dashboard's nightly aggregates cover, and whether the revenue summary is
-  // being rebuilt
+  // being rebuilt (null: couldn't be read)
   aggregatedThrough: string | null
-  summaryStale: boolean
+  summaryStale: boolean | null
 }
 
 // --- The revenue statement (POST /ops/statements) ------------------------------------------------

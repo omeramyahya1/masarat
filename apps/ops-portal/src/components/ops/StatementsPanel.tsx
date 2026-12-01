@@ -103,6 +103,8 @@ function StatementsPanel(): React.JSX.Element {
       if (!mounted.current) return
       if (result.ok) {
         setStartedHere(result.data.id)
+        // A status read started before mustn't land after it and hide the new job
+        await queryClient.cancelQueries({ queryKey: queryKeys.statementJob })
         queryClient.setQueryData(queryKeys.statementJob, result.data)
       } else setError(result.error as FleetErrorCode)
     } catch {
@@ -116,8 +118,10 @@ function StatementsPanel(): React.JSX.Element {
     try {
       const result = await api.ops.statements.cancel(id)
       if (!mounted.current) return
-      if (result.ok) queryClient.setQueryData(queryKeys.statementJob, result.data)
-      else setError(result.error as FleetErrorCode)
+      if (result.ok) {
+        await queryClient.cancelQueries({ queryKey: queryKeys.statementJob })
+        queryClient.setQueryData(queryKeys.statementJob, result.data)
+      } else setError(result.error as FleetErrorCode)
     } catch {
       if (mounted.current) setError('unknown')
     }

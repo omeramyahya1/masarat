@@ -9,7 +9,7 @@
 // minute. Figures to the minute aren't needed (availability over consistency): the aggregates'
 // statuses are as of their last night.
 import { sql, type SQL } from 'drizzle-orm'
-import { formatDay } from '@masarat/shared/analytics'
+import { formatDay, parseDay } from '@masarat/shared/analytics'
 import { MANIFEST_STATUSES, type ManifestStatus } from '@masarat/shared/fleet'
 import type {
   OpsOverview,
@@ -41,8 +41,36 @@ export function opsRange(period: OpsPeriod, now = new Date()): OpsRange {
   return { period, from, to: today }
 }
 
-// Today's local midnight, for the live queries on today's rows
+// Today's local midnight and the next one: the live queries' bounds on today's rows (so a request
+// that runs past midnight doesn't count tomorrow's rows under today)
 const todayStart = (range: OpsRange): SQL => sql`${range.to}::date::timestamptz`
+const todayEnd = (range: OpsRange): SQL => sql`(${range.to}::date + 1)::timestamptz`
+
+// Days the live fallback may compute when the nightly aggregates are behind (one missed night):
+// any more, and the figures read only what's stored and say the history is incomplete, so a stuck
+// job can never turn these pages into reads of the trip tables
+const MAX_LIVE_DAYS = 2
+
+// The aggregates' watermark to read the history with, and whether they're too far behind for it
+async function history(
+  db: ReturnType<typeof getReadDb>,
+  range: OpsRange
+): Promise<{ through: string; behind: boolean }> {
+  const yesterday = addDays(range.to, -1)
+  const through = await aggregatedThrough(db)
+  // Behind: past days that only a long live computation could cover
+  const behind =
+    range.from <= yesterday && (through === null || through < addDays(range.to, -MAX_LIVE_DAYS))
+  // Behind, the stored rows are read as they are (nothing computed live); otherwise any missed
+  // night is computed live as the government's dashboard does
+  return { through: behind ? yesterday : (through ?? addDays(range.from, -1)), behind }
+}
+
+const addDays = (day: string, days: number): string => {
+  const date = parseDay(day)!
+  date.setDate(date.getDate() + days)
+  return formatDay(date)
+}
 
 const num = (value: unknown): number => Number(value ?? 0)
 
@@ -50,7 +78,7 @@ export async function opsOverview(period: OpsPeriod): Promise<OpsOverview> {
   const range = opsRange(period)
   return cachedValue('ops:overview', range, cacheS(), async () => {
     const db = getReadDb()
-    const through = await aggregatedThrough(db)
+    const { through, behind } = await history(db, range)
     const yearStart = `${range.to.slice(0, 5)}01-01`
     const [revenue, monthly, billsPast, billsToday, growth, stale] = await Promise.all([
       // The period's revenue: the total, and each charge under its latest name
@@ -75,6 +103,7 @@ export async function opsOverview(period: OpsPeriod): Promise<OpsOverview> {
                sum(trips)::int AS trips
         FROM daily_revenue
         WHERE dimension = 'charge' AND key = ${MANIFEST_FEE_CODE} AND day >= ${yearStart}
+          AND day <= ${range.to}
         GROUP BY 1 ORDER BY 1`),
       // Bills issued before today, and the paid ones among them, from the aggregates
       db.execute<{ kind: string; value: number; n: number }>(sql`
@@ -88,10 +117,12 @@ export async function opsOverview(period: OpsPeriod): Promise<OpsOverview> {
                count(*) FILTER (WHERE status = 'paid')::int AS paid,
                coalesce(sum(amount), 0)::float8 AS issued_amount,
                coalesce(sum(amount) FILTER (WHERE status = 'paid'), 0)::float8 AS paid_amount
-        FROM payments WHERE created_at >= ${todayStart(range)}`),
+        FROM payments WHERE created_at >= ${todayStart(range)} AND created_at < ${todayEnd(range)}`),
       db.execute<{ companies: number; vehicles: number }>(sql`
-        SELECT (SELECT count(*) FROM companies WHERE created_at >= ${range.from}::date)::int AS companies,
-               (SELECT count(*) FROM vehicles WHERE created_at >= ${range.from}::date)::int AS vehicles`),
+        SELECT (SELECT count(*) FROM companies
+                WHERE created_at >= ${range.from}::date AND created_at < ${todayEnd(range)})::int AS companies,
+               (SELECT count(*) FROM vehicles
+                WHERE created_at >= ${range.from}::date AND created_at < ${todayEnd(range)})::int AS vehicles`),
       isSummaryStale(db)
     ])
 
@@ -128,7 +159,8 @@ export async function opsOverview(period: OpsPeriod): Promise<OpsOverview> {
         paidAmount: past('billed_paid').value + num(today?.paid_amount)
       },
       growth: { companies: num(growth[0]?.companies), vehicles: num(growth[0]?.vehicles) },
-      stale
+      stale,
+      historyBehind: behind
     }
   })
 }
@@ -137,7 +169,7 @@ export async function opsTrips(period: OpsPeriod, level: OpsTripLevel): Promise<
   const range = opsRange(period)
   return cachedValue('ops:trips', { range, level }, cacheS(), async () => {
     const db = getReadDb()
-    const through = await aggregatedThrough(db)
+    const { through, behind } = await history(db, range)
     // A city's id, or its state's
     const place = (city: SQL): SQL =>
       level === 'city' ? city : sql`(SELECT state_id FROM cities WHERE id = ${city})`
@@ -154,7 +186,7 @@ export async function opsTrips(period: OpsPeriod, level: OpsTripLevel): Promise<
         WHERE f.kind = 'status'
         UNION ALL
         SELECT origin_city_id, destination_city_id, status, count(*)::int
-        FROM manifests WHERE created_at >= ${todayStart(range)}
+        FROM manifests WHERE created_at >= ${todayStart(range)} AND created_at < ${todayEnd(range)}
         GROUP BY 1, 2, 3
       )
       SELECT ${place(sql`booked.origin`)} AS origin, ${place(sql`booked.destination`)} AS destination,
@@ -197,7 +229,8 @@ export async function opsTrips(period: OpsPeriod, level: OpsTripLevel): Promise<
       level,
       total,
       rows: [...pairs.values()].sort((a, b) => b.total - a.total),
-      places: [...places.values()]
+      places: [...places.values()],
+      historyBehind: behind
     }
   })
 }

@@ -23,38 +23,36 @@ test.describe('Platform operators', () => {
   test('OPS-03 the platform admin changes the manifest fee; the next bill carries it; the government sees it read-only', async ({
     page
   }) => {
-    await logIn(page, ACCOUNTS.opsAdmin, URLS.ops)
-    await openSection(page, 'Manifest fee')
-    const cargo = page.locator('fieldset').filter({ hasText: 'Cargo trips' })
-    await cargo.getByRole('textbox').fill('2000')
-    await page.getByRole('button', { name: 'Review the change' }).click()
-    await expect(page.getByRole('heading', { name: 'Change the manifest fee?' })).toBeVisible()
-    await page.getByRole('button', { name: 'Change the fee' }).click()
-    await expect(page.getByText('The manifest fee is saved.')).toBeVisible()
+    try {
+      await logIn(page, ACCOUNTS.opsAdmin, URLS.ops)
+      await openSection(page, 'Manifest fee')
+      const cargo = page.locator('fieldset').filter({ hasText: 'Cargo trips' })
+      await cargo.getByRole('textbox').fill('2000')
+      await page.getByRole('button', { name: 'Review the change' }).click()
+      await expect(page.getByRole('heading', { name: 'Change the manifest fee?' })).toBeVisible()
+      await page.getByRole('button', { name: 'Change the fee' }).click()
+      await expect(page.getByText('The manifest fee is saved.')).toBeVisible()
 
-    // A bill generated now carries the new amount
-    const owner = await apiAs(ACCOUNTS.owner)
-    const id = await authorizedTrip(owner)
-    const trip = (await (await owner.get(`/trips/${id}`)).json()).data.trip
-    expect(trip.taxes.find((l: { code: string }) => l.code === 'manifest_fee').amount).toBe(2000)
+      // A bill generated now carries the new amount
+      const owner = await apiAs(ACCOUNTS.owner)
+      const id = await authorizedTrip(owner)
+      const trip = (await (await owner.get(`/trips/${id}`)).json()).data.trip
+      expect(trip.taxes.find((l: { code: string }) => l.code === 'manifest_fee').amount).toBe(2000)
 
-    // The government sees it as a fixed fee, changed by the platform, and can't edit it
-    const govt = await page.context().browser()!.newPage()
-    await logIn(govt, ACCOUNTS.govtAdmin, URLS.govt)
-    await openSection(govt, 'Taxes and fees')
-    const row = govt.locator('main table tbody tr').filter({ hasText: 'Manifest fee' }).first()
-    await expect(row.getByText('Fixed fee')).toBeVisible()
-    await expect(row.getByRole('button')).toHaveCount(0)
-    await expect(govt.getByText('Masarat platform').first()).toBeVisible()
-    await govt.close()
-
-    // Back to 1,500 for the other scenarios
-    const ops = await apiAs(ACCOUNTS.opsAdmin, URLS.ops)
-    expect(
-      (
-        await ops.put('/ops/manifest-fee', { data: { cargoValue: 1500, passengerValue: 1500 } })
-      ).ok()
-    ).toBeTruthy()
+      // The government sees it as a fixed fee, changed by the platform, and can't edit it
+      const govt = await page.context().browser()!.newPage()
+      await logIn(govt, ACCOUNTS.govtAdmin, URLS.govt)
+      await openSection(govt, 'Taxes and fees')
+      const row = govt.locator('main table tbody tr').filter({ hasText: 'Manifest fee' }).first()
+      await expect(row.getByText('Fixed fee')).toBeVisible()
+      await expect(row.getByRole('button')).toHaveCount(0)
+      await expect(govt.getByText('Masarat platform').first()).toBeVisible()
+      await govt.close()
+    } finally {
+      // Back to 1,500 for the other scenarios, whatever happened above
+      const ops = await apiAs(ACCOUNTS.opsAdmin, URLS.ops)
+      await ops.put('/ops/manifest-fee', { data: { cargoValue: 1500, passengerValue: 1500 } })
+    }
   })
 
   test('OPS-04 the platform admin prepares a month statement and downloads it', async ({

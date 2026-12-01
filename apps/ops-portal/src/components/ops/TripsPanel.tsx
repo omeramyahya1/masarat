@@ -5,6 +5,7 @@ import { MANIFEST_STATUSES } from '@masarat/shared/fleet'
 import type { OpsPeriod, OpsReference, OpsTripLevel } from '@masarat/shared/ops'
 import { api } from '@masarat/api-client'
 import { Card } from '@masarat/ui/components/ui/Card'
+import { FormAlert } from '@masarat/ui/components/form/fields'
 import { Segmented } from '@masarat/ui/components/ui/Segmented'
 import { useFormat } from '@masarat/ui/lib/format'
 import { queryKeys, unwrap } from '@masarat/ui/lib/query'
@@ -60,7 +61,14 @@ function TripsPanel(): React.JSX.Element {
           value={level}
           onChange={setLevel}
         />
-        <RefreshButton pending={query.isFetching} onClick={() => void query.refetch()} />
+        <RefreshButton
+          pending={query.isFetching || reference.isFetching}
+          onClick={() => {
+            void query.refetch()
+            // The places too, if they failed to load
+            if (reference.isError) void reference.refetch()
+          }}
+        />
       </PanelHeader>
 
       {!data || !reference.data ? (
@@ -69,6 +77,7 @@ function TripsPanel(): React.JSX.Element {
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <RangeLabel range={data.range} />
+            {data.historyBehind && <FormAlert message={t('ops.historyBehind')} />}
             <p className="text-sm font-medium text-stone-700">
               {t('ops.trips.total', { value: format.number(data.total) })}
             </p>

@@ -1869,6 +1869,7 @@
         "stale": "The revenue summary is being rebuilt.",
         "fresh": "The revenue summary is up to date."
       }
-    }
+    },
+    "historyBehind": "The nightly figures are more than a night behind: the days before today may be incomplete until they catch up."
   }
 }

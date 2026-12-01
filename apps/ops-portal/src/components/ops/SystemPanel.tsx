@@ -79,14 +79,16 @@ function SystemPanel(): React.JSX.Element {
               <p className="-mt-2 text-xs text-stone-500">{t('ops.system.sessions.hint')}</p>
               {USER_KINDS.map((kind) => (
                 <Row key={kind} label={t(`ops.system.sessions.${kind}`)}>
-                  {format.number(data.sessions[kind])}
+                  {data.sessions ? format.number(data.sessions[kind]) : unknown}
                 </Row>
               ))}
               <div className="border-t border-stone-100 pt-3">
                 <p className="mb-2 text-xs font-medium text-stone-600">
                   {t('ops.system.sessions.opsOnline')}
                 </p>
-                {data.opsOnline.length === 0 ? (
+                {data.opsOnline === null ? (
+                  <p className="text-sm text-stone-500">{unknown}</p>
+                ) : data.opsOnline.length === 0 ? (
                   <p className="text-sm text-stone-500">{t('ops.system.sessions.none')}</p>
                 ) : (
                   <ul className="flex flex-col gap-1 text-sm">
@@ -151,9 +153,11 @@ function SystemPanel(): React.JSX.Element {
                   : t('ops.system.aggregates.none')}
               </p>
               <p className="text-sm text-stone-700">
-                {data.summaryStale
-                  ? t('ops.system.aggregates.stale')
-                  : t('ops.system.aggregates.fresh')}
+                {data.summaryStale === null
+                  ? unknown
+                  : data.summaryStale
+                    ? t('ops.system.aggregates.stale')
+                    : t('ops.system.aggregates.fresh')}
               </p>
             </Card>
           </div>

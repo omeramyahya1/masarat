@@ -58,127 +58,157 @@ type BillRow = {
 
 export async function revenueStatement(input: RevenueStatementInput): Promise<ExportResult> {
   const { from, to } = monthBounds(input.month)
-  const label = input.labels
   const folder = join(EXPORTS_DIR(), randomBytes(12).toString('hex'))
   const cleanup = (): void => rmSync(folder, { recursive: true, force: true })
 
-  return getReadDb().transaction(async (tx) => {
-    await tx.execute(
-      sql`SET LOCAL statement_timeout = ${sql.raw(String(Math.round(config.exportStatementTimeoutMs)))}`
-    )
-    const days = await tx.execute<DayRow>(sql`
+  // One snapshot (repeatable read): the totals, the row count and every bill batch see the same
+  // payments, so a bill paid meanwhile can't appear in one sheet and not the others. A failure
+  // anywhere, the commit included, removes the folder.
+  try {
+    return await getReadDb().transaction((tx) => build(tx, input, from, to, folder, cleanup), {
+      isolationLevel: 'repeatable read',
+      accessMode: 'read only'
+    })
+  } catch (err) {
+    cleanup()
+    throw err
+  }
+}
+
+async function build(
+  tx: Parameters<Parameters<ReturnType<typeof getReadDb>['transaction']>[0]>[0],
+  input: RevenueStatementInput,
+  from: string,
+  to: string,
+  folder: string,
+  cleanup: () => void
+): Promise<ExportResult> {
+  const label = input.labels
+  await tx.execute(
+    sql`SET LOCAL statement_timeout = ${sql.raw(String(Math.round(config.exportStatementTimeoutMs)))}`
+  )
+  const days = await tx.execute<DayRow>(sql`
       SELECT p.paid_at::date::text AS day, m.category, count(*)::int AS bills,
              sum(c.amount)::float8 AS amount
       FROM ${BILLS}
       WHERE ${inMonth(from, to)}
       GROUP BY 1, 2 ORDER BY 1, 2`)
-    const billCount = days.reduce((sum, d) => sum + d.bills, 0)
-    const rows: ExportRows = { days: new Set(days.map((d) => d.day)).size }
-    if (input.includeBills) rows.bills = billCount
-    if ((rows.bills ?? 0) > exportLimits.excelRows) {
-      return { ok: false as const, error: 'export_too_large_for_excel' as const, rows }
-    }
+  const billCount = days.reduce((sum, d) => sum + d.bills, 0)
+  const rows: ExportRows = { days: new Set(days.map((d) => d.day)).size }
+  if (input.includeBills) rows.bills = billCount
+  if ((rows.bills ?? 0) > exportLimits.excelRows) {
+    return { ok: false as const, error: 'export_too_large_for_excel' as const, rows }
+  }
 
-    mkdirSync(folder, { recursive: true })
-    const file = {
-      name: `masarat-statement-${input.month}.xlsx`,
-      path: join(folder, 'statement.xlsx')
-    }
-    const out = createWriteStream(file.path)
-    const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({
-      stream: out,
-      useStyles: true,
-      useSharedStrings: false
+  mkdirSync(folder, { recursive: true })
+  const file = {
+    name: `masarat-statement-${input.month}.xlsx`,
+    path: join(folder, 'statement.xlsx')
+  }
+  const out = createWriteStream(file.path)
+  // ExcelJS only listens for the stream's errors when it finishes: one before that (a full disk)
+  // is kept here and fails the statement at the next step, instead of crashing the worker
+  let streamError: Error | null = null
+  out.on('error', (err) => {
+    streamError = err
+  })
+  const check = (): void => {
+    if (streamError) throw streamError
+  }
+  const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({
+    stream: out,
+    useStyles: true,
+    useSharedStrings: false
+  })
+  workbook.creator = 'Masarat'
+  workbook.created = new Date()
+  const sheetOf = (name: string, widths: number[]): ExcelJS.Worksheet => {
+    const sheet = workbook.addWorksheet(name.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31), {
+      views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }]
     })
-    workbook.creator = 'Masarat'
-    workbook.created = new Date()
-    const sheetOf = (name: string, widths: number[]): ExcelJS.Worksheet => {
-      const sheet = workbook.addWorksheet(name.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31), {
-        views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }]
-      })
-      sheet.columns = widths.map((width) => ({ width }))
-      return sheet
+    sheet.columns = widths.map((width) => ({ width }))
+    return sheet
+  }
+  const header = (sheet: ExcelJS.Worksheet, cells: string[]): void => {
+    const row = sheet.addRow(cells)
+    row.font = { bold: true }
+    row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEBF7F1' } } // brand-50
+    row.commit()
+  }
+
+  try {
+    // The totals, per kind of trip
+    const byKind = (category: TripCategory): { bills: number; amount: number } =>
+      days
+        .filter((d) => d.category === category)
+        .reduce((t, d) => ({ bills: t.bills + d.bills, amount: t.amount + d.amount }), {
+          bills: 0,
+          amount: 0
+        })
+    const total = days.reduce((sum, d) => sum + d.amount, 0)
+    const summary = sheetOf(label.sheetSummary, [34, 18, 18])
+    header(summary, [label.title, '', ''])
+    for (const cells of [
+      [label.month, input.month, ''],
+      [label.generatedAt, asSudanWallClock(new Date()), ''],
+      ['', label.bills, label.amount],
+      ...TRIP_CATEGORIES.map((category) => {
+        const kind = byKind(category)
+        return [label[category], kind.bills, kind.amount]
+      }),
+      [label.totalDue, billCount, total],
+      [label.note, '', '']
+    ]) {
+      summary.addRow(cells).commit()
     }
-    const header = (sheet: ExcelJS.Worksheet, cells: string[]): void => {
-      const row = sheet.addRow(cells)
-      row.font = { bold: true }
-      row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEBF7F1' } } // brand-50
-      row.commit()
-    }
+    summary.getColumn(2).numFmt = '#,##0'
+    summary.getColumn(3).numFmt = '#,##0'
+    summary.commit()
 
-    try {
-      // The totals, per kind of trip
-      const byKind = (category: TripCategory): { bills: number; amount: number } =>
-        days
-          .filter((d) => d.category === category)
-          .reduce((t, d) => ({ bills: t.bills + d.bills, amount: t.amount + d.amount }), {
-            bills: 0,
-            amount: 0
-          })
-      const total = days.reduce((sum, d) => sum + d.amount, 0)
-      const summary = sheetOf(label.sheetSummary, [34, 18, 18])
-      header(summary, [label.title, '', ''])
-      for (const cells of [
-        [label.month, input.month, ''],
-        [label.generatedAt, asSudanWallClock(new Date()), ''],
-        ['', label.bills, label.amount],
-        ...TRIP_CATEGORIES.map((category) => {
-          const kind = byKind(category)
-          return [label[category], kind.bills, kind.amount]
-        }),
-        [label.totalDue, billCount, total],
-        [label.note, '', '']
-      ]) {
-        summary.addRow(cells).commit()
-      }
-      summary.getColumn(2).numFmt = '#,##0'
-      summary.getColumn(3).numFmt = '#,##0'
-      summary.commit()
-
-      // Per day: each kind's bills and amount, and the day's total
-      const perDay = sheetOf(label.sheetDays, [12, 12, 14, 12, 14, 14])
-      header(perDay, [
-        label.day,
-        `${label.cargo} (${label.bills})`,
-        `${label.cargo} (${label.amount})`,
-        `${label.passenger} (${label.bills})`,
-        `${label.passenger} (${label.amount})`,
-        label.total
-      ])
-      for (const day of [...new Set(days.map((d) => d.day))]) {
-        const of = (category: TripCategory): DayRow | undefined =>
-          days.find((d) => d.day === day && d.category === category)
-        const cargo = of('cargo')
-        const passenger = of('passenger')
-        perDay
-          .addRow([
-            day,
-            cargo?.bills ?? 0,
-            cargo?.amount ?? 0,
-            passenger?.bills ?? 0,
-            passenger?.amount ?? 0,
-            (cargo?.amount ?? 0) + (passenger?.amount ?? 0)
-          ])
-          .commit()
-      }
-      perDay.commit()
-
-      // Every bill, oldest first, read in keyset batches so the month never sits in memory
-      if (input.includeBills) {
-        const bills = sheetOf(label.sheetBills, [18, 26, 18, 10, 10, 28, 12])
-        header(bills, [
-          label.paidAt,
-          label.billId,
-          label.receiptNo,
-          label.trip,
-          label.kind,
-          label.company,
-          label.amount
+    // Per day: each kind's bills and amount, and the day's total
+    const perDay = sheetOf(label.sheetDays, [12, 12, 14, 12, 14, 14])
+    header(perDay, [
+      label.day,
+      `${label.cargo} (${label.bills})`,
+      `${label.cargo} (${label.amount})`,
+      `${label.passenger} (${label.bills})`,
+      `${label.passenger} (${label.amount})`,
+      label.total
+    ])
+    for (const day of [...new Set(days.map((d) => d.day))]) {
+      const of = (category: TripCategory): DayRow | undefined =>
+        days.find((d) => d.day === day && d.category === category)
+      const cargo = of('cargo')
+      const passenger = of('passenger')
+      perDay
+        .addRow([
+          day,
+          cargo?.bills ?? 0,
+          cargo?.amount ?? 0,
+          passenger?.bills ?? 0,
+          passenger?.amount ?? 0,
+          (cargo?.amount ?? 0) + (passenger?.amount ?? 0)
         ])
-        bills.getColumn(1).numFmt = 'yyyy-mm-dd hh:mm'
-        let after: { key: string; id: number } | null = null
-        for (;;) {
-          const batch: BillRow[] = await tx.execute<BillRow>(sql`
+        .commit()
+    }
+    perDay.commit()
+
+    // Every bill, oldest first, read in keyset batches so the month never sits in memory
+    if (input.includeBills) {
+      const bills = sheetOf(label.sheetBills, [18, 26, 18, 10, 10, 28, 12])
+      header(bills, [
+        label.paidAt,
+        label.billId,
+        label.receiptNo,
+        label.trip,
+        label.kind,
+        label.company,
+        label.amount
+      ])
+      bills.getColumn(1).numFmt = 'yyyy-mm-dd hh:mm'
+      let after: { key: string; id: number } | null = null
+      for (;;) {
+        const batch: BillRow[] = await tx.execute<BillRow>(sql`
             SELECT p.id, p.paid_at, p.paid_at::text AS paid_key, p.bill_id, cert.certificate_no,
                    m.id AS manifest_id, m.category, co.name AS company, c.amount
             FROM ${BILLS}
@@ -188,33 +218,33 @@ export async function revenueStatement(input: RevenueStatementInput): Promise<Ex
               ${after ? sql`AND (p.paid_at, p.id) > (${after.key}::timestamptz, ${after.id})` : sql``}
             ORDER BY p.paid_at, p.id
             LIMIT ${exportLimits.batch}`)
-          for (const bill of batch) {
-            bills
-              .addRow([
-                asSudanWallClock(new Date(bill.paid_at)),
-                bill.bill_id,
-                bill.certificate_no ?? '',
-                bill.manifest_id,
-                label[bill.category],
-                bill.company,
-                bill.amount
-              ])
-              .commit()
-          }
-          if (batch.length < exportLimits.batch) break
-          const lastBill = batch[batch.length - 1]
-          after = { key: lastBill.paid_key, id: lastBill.id }
+        for (const bill of batch) {
+          bills
+            .addRow([
+              asSudanWallClock(new Date(bill.paid_at)),
+              bill.bill_id,
+              bill.certificate_no ?? '',
+              bill.manifest_id,
+              label[bill.category],
+              bill.company,
+              bill.amount
+            ])
+            .commit()
         }
-        bills.commit()
+        check()
+        if (batch.length < exportLimits.batch) break
+        const lastBill = batch[batch.length - 1]
+        after = { key: lastBill.paid_key, id: lastBill.id }
       }
-
-      await workbook.commit()
-      await finished(out)
-    } catch (err) {
-      out.destroy()
-      cleanup()
-      throw err
+      bills.commit()
     }
-    return { ok: true as const, data: { download: file, files: [file], rows, cleanup } }
-  })
+
+    check()
+    await workbook.commit()
+    await finished(out)
+  } catch (err) {
+    out.destroy()
+    throw err
+  }
+  return { ok: true as const, data: { download: file, files: [file], rows, cleanup } }
 }

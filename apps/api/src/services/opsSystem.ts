@@ -42,16 +42,22 @@ export function opsSystem(): Promise<OpsSystem> {
     const idleSince = new Date(Date.now() - IDLE_MS).toISOString()
     const [sessions, online, size, connections, lag, memory, queue, jobs, health, through, stale] =
       await Promise.all([
-        db.execute<{ kind: UserKind; n: number }>(sql`
-          SELECT u.kind, count(*)::int AS n
-          FROM sessions s JOIN users u ON u.id = s.user_id
-          WHERE s.expires_at > now() AND s.last_seen_at > ${idleSince}::timestamptz
-          GROUP BY u.kind`),
-        db.execute<{ username: string; full_name: string; role: string }>(sql`
-          SELECT DISTINCT u.username, u.full_name, r.key AS role
-          FROM sessions s JOIN users u ON u.id = s.user_id JOIN roles r ON r.id = u.role_id
-          WHERE u.kind = 'ops' AND s.expires_at > now() AND s.last_seen_at > ${idleSince}::timestamptz
-          ORDER BY u.username`),
+        // Each part on its own: one that fails is shown as unknown, the others still answer
+        orNull(() =>
+          db.execute<{ kind: UserKind; n: number }>(sql`
+            SELECT u.kind, count(*)::int AS n
+            FROM sessions s JOIN users u ON u.id = s.user_id
+            WHERE s.expires_at > now() AND s.last_seen_at > ${idleSince}::timestamptz
+            GROUP BY u.kind`)
+        ),
+        orNull(() =>
+          db.execute<{ username: string; full_name: string; role: string }>(sql`
+            SELECT DISTINCT u.username, u.full_name, r.key AS role
+            FROM sessions s JOIN users u ON u.id = s.user_id JOIN roles r ON r.id = u.role_id
+            WHERE u.kind = 'ops' AND s.expires_at > now()
+              AND s.last_seen_at > ${idleSince}::timestamptz
+            ORDER BY u.username`)
+        ),
         orNull(async () => {
           const [row] = await db.execute<{ bytes: number }>(
             sql`SELECT pg_database_size(current_database())::float8 AS bytes`
@@ -65,8 +71,13 @@ export function opsSystem(): Promise<OpsSystem> {
         ),
         hasReadReplica()
           ? orNull(async () => {
+              // Caught up (everything received is replayed): no lag, however long ago the last
+              // transaction was; otherwise how old the last replayed one is
               const [row] = await getReadDb().execute<{ lag: number | null }>(sql`
-                SELECT extract(epoch FROM now() - pg_last_xact_replay_timestamp())::float8 AS lag`)
+                SELECT CASE
+                  WHEN pg_last_wal_receive_lsn() = pg_last_wal_replay_lsn() THEN 0
+                  ELSE extract(epoch FROM now() - pg_last_xact_replay_timestamp())
+                END::float8 AS lag`)
               return row.lag === null ? null : Number(row.lag)
             })
           : Promise.resolve(null),
@@ -77,15 +88,16 @@ export function opsSystem(): Promise<OpsSystem> {
         orNull(aggregatedThrough),
         orNull(() => isSummaryStale(db))
       ])
-    const counts = Object.fromEntries(USER_KINDS.map((kind) => [kind, 0])) as Record<
-      UserKind,
-      number
-    >
-    for (const row of sessions) counts[row.kind] = Number(row.n)
+    let counts: Record<UserKind, number> | null = null
+    if (sessions) {
+      counts = Object.fromEntries(USER_KINDS.map((kind) => [kind, 0])) as Record<UserKind, number>
+      for (const row of sessions) counts[row.kind] = Number(row.n)
+    }
     return {
       checkedAt: Date.now(),
       sessions: counts,
-      opsOnline: online.map((u) => ({ username: u.username, fullName: u.full_name, role: u.role })),
+      opsOnline:
+        online?.map((u) => ({ username: u.username, fullName: u.full_name, role: u.role })) ?? null,
       health: health.checks,
       database: {
         sizeBytes: size,
@@ -99,7 +111,7 @@ export function opsSystem(): Promise<OpsSystem> {
       exportQueue: { queued: queue?.queued ?? null, running: queue?.running ?? null },
       jobs: JOB_NAMES.map((name) => ({ name, run: jobs[name] ?? null })),
       aggregatedThrough: through ?? null,
-      summaryStale: stale ?? false
+      summaryStale: stale
     }
   })
 }

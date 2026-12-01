@@ -23,14 +23,18 @@ type Db = ReturnType<typeof getDb> | Tx
 const HISTORY_LIMIT = 50
 
 // The fee and its history from one snapshot, so the values and the log agree
-export const manifestFeeView = (): Promise<ManifestFeeView> =>
-  getDb().transaction((tx) => getManifestFee(tx), {
+export async function manifestFeeView(): Promise<FleetResult<ManifestFeeView>> {
+  const view = await getDb().transaction((tx) => getManifestFee(tx), {
     isolationLevel: 'repeatable read',
     accessMode: 'read only'
   })
+  // The built-in charge is seeded by the migrations; without it there's no fee to show
+  return view ? { ok: true, data: view } : { ok: false, error: 'charge_not_found' }
+}
 
-export async function getManifestFee(db: Db = getDb()): Promise<ManifestFeeView> {
+export async function getManifestFee(db: Db = getDb()): Promise<ManifestFeeView | null> {
   const [fee] = await db.select().from(charges).where(eq(charges.code, MANIFEST_FEE_CODE)).limit(1)
+  if (!fee) return null
   const history = await db
     .select({
       field: chargeChanges.field,
@@ -80,7 +84,7 @@ export async function updateManifestFee(
       active: true
     }
     const changed = FIELDS.filter((field) => next[field] !== current[field])
-    if (changed.length === 0) return { ok: true, data: await getManifestFee(tx) }
+    if (changed.length === 0) return { ok: true, data: (await getManifestFee(tx))! }
     await tx.update(charges).set(next).where(eq(charges.id, current.id))
     const changedAt = new Date()
     await tx.insert(chargeChanges).values(
@@ -93,6 +97,6 @@ export async function updateManifestFee(
         changedAt
       }))
     )
-    return { ok: true, data: await getManifestFee(tx) }
+    return { ok: true, data: (await getManifestFee(tx))! }
   })
 }

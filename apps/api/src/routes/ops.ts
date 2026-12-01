@@ -54,7 +54,7 @@ export const opsRoutes = new Hono<AppEnv>()
     '/manifest-fee',
     doc(O, 'The manifest fee and its changes'),
     requirePermission('ops.fee'),
-    async (c) => send(c, { ok: true, data: await manifestFeeView() })
+    async (c) => send(c, await manifestFeeView())
   )
   .put(
     '/manifest-fee',

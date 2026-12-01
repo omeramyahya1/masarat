@@ -1,7 +1,9 @@
 // The taxes and fees ("charges") and their change log. The government admin (govt.charges)
 // changes their values per kind of trip, renames them, switches them on or off, and adds custom
-// ones; the four built-in ones can't be removed. A bill freezes the lines it was issued with
-// (manifest_charges), so none of this changes bills already issued.
+// ones; the four built-in ones can't be removed. The manifest fee is the platform's, not the
+// government's (PLATFORM_CHARGE_CODES): the government sees it but only the platform admin changes
+// it (services/opsFee.ts). A bill freezes the lines it was issued with (manifest_charges), so none
+// of this changes bills already issued.
 import { randomBytes } from 'crypto'
 import { asc, desc, eq } from 'drizzle-orm'
 import { chargeChanges, charges, getDb, users, type Charge } from '../db'
@@ -10,6 +12,7 @@ import {
   CHARGE_KINDS,
   MAX_CHARGE_NAME_LENGTH,
   isChargeValue,
+  isPlatformCharge,
   type ChargeField,
   type ChargeInput,
   type ChargeKind,
@@ -51,6 +54,7 @@ export async function getChargesView(db: Db = getDb()): Promise<ChargesView> {
       oldValue: chargeChanges.oldValue,
       newValue: chargeChanges.newValue,
       changedBy: users.fullName,
+      changerKind: users.kind,
       changedAt: chargeChanges.changedAt
     })
     .from(chargeChanges)
@@ -60,7 +64,12 @@ export async function getChargesView(db: Db = getDb()): Promise<ChargesView> {
     .limit(HISTORY_LIMIT)
   return {
     charges: await listCharges(db),
-    history: history.map((change) => ({ ...change, changedAt: change.changedAt.getTime() }))
+    history: history.map(({ changerKind, ...change }) => ({
+      ...change,
+      // The platform's operators stay anonymous to the government
+      changedBy: changerKind === 'ops' ? null : change.changedBy,
+      changedAt: change.changedAt.getTime()
+    }))
   }
 }
 
@@ -151,6 +160,8 @@ export async function updateCharge(
     // Locked so two admins' changes log their old values in order
     const [current] = await tx.select().from(charges).where(eq(charges.id, chargeId)).for('update')
     if (!current) return { ok: false, error: 'charge_not_found' }
+    // The manifest fee is the platform's: the government can't rename, change or switch it off
+    if (isPlatformCharge(current)) return { ok: false, error: 'charge_locked' }
     const checked = validate(input, current.kind)
     if (!checked.ok) return checked
     const changed = FIELDS.filter((field) => checked.data[field] !== current[field])

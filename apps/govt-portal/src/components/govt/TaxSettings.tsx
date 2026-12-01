@@ -12,6 +12,7 @@ import {
   TRIP_CATEGORIES,
   calculateCharges,
   chargeValueFor,
+  isPlatformCharge,
   type ChargeChange,
   type ChargeInput,
   type ChargeKind,
@@ -306,6 +307,14 @@ function TaxSettings(): React.JSX.Element {
                       {t('govt.taxes.custom')}
                     </span>
                   )}
+                  {isPlatformCharge(charge) && (
+                    <span
+                      className="ms-2 rounded bg-brand-50 px-1.5 text-[11px] font-medium text-brand-800"
+                      title={t('govt.taxes.fixedHint')}
+                    >
+                      {t('govt.taxes.fixed')}
+                    </span>
+                  )}
                   {!charge.active && (
                     <span className="ms-2 rounded bg-amber-50 px-1.5 text-[11px] font-medium text-amber-800">
                       {t('govt.taxes.off')}
@@ -319,15 +328,18 @@ function TaxSettings(): React.JSX.Element {
                   </td>
                 ))}
                 <td>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    title={t('govt.taxes.edit')}
-                    aria-label={t('govt.taxes.editName', { name: format.chargeName(charge) })}
-                    onClick={() => setEditing(charge)}
-                  >
-                    <Pencil size={16} />
-                  </button>
+                  {/* The manifest fee is the platform's: shown, never edited here */}
+                  {!isPlatformCharge(charge) && (
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      title={t('govt.taxes.edit')}
+                      aria-label={t('govt.taxes.editName', { name: format.chargeName(charge) })}
+                      onClick={() => setEditing(charge)}
+                    >
+                      <Pencil size={16} />
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
@@ -372,7 +384,7 @@ function TaxSettings(): React.JSX.Element {
                     <tr key={index}>
                       <td className="whitespace-nowrap">{format.dateTime(change.changedAt)}</td>
                       <td>
-                        <bdi>{change.changedBy}</bdi>
+                        <bdi>{change.changedBy ?? t('govt.taxes.history.platform')}</bdi>
                       </td>
                       <td>
                         <bdi>{format.chargeName(change)}</bdi>

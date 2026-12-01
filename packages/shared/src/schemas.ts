@@ -23,6 +23,7 @@ import {
 } from './fleet'
 import { DATE_BASES, EXPORT_DATASETS, EXPORT_FORMATS, EXPORT_STATUSES } from './exports'
 import { ID_TYPES } from './passengers'
+import type { ManifestFeeInput } from './ops'
 import { PAGE_SIZES, DEFAULT_PAGE_SIZE } from './paging'
 import { COMPANY_PERMISSIONS, ROLE_SCOPES } from './permissions'
 import {
@@ -290,6 +291,15 @@ export const chargeSchema = z.object({
   passengerValue: z.number().nullable(),
   active: z.boolean()
 })
+
+// --- Ops: the manifest fee (opsFee.ts) ----------------------------------------------------------
+
+export const manifestFeeSchema = shape<ManifestFeeInput>()(
+  z.object({
+    cargoValue: z.number().nullable(),
+    passengerValue: z.number().nullable()
+  })
+)
 
 // --- Government: reports and decisions (reviews.ts) ---------------------------------------------
 

@@ -88,6 +88,14 @@ export type TripCategory = (typeof TRIP_CATEGORIES)[number]
 
 export const BUILTIN_CHARGE_CODES = ['vat', 'business_profit', 'locality', 'manifest_fee'] as const
 
+// The charges Masarat itself sets, not the government: the manifest fee (رسوم المنفيست) is the
+// platform's. The government sees it as a fixed fee on every bill but can't change it; only the
+// platform admin can, from ops.masarat.com (services/opsFee.ts)
+export const PLATFORM_CHARGE_CODES: readonly string[] = ['manifest_fee']
+export const MANIFEST_FEE_CODE = 'manifest_fee'
+export const isPlatformCharge = (charge: Pick<ChargeRecord, 'code'>): boolean =>
+  PLATFORM_CHARGE_CODES.includes(charge.code)
+
 // Percentages are stored as basis points: 1700 = 17.00%
 export const MAX_TAX_BPS = 10_000
 // The largest fixed fee, in SDG
@@ -175,8 +183,9 @@ export interface ChargeChange {
   field: ChargeField
   oldValue: string | null
   newValue: string | null
-  // Full name of the government user who made it
-  changedBy: string
+  // Full name of the government user who made it; null when the platform made it (the manifest
+  // fee, changed from ops.masarat.com): the government sees "Masarat platform", not who
+  changedBy: string | null
   changedAt: number
 }
 

@@ -63,7 +63,14 @@ export const queryKeys = {
   reports: (params: unknown) => ['govt', 'reports', params] as const,
   settings: ['govt', 'settings'] as const,
   // The account's latest data export (queued, being prepared, or done)
-  exportJob: ['govt', 'exportJob'] as const
+  exportJob: ['govt', 'exportJob'] as const,
+  // The platform operators' portal
+  opsOverview: (period: string) => ['ops', 'overview', period] as const,
+  opsTrips: (period: string, level: string) => ['ops', 'trips', period, level] as const,
+  opsReference: ['ops', 'reference'] as const,
+  manifestFee: ['ops', 'manifestFee'] as const,
+  statementJob: ['ops', 'statementJob'] as const,
+  opsSystem: ['ops', 'system'] as const
 }
 
 // After a trip changed (saved, billed, paid, deleted): its lists, its page, and the vehicles' and

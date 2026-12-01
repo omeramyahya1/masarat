@@ -43,9 +43,25 @@ let phoneCounter = 0
 export const nextPhone = (): string => `+24991${String(++phoneCounter).padStart(7, '0')}`
 
 export type AccountRole =
-  'company_admin' | 'clerk' | 'accountant' | 'govt_admin' | 'govt_supervisor' | 'govt_agent'
+  | 'company_admin'
+  | 'clerk'
+  | 'accountant'
+  | 'govt_admin'
+  | 'govt_supervisor'
+  | 'govt_agent'
+  | 'ops_admin'
+  | 'ops_dev'
 
-const isGovtRole = (role: AccountRole): boolean => role.startsWith('govt_')
+// The account kind a built-in role belongs to
+const kindOf = (role: AccountRole): 'company' | 'govt' | 'ops' =>
+  role.startsWith('govt_') ? 'govt' : role.startsWith('ops_') ? 'ops' : 'company'
+
+// Each portal's origin, as the web apps call the API from
+const ORIGINS = {
+  company: 'http://localhost:5173',
+  govt: 'http://localhost:5174',
+  ops: 'http://localhost:5176'
+} as const
 
 export interface AccountOptions {
   // Join this company; without it a company member gets a new company (with one branch)
@@ -73,11 +89,11 @@ export async function createUser(
   options: AccountOptions = {}
 ): Promise<Account> {
   const db = getDb()
-  const govt = isGovtRole(role)
+  const kind = kindOf(role)
   let companyId: number | null = null
   let branchId: number | null = null
   let roleId: number
-  if (govt) {
+  if (kind !== 'company') {
     const [found] = await db
       .select({ id: roles.id })
       .from(roles)
@@ -115,7 +131,7 @@ export async function createUser(
     .insert(users)
     .values({
       username,
-      kind: govt ? 'govt' : 'company',
+      kind,
       companyId,
       roleId,
       branchId,
@@ -185,8 +201,7 @@ export async function signedIn(
     passwordHash: await hashPassword(PASSWORD),
     ...options
   })
-  const govt = isGovtRole(role)
-  const b = browser(govt ? 'http://localhost:5174' : 'http://localhost:5173')
+  const b = browser(ORIGINS[kindOf(role)])
   await b.call('POST', '/auth/login', { username, password: PASSWORD })
   return { b, ...account }
 }

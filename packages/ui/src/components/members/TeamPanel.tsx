@@ -56,7 +56,8 @@ function TeamPanel({
   members,
   branches = null
 }: {
-  side: UserKind
+  // The platform's two ops accounts are made from the server's shell, never here
+  side: Exclude<UserKind, 'ops'>
   members: MembersAPI
   // The company's branches; null on the government's side
   branches?: readonly BranchRecord[] | null

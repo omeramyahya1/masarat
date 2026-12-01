@@ -55,6 +55,7 @@ export function buildConfig(env: Env) {
   const siteUrl = url('SITE_URL', 'http://localhost:5175')
   const ownerUrl = url('OWNER_URL', 'http://localhost:5173')
   const govtUrl = url('GOVT_URL', 'http://localhost:5174')
+  const opsUrl = url('OPS_URL', 'http://localhost:5176')
   const demoMode = env.DEMO_MODE === 'true'
 
   const config = {
@@ -115,12 +116,14 @@ export function buildConfig(env: Env) {
     demoMode,
     timeZone,
 
-    // The three web apps: masarat.com (login), owner.masarat.com and govt.masarat.com. Only these
-    // origins may call the API with the session cookie.
+    // The four web apps: masarat.com (login), owner.masarat.com, govt.masarat.com and
+    // ops.masarat.com (the platform's operators). Only these origins may call the API with the
+    // session cookie.
     siteUrl,
     ownerUrl,
     govtUrl,
-    allowedOrigins: [siteUrl, ownerUrl, govtUrl].map((u) => new URL(u).origin),
+    opsUrl,
+    allowedOrigins: [siteUrl, ownerUrl, govtUrl, opsUrl].map((u) => new URL(u).origin),
     // The session cookie's Domain: ".masarat.com" in production, so every subdomain shares it.
     // Unset in development: a host-only cookie on localhost is shared across ports.
     cookieDomain: (production ? required('COOKIE_DOMAIN', '') : env.COOKIE_DOMAIN) || undefined,

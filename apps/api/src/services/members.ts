@@ -16,6 +16,7 @@ import {
   type User
 } from '../db'
 import { USERNAME_PATTERN } from '@masarat/shared/auth'
+import { GOVT_ROLE_KEYS } from '@masarat/shared/permissions'
 import type {
   IssuedPassword,
   MemberErrorCode,
@@ -51,8 +52,12 @@ const sideUsers = (side: Side): SQL | undefined =>
     ? and(eq(users.kind, 'company'), eq(users.companyId, side.companyId))
     : eq(users.kind, 'govt')
 
-const sideRoles = (side: Side): SQL =>
-  side.kind === 'company' ? eq(roles.companyId, side.companyId) : isNull(roles.companyId)
+// A side's roles: the company's own, or the government's fixed ones (the platform's ops roles have
+// no company either, and are never the government's to give)
+export const sideRoles = (side: Side): SQL =>
+  side.kind === 'company'
+    ? eq(roles.companyId, side.companyId)
+    : and(isNull(roles.companyId), inArray(roles.key, GOVT_ROLE_KEYS))!
 
 const asText = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
 

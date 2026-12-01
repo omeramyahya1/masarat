@@ -21,6 +21,7 @@ import { driverRoutes, vehicleRoutes } from './routes/fleet'
 import { govtRoutes } from './routes/govt'
 import { govtUserRoutes } from './routes/govtUsers'
 import { govtReportRoutes } from './routes/reports'
+import { opsRoutes } from './routes/ops'
 import { templateRoutes } from './routes/templates'
 import { tripRoutes } from './routes/trips'
 import { verifyRoutes } from './routes/verify'
@@ -79,6 +80,7 @@ export const app = new Hono<AppEnv>()
   .route('/govt/users', govtUserRoutes)
   .route('/govt/reports', govtReportRoutes)
   .route('/govt', govtRoutes)
+  .route('/ops', opsRoutes)
   .route('/vehicles', vehicleRoutes)
   .route('/drivers', driverRoutes)
   .route('/trips', tripRoutes)

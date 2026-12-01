@@ -3,17 +3,18 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { LoaderCircle, LogOut, UserRound, WifiOff } from 'lucide-react'
 import type { AuthUser } from '@masarat/shared/auth'
-import type { UserKind } from '@masarat/shared/permissions'
+import { ROLE_DEFAULT_LANGUAGE, type UserKind } from '@masarat/shared/permissions'
 import { api, SIGNED_OUT_EVENT } from '@masarat/api-client'
 import { PORTAL_URLS, SITE_URL, changePasswordUrl, loginUrl } from '../lib/urls'
 import { AccountContext, useRoleName } from '../lib/account'
 import { queryClient } from '../lib/query'
+import { applyAccountLanguage } from '../i18n'
 import { BrandMark } from './BrandMark'
 import ErrorBoundary from './ErrorBoundary'
 import LanguageToggle from './LanguageToggle'
 
 interface AppShellProps {
-  // Whose portal: owner.masarat.com (companies) or govt.masarat.com
+  // Whose portal: owner.masarat.com (companies), govt.masarat.com or ops.masarat.com
   kind: UserKind
   version: string
   children: (user: AuthUser, onUserChange: (user: AuthUser) => void) => React.ReactNode
@@ -40,7 +41,11 @@ function AppShell({ kind, version, children }: AppShellProps): React.JSX.Element
         if (!user) window.location.assign(loginUrl(here))
         else if (user.mustChangePassword) window.location.assign(changePasswordUrl(here))
         else if (user.kind !== kind) window.location.assign(PORTAL_URLS[user.kind])
-        else setState({ status: 'ready', user })
+        else {
+          // Some accounts open in another language until they pick one (the developer: English)
+          applyAccountLanguage(user.role.key ? ROLE_DEFAULT_LANGUAGE[user.role.key] : undefined)
+          setState({ status: 'ready', user })
+        }
       })
       .catch(() => setState({ status: 'offline' }))
   }, [kind, attempt])

@@ -16,6 +16,7 @@ import {
 import type { AuthUser, BranchSummary, CompanyProfile } from '@masarat/shared/auth'
 import {
   BUILTIN_ROLES,
+  KIND_PERMISSIONS,
   LOCKED_ROLE_KEYS,
   isPermission,
   withImplied,
@@ -77,8 +78,8 @@ export async function accountOf(user: User): Promise<AuthUser> {
     company: row.company ? toCompanyProfile(row.company) : null,
     role: toRoleSummary(row.role),
     branch: row.role.scope === 'branch' && row.branch ? toBranchSummary(row.branch) : null,
-    // A role of the other side can't grant anything here (the CHECKs and services prevent it)
-    permissions: permissions.filter((p) => p.startsWith('govt.') === (user.kind === 'govt')),
+    // A role of another side can't grant anything here (the CHECKs and services prevent it)
+    permissions: permissions.filter((p) => KIND_PERMISSIONS[user.kind].includes(p)),
     mustChangePassword: user.mustChangePassword
   }
 }

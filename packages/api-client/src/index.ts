@@ -57,6 +57,7 @@ import type { AnalyticsFilters, DashboardView, CompanyOption } from '@masarat/sh
 import type { ExportInput, ExportJob, ExportRows } from '@masarat/shared/exports'
 import type { SystemSettings } from '@masarat/shared/settings'
 import type { ChargeInput, ChargesView } from '@masarat/shared/tax'
+import type { ManifestFeeInput, ManifestFeeView } from '@masarat/shared/ops'
 import type { TemplateInput, TemplateRecord } from '@masarat/shared/templates'
 
 export interface FleetAPI {
@@ -212,6 +213,14 @@ export interface ReportsAPI {
   revoke: (reportId: number, input: DecisionInput) => Promise<FleetResult<TripDetails>>
 }
 
+// The platform operators' portal (ops.masarat.com)
+export interface OpsAPI {
+  // The platform admin: Masarat's manifest fee and its change log. A change applies to every bill
+  // generated from now on
+  manifestFee: () => Promise<FleetResult<ManifestFeeView>>
+  updateManifestFee: (input: ManifestFeeInput) => Promise<FleetResult<ManifestFeeView>>
+}
+
 export interface AuthAPI {
   // Creates a company and signs in as its admin
   signUp: (input: SignUpInput) => Promise<AuthResult>
@@ -246,6 +255,7 @@ export interface MasaratApi {
   billing: BillingAPI
   documents: DocumentsAPI
   govt: GovtAPI
+  ops: OpsAPI
 }
 
 // api.masarat.com in production; set per web app in its .env (VITE_API_URL)
@@ -445,6 +455,11 @@ const govt: GovtAPI = {
   cancelTrip: (id, input) => request('POST', `/govt/trips/${id}/cancel`, input)
 }
 
+const ops: OpsAPI = {
+  manifestFee: () => request('GET', '/ops/manifest-fee'),
+  updateManifestFee: (input) => request('PUT', '/ops/manifest-fee', input)
+}
+
 const config: ConfigAPI = {
   get: () => request('GET', '/config')
 }
@@ -463,5 +478,6 @@ export const api: MasaratApi = {
   templates,
   billing,
   documents,
-  govt
+  govt,
+  ops
 }

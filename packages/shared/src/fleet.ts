@@ -404,6 +404,8 @@ export type FleetErrorCode =
   // kind of trip
   | 'invalid_charge'
   | 'charge_not_found'
+  // The manifest fee is the platform's: only the platform admin changes it (ops.masarat.com)
+  | 'charge_locked'
   | 'invalid_fee'
   | 'invalid_registration'
   | 'invalid_phone'

@@ -11,7 +11,7 @@ development: `GET /openapi.json` (built from each route's `doc(...)` and zod sch
 
 **Sessions and permissions** (`src/http/middleware.ts`, `src/http/company.ts`): `session` puts the
 signed-in account (an `AuthUser`, with its company, role, branch and permissions) on the request as
-`c.get('user')`. `requireUser()`, `requireKind('company' | 'govt')` and `requirePermission(...)`
+`c.get('user')`. `requireUser()`, `requireKind('company' | 'govt' | 'ops')` and `requirePermission(...)`
 (any of the permissions in `packages/shared/src/permissions.ts`) guard a route. Company routes
 pass `companyScope(c)` (`{ companyId, branchId | null }`) to their services; the government's
 read-only views pass `null`. Results go out with `send(c, result)`.
@@ -44,13 +44,17 @@ The government portal's routes are done: `/govt/reference`, `/govt/companies`,
 unpaid, `govt.reports.review`), the reports (`routes/reports.ts`, `services/reviews.ts`):
 `POST /govt/reports` (report a certified trip, `govt.reports.create`), `GET /govt/reports` (paged,
 by status) and `POST /govt/reports/:id/{dismiss,revoke}` (`govt.reports.review`; each change answers
-the trip's page), `GET|POST /govt/charges` and `PUT /govt/charges/:id` (taxes and fees, `govt.charges`), `GET|PUT /govt/settings` (validity margin and average speeds, `govt.settings`), the data exports
+the trip's page), `GET|POST /govt/charges` and `PUT /govt/charges/:id` (taxes and fees, `govt.charges`; `GET` lists the manifest fee too, and `PUT` on the manifest fee's id answers `charge_locked`: it's the platform's), `GET|PUT /govt/settings` (validity margin and average speeds, `govt.settings`), the data exports
 (`govt.exports`, `services/exportQueue.ts`; prepared by the export worker, one at a time per account): `POST /govt/exports`
 (queue one: 202 with the job; `export_in_progress` while another is under way), `GET /govt/exports/current` (the latest,
 for the dialog), `GET /govt/exports/:id` (queued with how many are ahead, being prepared, done, failed or cancelled),
 `GET /govt/exports/:id/file` (the file, one file or a ZIP, with `X-Export-Rows`; kept an hour) and
-`DELETE /govt/exports/:id` (cancel), and `POST /govt/demo/regenerate` (demo mode). The report prints from the browser, so
+`DELETE /govt/exports/:id` (cancel), and `POST /govt/demo/regenerate` (demo mode, `govt.dashboard`). The report prints from the browser, so
 `govt:save-report-pdf` has no route.
+
+The platform operators' routes (`routes/ops.ts`, ops accounts only): `GET|PUT /ops/manifest-fee`
+(the manifest fee per kind of trip and its change log, `ops.fee`: the platform admin;
+`services/opsFee.ts`).
 
 Public: `GET /verify/:token`, what a manifest's QR code opens (rate-limited per IP).
 

@@ -21,6 +21,11 @@
       "tab": "Transport company",
       "title": "Company Portal",
       "subtitle": "Register trips, pay transport tax and receive authorized manifests."
+    },
+    "ops": {
+      "tab": "Platform",
+      "title": "Operations",
+      "subtitle": "Masarat's own dashboard: revenue, the manifest fee and the system's health."
     }
   },
   "auth": {
@@ -327,6 +332,7 @@
       "branch_inactive": "This branch is closed and takes no new trips.",
       "invalid_charge": "Give it a name in both languages (up to 60 characters), and a value for at least one kind of trip.",
       "charge_not_found": "This tax or fee could not be found.",
+      "charge_locked": "The manifest fee is set by the Masarat platform and can't be changed here.",
       "seat_taken": "Two passengers have the same seat. Each seat is sold once (an infant shares their parent's seat).",
       "invalid_passengers": "Check the passengers: a name for each, a seat on the bus, and a valid ID (11 digits for a national ID, 6 to 20 letters and digits for a passport). An infant goes on a passenger's seat.",
       "invalid_arrival": "The estimated arrival has to be after the departure.",
@@ -921,7 +927,8 @@
         "date": "Date",
         "user": "Changed by",
         "tax": "Tax or fee",
-        "change": "Change"
+        "change": "Change",
+        "platform": "Masarat platform"
       },
       "add": "Add a tax or fee",
       "added": "Added",
@@ -963,7 +970,9 @@
         "cargoValue": "Cargo trips",
         "passengerValue": "Passenger trips",
         "active": "On or off"
-      }
+      },
+      "fixed": "Fixed fee",
+      "fixedHint": "Set by the Masarat platform. It appears on every bill and can’t be changed here."
     },
     "filters": {
       "period": "Period",
@@ -1457,7 +1466,9 @@
       "permissions": "What it can do",
       "save": "Save role"
     },
-    "govt_supervisor": "Government supervisor"
+    "govt_supervisor": "Government supervisor",
+    "ops_admin": "Platform admin",
+    "ops_dev": "Developer"
   },
   "branches": {
     "title": "Branches",

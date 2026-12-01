@@ -1,7 +1,7 @@
 // Roles: the government's two are fixed; a company has its built-in three (the company admin
 // locked, the clerk and accountant editable) and any it makes itself, each a name, a scope and a
 // set of permissions ticked in the Roles section.
-import { and, asc, count, eq, inArray, isNull } from 'drizzle-orm'
+import { and, asc, count, eq, inArray } from 'drizzle-orm'
 import { getDb, isUniqueViolation, rolePermissions, roles, users, type Role } from '../db'
 import {
   MAX_ROLE_NAME_LENGTH,
@@ -17,7 +17,7 @@ import {
   type RoleScope
 } from '@masarat/shared/permissions'
 import { isLockedRole, permissionsOf, toRoleSummary } from './access'
-import type { Side } from './members'
+import { sideRoles, type Side } from './members'
 
 async function toRecord(role: Role, memberCount: number): Promise<RoleRecord> {
   return {
@@ -30,11 +30,7 @@ async function toRecord(role: Role, memberCount: number): Promise<RoleRecord> {
 
 export async function listRoles(side: Side): Promise<RoleRecord[]> {
   const db = getDb()
-  const rows = await db
-    .select()
-    .from(roles)
-    .where(side.kind === 'company' ? eq(roles.companyId, side.companyId) : isNull(roles.companyId))
-    .orderBy(asc(roles.id))
+  const rows = await db.select().from(roles).where(sideRoles(side)).orderBy(asc(roles.id))
   const counts = rows.length
     ? await db
         .select({ roleId: users.roleId, value: count() })

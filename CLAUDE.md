@@ -38,7 +38,15 @@ The Electron demo showed both panels in one window with a toggle. The web apps d
 - **Sign-up creates a transport company** (`signUp` in `services/auth.ts`, `createCompany` in `services/companies.ts`): the company (name required, address and TIN optional), its three built-in roles, and the person signing up as its **company admin**. Government accounts are never self-made.
 - **Accounts are managed by admins** (`services/members.ts`, one set of rules for both sides; UI `packages/ui/src/components/members/TeamPanel.tsx`): a company admin in Company portal → _Team_ (`/members`), a government admin in Government portal → _Users_ (`/govt/users`). Create (a 12-character temporary password shown once, a role and, for a branch role, the branch), disable / enable, reset password, change role / branch. An admin can't change their own account there, and each side always keeps one active admin (`last_admin`; the admins' rows are locked, so two admins demoting each other at once can't both succeed). Accounts with a temporary password (`must_change_password`) can only call `/auth/me`, `/auth/change-password` and `/auth/logout` until they pick their own. One person belongs to one company.
 - **There is exactly one government admin** (migration 0010's unique index `users_one_govt_admin_idx`; `admin_exists`). It comes from the server: `bun run --filter @masarat/api user:create-admin <username> <phone> "<full name>"` prints its temporary password (`scripts/createAdmin.ts`, `createOrUpdateAdmin`).
-  - With `APP_ENV=production` the command only creates the admin when there is none; replacing it means taking the role from the current admin by hand first (`docs/deployment/predeployment-checklist.md`).
+  - With `APP_ENV=production` the command only creates the admin when there is none; replacing it means taking the role from the current admin by hand first, as the owner role (their history stays):
+    ```sql
+    BEGIN;
+    UPDATE users SET role_id = (SELECT id FROM roles WHERE company_id IS NULL AND key = 'govt_agent'),
+                     disabled_at = now()
+    WHERE role_id = (SELECT id FROM roles WHERE company_id IS NULL AND key = 'govt_admin');
+    DELETE FROM sessions WHERE user_id NOT IN (SELECT id FROM users WHERE disabled_at IS NULL);
+    COMMIT;
+    ```
   - In development it upserts: the existing admin gets the given username, phone and name, a new temporary password, is enabled again and signed out.
   - The _Users_ screen never offers the government admin role (`GET /govt/users/roles` leaves it out), and creating or promoting another admin answers `admin_exists`.
   - The demo seeds `ministry.demo` as the admin only when the database has no admin yet.
@@ -240,6 +248,17 @@ Masarat's own side (`ops.masarat.com`), apart from the government: business figu
   - **platform admin** (`ops_admin`: `ops.business`, `ops.fee`, `ops.statements`): the only one who changes the manifest fee. Opens in Arabic.
   - **developer** (`ops_dev`: `ops.system`): the technical side only, no business figures. Opens in English (`ROLE_DEFAULT_LANGUAGE`).
 - **Made from the server's shell**, like the government admin: `bun run --filter @masarat/api ops:create-user <admin|dev> <username> <phone> "<full name>"` (`scripts/createOpsUser.ts`) prints a temporary password. Production only creates a role's account when nobody holds it; development updates the holder. Both commands share `scripts/singleAccount.ts`.
+- **Replacing an ops account in production** is a manual step, as the owner role, then `ops:create-user` again. The holder can't be deleted (the fee's change log points to it) nor moved to the other ops role (one account each), so it's disabled and moved to a government role, which gives an `ops` account no permissions:
+  ```sql
+  BEGIN;
+  -- The current holder keeps their row (the fee's change log points to it), disabled and moved
+  -- off the role. An ops account keeps only ops permissions, so a government role gives it none.
+  UPDATE users SET role_id = (SELECT id FROM roles WHERE company_id IS NULL AND key = 'govt_agent'),
+                   disabled_at = now()
+  WHERE role_id = (SELECT id FROM roles WHERE company_id IS NULL AND key = 'ops_admin');  -- or 'ops_dev'
+  DELETE FROM sessions WHERE user_id NOT IN (SELECT id FROM users WHERE disabled_at IS NULL);
+  COMMIT;
+  ```
 - They log in on masarat.com like everyone (`PORTAL_URLS.ops`). The government's _Users_ never offers or lists them: the government's roles are its fixed keys (`sideRoles` in `services/members.ts`), not every role without a company. `accountOf` keeps only the permissions of the account's own kind (`KIND_PERMISSIONS`).
 - Routes: `routes/ops.ts`, under `/ops` (`requireKind('ops')` and the permission per route).
 - **The portal** (`apps/ops-portal/src/components/ops/OpsWorkspace.tsx`), one section per permission:

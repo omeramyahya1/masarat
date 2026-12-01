@@ -45,13 +45,15 @@ if (import.meta.main) {
     process.exit(1)
   }
   const outcome = await createOrUpdateOpsUser(which, username, phone, name.join(' '))
-  await closeDb()
-  if (!outcome.ok) {
-    console.error(outcome.message)
-    process.exit(1)
+  // Shown before the connection closes: the account is saved, and its password must not be lost
+  // if closing stalls
+  if (!outcome.ok) console.error(outcome.message)
+  else {
+    console.log(
+      `${outcome.action === 'created' ? 'Created' : 'Updated'} ${OPS_ACCOUNTS[which].label} ${outcome.username}`
+    )
+    console.log(`Temporary password: ${outcome.password}`)
   }
-  console.log(
-    `${outcome.action === 'created' ? 'Created' : 'Updated'} ${OPS_ACCOUNTS[which].label} ${outcome.username}`
-  )
-  console.log(`Temporary password: ${outcome.password}`)
+  await closeDb()
+  if (!outcome.ok) process.exit(1)
 }

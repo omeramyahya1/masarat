@@ -30,11 +30,31 @@ export function getDb(): AppDatabase {
   return database
 }
 
+// Reads that may run on a read replica (REPLICA_DATABASE_URL): the platform operators' figures and
+// the revenue statement, which read only aggregates and finished bills, so a replica's lag of a few
+// seconds doesn't matter. Without a replica it's the primary's pool.
+let replicaClient: postgres.Sql | null = null
+let replica: AppDatabase | null = null
+
+export function getReadDb(): AppDatabase {
+  if (!config.replicaDatabaseUrl) return getDb()
+  if (!replica) {
+    replicaClient = openPool(config.replicaDatabaseUrl, config.statementTimeoutMs, config.dbPoolMax)
+    replica = drizzle(replicaClient, { schema })
+  }
+  return replica
+}
+
+// Whether reads go to a replica
+export const hasReadReplica = (): boolean => config.replicaDatabaseUrl !== null
+
 export async function closeDb(): Promise<void> {
-  const open = client
+  const open = [client, replicaClient]
   client = null
   database = null
-  await open?.end()
+  replicaClient = null
+  replica = null
+  await Promise.all(open.map((pool) => pool?.end()))
 }
 
 // A single connection as the owner (MIGRATION_DATABASE_URL) without a statement timeout, for work

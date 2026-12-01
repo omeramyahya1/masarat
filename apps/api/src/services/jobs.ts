@@ -5,6 +5,52 @@
 import { sql } from 'drizzle-orm'
 import { getDb } from '../db'
 import { log } from '../log'
+import { getRedis, withTimeout } from './redis'
+
+// Each job's last run, for the developer's status page (ops.masarat.com): `jobs:last:<name>` →
+// { ok, at, ms } in Redis, shared by every instance and kept a week. Losing it is harmless.
+const jobRunKey = (name: string): string => `jobs:last:${name}`
+const JOB_RUN_TTL_S = 7 * 24 * 60 * 60
+
+// The jobs the API and the export worker schedule (index.ts, exportWorkerMain.ts)
+export const JOB_NAMES = [
+  'sessions.purge',
+  'uploads.sweep',
+  'trips.archive',
+  'dashboard.aggregate',
+  'logs.cleanup',
+  'exports.sweep'
+] as const
+
+export interface JobRun {
+  ok: boolean
+  // When it ended (ms)
+  at: number
+  ms: number
+}
+
+async function recordRun(name: string, run: JobRun): Promise<void> {
+  try {
+    await withTimeout(getRedis().set(jobRunKey(name), JSON.stringify(run), 'EX', JOB_RUN_TTL_S))
+  } catch {
+    // Only the status page reads it
+  }
+}
+
+// Each job's last run, or null when none is recorded or Redis can't be reached
+export async function jobRuns(): Promise<Record<string, JobRun | null>> {
+  const runs = await Promise.all(
+    JOB_NAMES.map(async (name) => {
+      try {
+        const raw = await withTimeout(getRedis().get(jobRunKey(name)))
+        return [name, raw ? (JSON.parse(raw) as JobRun) : null] as const
+      } catch {
+        return [name, null] as const
+      }
+    })
+  )
+  return Object.fromEntries(runs)
+}
 
 interface Job {
   name: string
@@ -47,9 +93,16 @@ export async function runJob(job: Job): Promise<void> {
         return
       }
     }
-    log.info('Job done', { job: job.name, ms: Math.round(performance.now() - started) })
+    const ms = Math.round(performance.now() - started)
+    log.info('Job done', { job: job.name, ms })
+    await recordRun(job.name, { ok: true, at: Date.now(), ms })
   } catch (err) {
     log.error('Job failed', err, { job: job.name })
+    await recordRun(job.name, {
+      ok: false,
+      at: Date.now(),
+      ms: Math.round(performance.now() - started)
+    })
   }
 }
 

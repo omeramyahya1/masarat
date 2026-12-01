@@ -71,6 +71,9 @@ export function buildConfig(env: Env) {
     migrationDatabaseUrl: required('MIGRATION_DATABASE_URL', DEV.migrationDatabaseUrl),
     // Connections the API keeps open to Postgres (postgres.js's default is 10)
     dbPoolMax: Number(env.DB_POOL_MAX) || 10,
+    // A read replica, as the app role (optional): the platform operators' figures and the revenue
+    // statement read from it when it's set, and from the primary otherwise
+    replicaDatabaseUrl: env.REPLICA_DATABASE_URL?.trim() || null,
     // Time limits. Postgres stops an API query after STATEMENT_TIMEOUT_MS; an export's queries get
     // EXPORT_STATEMENT_TIMEOUT_MS. Bun gives up on a request that sends nothing for
     // REQUEST_TIMEOUT_S (at most 255). Migrations and seeding have no limit.

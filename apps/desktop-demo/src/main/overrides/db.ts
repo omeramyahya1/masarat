@@ -104,6 +104,10 @@ export function getDb(): AppDatabase {
   return database
 }
 
+// No replica on the desktop: reads go to the one database
+export const getReadDb = (): AppDatabase => getDb()
+export const hasReadReplica = (): boolean => false
+
 export async function closeDb(): Promise<void> {
   const open = client
   client = null

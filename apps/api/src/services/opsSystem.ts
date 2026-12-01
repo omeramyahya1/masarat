@@ -71,10 +71,13 @@ export function opsSystem(): Promise<OpsSystem> {
         ),
         hasReadReplica()
           ? orNull(async () => {
-              // Caught up (everything received is replayed): no lag, however long ago the last
-              // transaction was; otherwise how old the last replayed one is
+              // Unknown unless the replica is streaming from the primary (a broken link leaves it
+              // "caught up" with what it last received); streaming and caught up, no lag however
+              // long ago the last transaction was; otherwise how old the last replayed one is
               const [row] = await getReadDb().execute<{ lag: number | null }>(sql`
                 SELECT CASE
+                  WHEN NOT EXISTS (SELECT 1 FROM pg_stat_wal_receiver WHERE status = 'streaming')
+                    THEN NULL
                   WHEN pg_last_wal_receive_lsn() = pg_last_wal_replay_lsn() THEN 0
                   ELSE extract(epoch FROM now() - pg_last_xact_replay_timestamp())
                 END::float8 AS lag`)

@@ -5,6 +5,7 @@
 import { sql } from 'drizzle-orm'
 import { getDb } from '../db'
 import { log } from '../log'
+import { jobFailures, jobLastSuccess } from '../metrics'
 import { getRedis, withTimeout } from './redis'
 
 // Each job's last run, for the developer's status page (ops.masarat.com): `jobs:last:<name>` →
@@ -95,9 +96,11 @@ export async function runJob(job: Job): Promise<void> {
     }
     const ms = Math.round(performance.now() - started)
     log.info('Job done', { job: job.name, ms })
+    jobLastSuccess.set({ task: job.name }, Date.now() / 1000)
     await recordRun(job.name, { ok: true, at: Date.now(), ms })
   } catch (err) {
     log.error('Job failed', err, { job: job.name })
+    jobFailures.inc({ task: job.name })
     await recordRun(job.name, {
       ok: false,
       at: Date.now(),

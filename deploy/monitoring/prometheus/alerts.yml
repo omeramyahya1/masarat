@@ -1,0 +1,144 @@
+# Masarat's alerts (docs/deployment/predeployment-checklist.md, section 6). The latency targets are
+# the load test's SLOs (loadtest/README.md).
+groups:
+  - name: masarat-api
+    rules:
+      - alert: InstanceNotReady
+        expr: probe_success{job="masarat-ready"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: 'API instance {{ $labels.instance }} is not ready'
+          description: 'GET /health/ready has failed for 2 minutes: Postgres, Redis or the bucket is unreachable from it, or it is stopping.'
+
+      - alert: MetricsTargetDown
+        expr: up{job=~"masarat-api|masarat-exports"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: '{{ $labels.job }} process {{ $labels.instance }} is down'
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(masarat_http_requests_total{status=~"5.."}[5m]))
+            / sum(rate(masarat_http_requests_total[5m])) > 0.01
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: 'More than 1% of requests are failing (5xx)'
+
+      - alert: LoadShedding
+        expr: sum(rate(masarat_load_shed_total[5m])) > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: 'The API is refusing requests (server_busy): it needs more capacity'
+
+      - alert: SlowReads
+        expr: |
+          histogram_quantile(0.95, sum by (le, route) (rate(masarat_http_request_duration_seconds_bucket{method="GET", route!~"/govt/dashboard.*|/govt/exports.*|/ops/statements.*|/documents/.*|/govt/documents/.*"}[10m]))) > 0.5
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Reads on {{ $labels.route }} are over 500 ms at p95'
+
+      - alert: SlowWrites
+        expr: |
+          histogram_quantile(0.95, sum by (le, route) (rate(masarat_http_request_duration_seconds_bucket{method=~"POST|PUT|PATCH|DELETE", route!~"/govt/dashboard.*|/govt/exports.*|/ops/statements.*"}[10m]))) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Writes on {{ $labels.route }} are over 1 s at p95'
+
+      - alert: SlowVerify
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(masarat_http_request_duration_seconds_bucket{route="/verify/:token"}[10m]))) > 0.3
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: 'The verify page (QR checks) is over 300 ms at p95'
+
+      - alert: SlowDashboard
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(masarat_http_request_duration_seconds_bucket{route=~"/govt/dashboard.*"}[10m]))) > 3
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: 'The government dashboard is over 3 s at p95'
+
+  - name: masarat-jobs
+    rules:
+      # The jobs that must run daily (they run hourly and work at night, or sweep daily)
+      - alert: JobNotSucceeding
+        expr: |
+          time() - max by (task) (masarat_job_last_success_timestamp_seconds{task=~"trips.archive|uploads.sweep|dashboard.aggregate|sessions.purge"}) > 26 * 3600
+        for: 15m
+        labels: { severity: critical }
+        annotations:
+          summary: 'Job {{ $labels.task }} has not succeeded in 26 hours'
+
+      - alert: JobFailing
+        expr: sum by (task) (increase(masarat_job_failures_total[1h])) > 2
+        labels: { severity: warning }
+        annotations:
+          summary: 'Job {{ $labels.task }} failed more than twice in the last hour'
+
+      - alert: ExportBacklog
+        expr: max(masarat_export_queue_depth) > 5
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: 'More than 5 exports or statements have been waiting for 30 minutes'
+
+  - name: masarat-data
+    rules:
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: 'Postgres {{ $labels.role }} is down'
+
+      - alert: ReplicationLag
+        expr: pg_replication_lag_seconds{role="replica"} > 60
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: 'The replica is {{ $value | humanizeDuration }} behind'
+
+      - alert: RedisDown
+        expr: redis_up == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: 'Redis is down'
+
+      - alert: DiskAlmostFull
+        expr: |
+          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}) > 0.8
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Disk {{ $labels.mountpoint }} on {{ $labels.instance }} is over 80% full'
+
+      - alert: TlsCertificateExpiring
+        expr: probe_ssl_earliest_cert_expiry{job="masarat-tls"} - time() < 14 * 86400
+        for: 1h
+        labels: { severity: warning }
+        annotations:
+          summary: 'The TLS certificate of {{ $labels.instance }} expires in under 14 days'
+
+      # An expired or invalid certificate fails the handshake, so its expiry series disappears:
+      # the probe failing is what shows it
+      - alert: PublicSiteUnreachable
+        expr: probe_success{job="masarat-tls"} == 0
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: '{{ $labels.instance }} cannot be reached over HTTPS (down, or its certificate is invalid or expired)'
+
+      - alert: TlsCertificateExpired
+        expr: probe_ssl_earliest_cert_expiry{job="masarat-tls"} - time() <= 0
+        labels: { severity: critical }
+        annotations:
+          summary: 'The TLS certificate of {{ $labels.instance }} has expired'

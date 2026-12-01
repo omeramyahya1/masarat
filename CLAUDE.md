@@ -38,7 +38,16 @@ The Electron demo showed both panels in one window with a toggle. The web apps d
 - **Sign-up creates a transport company** (`signUp` in `services/auth.ts`, `createCompany` in `services/companies.ts`): the company (name required, address and TIN optional), its three built-in roles, and the person signing up as its **company admin**. Government accounts are never self-made.
 - **Accounts are managed by admins** (`services/members.ts`, one set of rules for both sides; UI `packages/ui/src/components/members/TeamPanel.tsx`): a company admin in Company portal → _Team_ (`/members`), a government admin in Government portal → _Users_ (`/govt/users`). Create (a 12-character temporary password shown once, a role and, for a branch role, the branch), disable / enable, reset password, change role / branch. An admin can't change their own account there, and each side always keeps one active admin (`last_admin`; the admins' rows are locked, so two admins demoting each other at once can't both succeed). Accounts with a temporary password (`must_change_password`) can only call `/auth/me`, `/auth/change-password` and `/auth/logout` until they pick their own. One person belongs to one company.
 - **There is exactly one government admin** (migration 0010's unique index `users_one_govt_admin_idx`; `admin_exists`). It comes from the server: `bun run --filter @masarat/api user:create-admin <username> <phone> "<full name>"` prints its temporary password (`scripts/createAdmin.ts`, `createOrUpdateAdmin`).
-  - With `APP_ENV=production` the command only creates the admin when there is none; replacing it means taking the role from the current admin by hand first (`docs/deployment/predeployment-checklist.md`).
+  - With `APP_ENV=production` the command only creates the admin when there is none; replacing it means taking the role from the current admin by hand first, as the owner role (their history stays):
+    ```sql
+    BEGIN;
+    UPDATE users SET role_id = (SELECT id FROM roles WHERE company_id IS NULL AND key = 'govt_agent'),
+                     disabled_at = now()
+    WHERE role_id = (SELECT id FROM roles WHERE company_id IS NULL AND key = 'govt_admin');
+    DELETE FROM sessions WHERE user_id NOT IN (SELECT id FROM users WHERE disabled_at IS NULL);
+    COMMIT;
+    ```
+    The replacement needs a username and phone no other account has (the old holder keeps theirs): check both before committing. If the command then fails, fix its input and run it again; the role stays empty meanwhile.
   - In development it upserts: the existing admin gets the given username, phone and name, a new temporary password, is enabled again and signed out.
   - The _Users_ screen never offers the government admin role (`GET /govt/users/roles` leaves it out), and creating or promoting another admin answers `admin_exists`.
   - The demo seeds `ministry.demo` as the admin only when the database has no admin yet.
@@ -67,6 +76,7 @@ Login, both portals and the verify page work end to end on Postgres.
     - a Bun process runs its JavaScript on one core, so a server runs one API process per CPU, sharing the port (`REUSE_PORT=true`; Linux spreads the connections)
   - **Overload** (`http/loadShed.ts`): an instance handles at most `MAX_IN_FLIGHT` (200) requests at once; past that it answers `503 server_busy` with `Retry-After` at once, before the session's query, instead of queueing for a Postgres connection while its user gives up. The health checks are never refused.
   - The API runs on Sudan time (`TZ=Africa/Khartoum`, see Tech stack).
+- **Metrics** (`src/metrics.ts`, prom-client; `deploy/monitoring/` has the Prometheus config, the alerts and the provisioned Grafana dashboard, see its README): each API process and export worker serves `GET /metrics` on its own internal `METRICS_PORT` (bound to `METRICS_HOST`, `127.0.0.1` by default; unset, nothing is served) — never the public port, which `REUSE_PORT` shares. Requests by declared route, method and status, their duration, in-flight and refused (`server_busy`) requests, each job's last success and failures (`runJob`), and the export queue and each export's outcome and duration (`role` label: `api` / `exports`). Labels stay bounded: the route as declared, unknown paths as `unmatched`, `/health` left out.
 - **Logs** (`src/log.ts`, `http/requestLog.ts`): pino JSON lines to stdout and to daily files in `LOG_DIR`, deleted after `LOG_RETENTION_DAYS` (7) by the `logs.cleanup` job.
   - Every request gets an `X-Request-Id` (the proxy's, or a new one), returned on the response and on every line it causes, through `AsyncLocalStorage`. Use `log.info/warn/error(message, fields?, err?)` anywhere.
   - One access line per request (route, status, ms, user, company).
@@ -129,7 +139,7 @@ Short paths in the rules below: `services/*` is `apps/api/src/services/*`. Compo
 - **Taxes and fees ("charges")** (`charges` table, `calculateCharges` in `packages/shared/src/tax.ts`): one list, each charge a **percentage** of the trip cost (`kind = 'percent'`, in basis points, 1700 = 17%) or a **fixed amount** in whole SDG (`'fixed'`, not taxed).
   - Each charge has its own value for **cargo trips** and for **passenger trips** (`cargo_value`, `passenger_value`); null means it isn't charged on that kind of trip. It can be switched off (`active`).
   - Four are built in (`BUILTIN_CHARGE_CODES`, `builtin`): VAT (17%), business profit tax (3%), locality tax (2%) and the **manifest fee** (رسوم المنفيست, 1500 SDG), with the same values for both kinds. They can be renamed, changed and switched off, not removed. The admin adds **custom** ones (code `custom_<id>`).
-  - **The manifest fee is Masarat's, not the government's** (`PLATFORM_CHARGE_CODES`, `isPlatformCharge`): Masarat sets it and MOF transfers it to Masarat. The government sees it on every bill and in _Taxes and fees_ as a read-only **Fixed fee** (no edit button); `updateCharge` answers `charge_locked` (409) for it. Only the platform admin changes it, per kind of trip (`GET|PUT /ops/manifest-fee`, `services/opsFee.ts`, `ops.fee`): at once, for every bill generated afterwards. Saving also switches it back on if the government had switched it off before (logged as `active`). Its changes go into `charge_changes` under the ops user; the government's history shows them as **Masarat platform** (`changedBy: null`), never who.
+  - **The manifest fee is Masarat's, not the government's** (`PLATFORM_CHARGE_CODES`, `isPlatformCharge`): Masarat sets it and MOF transfers it to Masarat. The government sees it on the bills that include it and in _Taxes and fees_ as a read-only **Fixed fee** (no edit button); `updateCharge` answers `charge_locked` (409) for it. Only the platform admin changes it, per kind of trip (`GET|PUT /ops/manifest-fee`, `services/opsFee.ts`, `ops.fee`): at once, for every bill generated afterwards. Saving also switches it back on if the government had switched it off before (logged as `active`). Its changes go into `charge_changes` under the ops user; the government's history shows them as **Masarat platform** (`changedBy: null`), never who.
   - Names are stored in both languages (`name`, `name_ar`), not in the translations; `format.chargeName` / `format.taxLine` pick the current language.
   - A bill's lines are the active charges with a value for its kind: the percentages first, then the fixed fees, each in list order (`sort`) and rounded to whole SDG; the total is their sum.
   - The **bill is the total of the taxes and fees** (`manifests.tax_amount`). The trip cost is shown for reference.
@@ -239,6 +249,18 @@ Masarat's own side (`ops.masarat.com`), apart from the government: business figu
   - **platform admin** (`ops_admin`: `ops.business`, `ops.fee`, `ops.statements`): the only one who changes the manifest fee. Opens in Arabic.
   - **developer** (`ops_dev`: `ops.system`): the technical side only, no business figures. Opens in English (`ROLE_DEFAULT_LANGUAGE`).
 - **Made from the server's shell**, like the government admin: `bun run --filter @masarat/api ops:create-user <admin|dev> <username> <phone> "<full name>"` (`scripts/createOpsUser.ts`) prints a temporary password. Production only creates a role's account when nobody holds it; development updates the holder. Both commands share `scripts/singleAccount.ts`.
+- **Replacing an ops account in production** is a manual step, as the owner role, then `ops:create-user` again. The holder can't be deleted (the fee's change log points to it) nor moved to the other ops role (one account each), so it's disabled and moved to a government role, which gives an `ops` account no permissions:
+  ```sql
+  BEGIN;
+  -- The current holder keeps their row (the fee's change log points to it), disabled and moved
+  -- off the role. An ops account keeps only ops permissions, so a government role gives it none.
+  UPDATE users SET role_id = (SELECT id FROM roles WHERE company_id IS NULL AND key = 'govt_agent'),
+                   disabled_at = now()
+  WHERE role_id = (SELECT id FROM roles WHERE company_id IS NULL AND key = 'ops_admin');  -- or 'ops_dev'
+  DELETE FROM sessions WHERE user_id NOT IN (SELECT id FROM users WHERE disabled_at IS NULL);
+  COMMIT;
+  ```
+  The replacement needs a username and phone no other account has (the old holder keeps theirs): check both before committing. If the command then fails, fix its input and run it again; the role stays empty meanwhile.
 - They log in on masarat.com like everyone (`PORTAL_URLS.ops`). The government's _Users_ never offers or lists them: the government's roles are its fixed keys (`sideRoles` in `services/members.ts`), not every role without a company. `accountOf` keeps only the permissions of the account's own kind (`KIND_PERMISSIONS`).
 - Routes: `routes/ops.ts`, under `/ops` (`requireKind('ops')` and the permission per route).
 - **The portal** (`apps/ops-portal/src/components/ops/OpsWorkspace.tsx`), one section per permission:

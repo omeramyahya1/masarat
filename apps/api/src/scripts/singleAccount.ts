@@ -90,7 +90,7 @@ export async function createOrUpdateSingleAccount(
       ok: false,
       message:
         `A ${account.label} already exists (${existing.username}). There can only be one: take ` +
-        'the role from them by hand first (a database change by the operator), then run this again.'
+        'the role from them by hand first (CLAUDE.md shows the SQL), then run this again.'
     }
   }
 

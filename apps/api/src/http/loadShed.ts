@@ -5,6 +5,7 @@
 // the load balancer still sees the instance. A request whose client is already gone is dropped.
 import type { MiddlewareHandler } from 'hono'
 import { config } from '../config'
+import { inFlight as inFlightGauge, loadShed } from '../metrics'
 import type { AppEnv } from './context'
 
 let inFlight = 0
@@ -17,12 +18,15 @@ export const shedLoad: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (c.req.raw.signal?.aborted) return c.body(null, 499 as never)
   if (inFlight >= config.maxInFlight) {
     c.header('Retry-After', '1')
+    loadShed.inc()
     return c.json({ ok: false, error: 'server_busy' }, 503)
   }
   inFlight++
+  inFlightGauge.inc()
   try {
     await next()
   } finally {
     inFlight--
+    inFlightGauge.dec()
   }
 }

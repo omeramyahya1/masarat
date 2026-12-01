@@ -228,10 +228,19 @@ describe('the revenue statement', () => {
     })
     expect(refused.body.error).toBe('invalid_month')
 
+    // One queued here: the account's latest is this one
+    const queued = await opsAdmin.call('POST', '/ops/statements', {
+      month: MONTH,
+      includeBills: false,
+      labels: LABELS
+    })
+    expect(queued.status).toBe(202)
+    const { drainExports } = await import('../src/services/exportWorker')
+    await drainExports()
     const latest = (await opsAdmin.call('GET', '/ops/statements/current')).body.data
-    expect(latest.status).toBe('done')
+    expect(latest).toMatchObject({ id: queued.body.data.id, status: 'done' })
     // The government admin can't reach it, even by its id
-    expect((await govtAdmin.call('GET', `/govt/exports/${latest.id}`)).status).toBe(404)
+    expect((await govtAdmin.call('GET', `/govt/exports/${queued.body.data.id}`)).status).toBe(404)
   })
 
   test('the platform admin counts towards the exports prepared at once', async () => {

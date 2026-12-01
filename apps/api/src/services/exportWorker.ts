@@ -2,6 +2,7 @@
 // exportData on this machine's scratch disk, upload the one download (a file, or the ZIP of
 // several) to the bucket, and record the outcome. The process around it is src/exportWorker.ts.
 import { config } from '../config'
+import { exportDuration, exportsFinished } from '../metrics'
 import { log } from '../log'
 import {
   claimExport,
@@ -26,6 +27,8 @@ const RENEW_EVERY_MS = 15_000
 // Builds one claimed export, renewing its lease meanwhile. Never throws: a failure is the job's.
 export async function runExport(job: StoredExportJob): Promise<void> {
   const started = performance.now()
+  // How it ended, for the metrics
+  let outcome: 'done' | 'refused' | 'discarded' | 'cancelled' | 'failed' = 'failed'
   let leaseLost = false
   const renew = setInterval(() => {
     renewLease(job.id, EXPORT_LEASE_MS)
@@ -44,17 +47,20 @@ export async function runExport(job: StoredExportJob): Promise<void> {
     if (!result.ok) {
       await finishExport(job, { error: result.error, rows: result.rows })
       log.info('Export refused', { exportId: job.id, error: result.error, rows: result.rows })
+      outcome = 'refused'
       return
     }
     const { download, rows, cleanup } = result.data
     try {
       if (leaseLost) {
         log.warn('Export finished after its lease ran out; discarded', { exportId: job.id })
+        outcome = 'discarded'
         return
       }
       if (await isCancelled(job.id)) {
         await dropCancelled(job)
         log.info('Export cancelled while it was prepared', { exportId: job.id })
+        outcome = 'cancelled'
         return
       }
       const key = exportObjectKey(job.id, download.name)
@@ -66,8 +72,10 @@ export async function runExport(job: StoredExportJob): Promise<void> {
         log.info('Export ended otherwise while its file was uploading; discarded', {
           exportId: job.id
         })
+        outcome = 'discarded'
         return
       }
+      outcome = 'done'
       log.info('Export ready', {
         exportId: job.id,
         rows,
@@ -84,6 +92,9 @@ export async function runExport(job: StoredExportJob): Promise<void> {
     )
   } finally {
     clearInterval(renew)
+    const type = job.type ?? 'data'
+    exportsFinished.inc({ type, outcome })
+    exportDuration.observe({ type }, (performance.now() - started) / 1000)
   }
 }
 

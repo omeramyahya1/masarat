@@ -1,6 +1,6 @@
 // The export queue, in Redis: the API queues exports and answers their status; the export worker
 // (src/exportWorker.ts) takes them one by one and builds the files. At most as many exports are
-// prepared at once, across every worker, as there are active government admins and supervisors
+// prepared at once, across every worker, as there are active accounts that may export
 // (exportConcurrency); the rest wait in line, first come first served.
 //
 // Keys (all under `exports:`):
@@ -193,8 +193,8 @@ export async function exportFile(
 
 // ---- The worker's side ----
 
-// As many exports at once as there are active government admins and supervisors (at least one);
-// EXPORT_CONCURRENCY, when set, replaces it
+// As many exports at once as there are active accounts that may export (the government admin; at
+// least one); EXPORT_CONCURRENCY, when set, replaces it
 export async function exportConcurrency(override: number | null): Promise<number> {
   if (override !== null) return override
   const [row] = await getDb()
@@ -202,11 +202,7 @@ export async function exportConcurrency(override: number | null): Promise<number
     .from(users)
     .innerJoin(roles, eq(users.roleId, roles.id))
     .where(
-      and(
-        eq(users.kind, 'govt'),
-        isNull(users.disabledAt),
-        inArray(roles.key, ['govt_admin', 'govt_supervisor'])
-      )
+      and(eq(users.kind, 'govt'), isNull(users.disabledAt), inArray(roles.key, ['govt_admin']))
     )
   return Math.max(1, row?.n ?? 0)
 }

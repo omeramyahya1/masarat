@@ -109,6 +109,10 @@ export function buildConfig(env: Env) {
       // Human-readable console output (development); production always writes JSON
       pretty: !production && env.LOG_PRETTY !== 'false'
     },
+    // Prometheus metrics (src/metrics.ts): served on this port, one per process, when it's set;
+    // on METRICS_HOST, 127.0.0.1 unless Prometheus scrapes from another machine (a private address)
+    metricsPort: positiveNumber('METRICS_PORT', 0) || null,
+    metricsHost: env.METRICS_HOST?.trim() || '127.0.0.1',
     // Trips stay in the live tables this many days after departure, then move to the archive
     hotDays: positiveNumber('HOT_DAYS', 30),
     // Checks of the public verify page per IP per minute (shared by the instances through Redis)

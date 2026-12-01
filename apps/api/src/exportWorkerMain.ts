@@ -10,6 +10,8 @@ import { clearStaleExports } from './services/exports'
 import { startQueuedExports, sweepExportFiles } from './services/exportWorker'
 import { scheduleJob, stopJobs } from './services/jobs'
 import { closeRedis } from './services/redis'
+import { queueSizes } from './services/exportQueue'
+import { exportQueueDepth, exportsRunning, serveMetrics, setProcessRole } from './metrics'
 
 const POLL_MS = 1_000
 const HOUR_MS = 60 * 60 * 1000
@@ -58,6 +60,21 @@ function poll(): Promise<void> {
 const timer = setInterval(() => void poll(), POLL_MS)
 void poll()
 
+// Prometheus's, on this process's own internal port (METRICS_PORT), with the queue's size
+setProcessRole('exports')
+const metrics = serveMetrics()
+const QUEUE_METRICS_MS = 15_000
+const queueTimer = setInterval(() => {
+  queueSizes()
+    .then(({ queued, running }) => {
+      exportQueueDepth.set(queued)
+      exportsRunning.set(running)
+    })
+    .catch(() => {
+      // Redis unreachable: the gauges keep their last values; the readiness alerts cover it
+    })
+}, QUEUE_METRICS_MS)
+
 // Expired export files in the bucket (one worker at a time); this worker's own old log files
 scheduleJob({
   name: 'exports.sweep',
@@ -80,6 +97,8 @@ async function shutdown(signal: string): Promise<void> {
   if (stopping) return
   stopping = true
   clearInterval(timer)
+  clearInterval(queueTimer)
+  metrics?.stop()
   log.info('Export worker stopping', { signal, inProgress: inProgress.size })
   const grace = new Promise<'timeout'>((resolve) =>
     setTimeout(() => resolve('timeout'), config.shutdownGraceMs).unref()

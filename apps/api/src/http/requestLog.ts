@@ -4,6 +4,7 @@
 import { createMiddleware } from 'hono/factory'
 import { routePath } from 'hono/route'
 import { currentLogger, rootLogger, runWithLogger } from '../log'
+import { httpDuration, httpRequests } from '../metrics'
 import { clientInfo, type AppEnv } from './context'
 
 export const REQUEST_ID_HEADER = 'X-Request-Id'
@@ -33,8 +34,12 @@ export const requestLog = createMiddleware<AppEnv>(async (c, next) => {
     kind: user?.kind,
     companyId: user?.company?.id
   }
-  // The health checks run every few seconds: kept out of the log unless they fail
+  // The health checks run every few seconds: kept out of the log and the metrics unless they fail
   if (c.req.path.startsWith('/health') && status < 400) return
+  // An unknown path has no declared route: one label for all of them, so they stay few
+  const route = status === 404 && fields.route === '/*' ? 'unmatched' : fields.route
+  httpRequests.inc({ route, method: fields.method, status: String(status) })
+  httpDuration.observe({ route, method: fields.method }, fields.ms / 1000)
   if (status >= 500) logger.error(fields, 'request failed')
   else if (status >= 400) logger.info(fields, 'request refused')
   else logger.info(fields, 'request')

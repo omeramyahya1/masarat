@@ -16,6 +16,7 @@ import { nightlyArchive } from './services/archive'
 import { nightlyDashboardAggregate } from './services/dashboardFacts'
 import { purgeExpired } from './services/sessions'
 import { closeRedis } from './services/redis'
+import { serveMetrics, setProcessRole } from './metrics'
 
 const HOUR_MS = 60 * 60 * 1000
 
@@ -83,6 +84,10 @@ const server = Bun.serve({
 })
 log.info('API listening', { port: server.port, env: config.appEnv, demoMode: config.demoMode })
 
+// Prometheus's, on this process's own internal port (METRICS_PORT)
+setProcessRole('api')
+const metrics = serveMetrics()
+
 let shuttingDown = false
 async function shutdown(signal: string): Promise<void> {
   if (shuttingDown) return
@@ -102,6 +107,7 @@ async function shutdown(signal: string): Promise<void> {
     await server.stop(true)
   }
   await stopJobs()
+  metrics?.stop()
   await closeDb()
   closeRedis()
   log.info('Stopped')

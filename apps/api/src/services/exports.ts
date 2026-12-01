@@ -491,12 +491,12 @@ function addSheet(
 // A Date whose UTC time is the Sudan wall-clock time of this instant. Excel has no time zones: a
 // date cell holds the wall-clock time it shows, and exceljs writes a Date's UTC time (the CSV
 // writes the server's local time, which is Sudan's too).
-const asSudanWallClock = (date: Date): Date =>
+export const asSudanWallClock = (date: Date): Date =>
   new Date(`${toSudanDateTime(date.getTime())}:${String(date.getSeconds()).padStart(2, '0')}Z`)
 
 // Exports in progress live in <STORAGE_DIR>/exports/<random>; a folder older than this is left
 // over from an export that failed or a download that was dropped, and is removed
-const EXPORTS_DIR = (): string => join(config.storageDir, 'exports')
+export const EXPORTS_DIR = (): string => join(config.storageDir, 'exports')
 const STALE_MS = 60 * 60 * 1000
 
 export function clearStaleExports(maxAgeMs = STALE_MS): void {

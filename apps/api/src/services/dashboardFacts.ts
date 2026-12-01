@@ -300,7 +300,7 @@ function factFilters(f: AnalyticsFilters): SQL {
 // ones computed live (normally none: the nightly job covers up to yesterday). With `months`, the
 // whole months among the stored days come from dashboard_facts_month (a row per month, its day
 // the month's first): for every figure but the revenue by day.
-function factSource(
+export function factSource(
   fromDay: string,
   toDay: string,
   through: string | null,

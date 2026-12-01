@@ -57,7 +57,17 @@ import type { AnalyticsFilters, DashboardView, CompanyOption } from '@masarat/sh
 import type { ExportInput, ExportJob, ExportRows } from '@masarat/shared/exports'
 import type { SystemSettings } from '@masarat/shared/settings'
 import type { ChargeInput, ChargesView } from '@masarat/shared/tax'
-import type { ManifestFeeInput, ManifestFeeView } from '@masarat/shared/ops'
+import type {
+  ManifestFeeInput,
+  ManifestFeeView,
+  OpsOverview,
+  OpsPeriod,
+  OpsReference,
+  OpsSystem,
+  OpsTripLevel,
+  OpsTrips,
+  RevenueStatementInput
+} from '@masarat/shared/ops'
 import type { TemplateInput, TemplateRecord } from '@masarat/shared/templates'
 
 export interface FleetAPI {
@@ -215,10 +225,26 @@ export interface ReportsAPI {
 
 // The platform operators' portal (ops.masarat.com)
 export interface OpsAPI {
+  // The platform admin's figures for today, this month or the year to date
+  overview: (period: OpsPeriod) => Promise<FleetResult<OpsOverview>>
+  trips: (period: OpsPeriod, level: OpsTripLevel) => Promise<FleetResult<OpsTrips>>
+  reference: () => Promise<FleetResult<OpsReference>>
   // The platform admin: Masarat's manifest fee and its change log. A change applies to every bill
   // generated from now on
   manifestFee: () => Promise<FleetResult<ManifestFeeView>>
   updateManifestFee: (input: ManifestFeeInput) => Promise<FleetResult<ManifestFeeView>>
+  // The platform admin's monthly revenue statement, prepared by the export worker like an export
+  statements: StatementsAPI
+  // The developer's status page
+  system: () => Promise<FleetResult<OpsSystem>>
+}
+
+export interface StatementsAPI {
+  start: (input: RevenueStatementInput) => Promise<FleetResult<ExportJob>>
+  status: (id: string) => Promise<FleetResult<ExportJob>>
+  current: () => Promise<FleetResult<ExportJob | null>>
+  cancel: (id: string) => Promise<FleetResult<ExportJob>>
+  file: (id: string) => Promise<FleetResult<DownloadedFile>>
 }
 
 export interface AuthAPI {
@@ -456,8 +482,19 @@ const govt: GovtAPI = {
 }
 
 const ops: OpsAPI = {
+  overview: (period) => request('GET', `/ops/overview${queryString({ period })}`),
+  trips: (period, level) => request('GET', `/ops/trips${queryString({ period, level })}`),
+  reference: () => request('GET', '/ops/reference'),
   manifestFee: () => request('GET', '/ops/manifest-fee'),
-  updateManifestFee: (input) => request('PUT', '/ops/manifest-fee', input)
+  updateManifestFee: (input) => request('PUT', '/ops/manifest-fee', input),
+  statements: {
+    start: (input) => request('POST', '/ops/statements', input),
+    status: (id) => request('GET', `/ops/statements/${id}`),
+    current: () => request('GET', '/ops/statements/current'),
+    cancel: (id) => request('DELETE', `/ops/statements/${id}`),
+    file: (id) => file(`/ops/statements/${id}/file`)
+  },
+  system: () => request('GET', '/ops/system')
 }
 
 const config: ConfigAPI = {

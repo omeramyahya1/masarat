@@ -406,6 +406,8 @@ export type FleetErrorCode =
   | 'charge_not_found'
   // The manifest fee is the platform's: only the platform admin changes it (ops.masarat.com)
   | 'charge_locked'
+  // A revenue statement's month must have started (YYYY-MM)
+  | 'invalid_month'
   | 'invalid_fee'
   | 'invalid_registration'
   | 'invalid_phone'

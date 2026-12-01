@@ -14,6 +14,9 @@ import {
   type StoredExportJob
 } from './exportQueue'
 import { exportContentType, exportData } from './exports'
+import { revenueStatement } from './revenueStatement'
+import type { ExportInput } from '@masarat/shared/exports'
+import type { RevenueStatementInput } from '@masarat/shared/ops'
 import { objectStore } from './storage'
 
 // A lease outlives a few missed renewals; a worker that died loses its exports after this long
@@ -32,7 +35,12 @@ export async function runExport(job: StoredExportJob): Promise<void> {
       .catch((err) => log.warn('Could not renew an export lease', { exportId: job.id }, err))
   }, RENEW_EVERY_MS)
   try {
-    const result = await exportData(job.input)
+    // A statement (the platform admin's) or a data export (a job queued before statements existed
+    // has no type)
+    const result =
+      job.type === 'revenue_statement'
+        ? await revenueStatement(job.input as RevenueStatementInput)
+        : await exportData(job.input as ExportInput)
     if (!result.ok) {
       await finishExport(job, { error: result.error, rows: result.rows })
       log.info('Export refused', { exportId: job.id, error: result.error, rows: result.rows })

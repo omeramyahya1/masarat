@@ -13,6 +13,7 @@
     "db:migrate": "bun src/db/migrate.ts",
     "test": "bun test",
     "user:create-admin": "bun src/scripts/createAdmin.ts",
+    "ops:create-user": "bun src/scripts/createOpsUser.ts",
     "load:seed": "bun src/scripts/loadSeed.ts",
     "storage:migrate": "bun src/scripts/moveDocumentsToStorage.ts",
     "trips:archive": "bun src/scripts/archiveNow.ts"

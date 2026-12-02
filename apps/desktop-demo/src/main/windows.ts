@@ -1,5 +1,5 @@
 // The app's windows: the splash shown while the system starts, and the main window, which opens
-// the site (landing page and login) and then moves between the three web apps as the web does.
+// the site (landing page and login) and then moves between the four web apps as the web does.
 import { BrowserWindow, Menu, shell, type WebContents } from 'electron'
 import { join } from 'node:path'
 import logoSvg from '../../../../brand/svg/masarat-logo-horizontal.svg?raw'
@@ -8,7 +8,9 @@ import iconPath from '../../build/icon.png?asset'
 import { URLS } from './ports'
 import type { StartupStep } from './startup'
 
-const APP_ORIGINS = new Set([URLS.site, URLS.owner, URLS.govt].map((url) => new URL(url).origin))
+const APP_ORIGINS = new Set(
+  [URLS.site, URLS.owner, URLS.govt, URLS.ops].map((url) => new URL(url).origin)
+)
 
 export function isAppOrigin(url: string): boolean {
   try {
@@ -66,7 +68,7 @@ export function showStep(splash: BrowserWindow, step: StartupStep): void {
     .catch(() => {})
 }
 
-// Only the three web apps open inside the app; any other link goes to the system browser
+// Only the four web apps open inside the app; any other link goes to the system browser
 function guard(contents: WebContents): void {
   contents.on('will-navigate', (event, url) => {
     if (isAppOrigin(url)) return

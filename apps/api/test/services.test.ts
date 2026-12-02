@@ -2,7 +2,7 @@
 // government sees of it (dashboard, search, taxes and fees), and the pricing guard
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { eq, sql } from 'drizzle-orm'
-import { branches, getDb, isQueryTimeout, manifests, openUnlimitedDb } from '../src/db'
+import { branches, getDb, isQueryTimeout, manifests, openUnlimitedDb, users } from '../src/db'
 import type { CompanyScope } from '../src/services/access'
 import { addVehicle } from '../src/services/fleet'
 import { addDriver } from '../src/services/drivers'
@@ -27,6 +27,7 @@ import { assertPricingAllowed, pricing } from '../src/services/pricing'
 import { config } from '../src/config'
 import { calculateCharges, type ChargeInput, type ChargeRecord } from '@masarat/shared/tax'
 import { ensureDemoData } from '../src/services/demoData'
+import { DEMO_OPS_ACCOUNTS } from '@masarat/shared/demo'
 import { exportData } from '../src/services/exports'
 import { DEFAULT_VIEW } from '@masarat/shared/analytics'
 import { PERMISSIONS } from '@masarat/shared/permissions'
@@ -392,6 +393,29 @@ describe('demo data', () => {
     expect(trips).toBeGreaterThan(500)
     await ensureDemoData()
     expect(await getDb().$count(manifests)).toBe(trips)
+    // The platform's two operators are demo accounts too: no command needed in the demo
+    const ops = await getDb().execute<{ username: string; key: string }>(sql`
+      select u.username, r.key from users u join roles r on r.id = u.role_id
+      where u.kind = 'ops' and u.is_demo order by u.username`)
+    expect(ops.map((row) => [row.username, row.key])).toEqual([
+      ['masarat.admin', 'ops_admin'],
+      ['masarat.dev', 'ops_dev']
+    ])
+  }, 60_000)
+
+  test("a real account using a demo account's phone keeps it; the demo account is skipped", async () => {
+    await getDb().delete(users).where(eq(users.username, 'masarat.dev'))
+    // A company member took the developer's demo phone meanwhile
+    await createUser('phone.owner', 'company_admin')
+    await getDb()
+      .update(users)
+      .set({ phone: DEMO_OPS_ACCOUNTS[1].phone })
+      .where(eq(users.username, 'phone.owner'))
+    await ensureDemoData()
+    const [dev] = await getDb().select().from(users).where(eq(users.username, 'masarat.dev'))
+    expect(dev).toBeUndefined()
+    await getDb().delete(users).where(eq(users.username, 'phone.owner'))
+    await ensureDemoData()
   }, 60_000)
 
   test('two regenerations at once run one after the other', async () => {
@@ -404,6 +428,11 @@ describe('demo data', () => {
       sql`select count(*)::int as value from companies where is_demo`
     )
     expect(companies).toBe(4)
+    // The operators' accounts are kept, like the government's
+    const [{ value: ops }] = await getDb().execute<{ value: number }>(
+      sql`select count(*)::int as value from users where kind = 'ops' and is_demo`
+    )
+    expect(ops).toBe(2)
   }, 120_000)
 })
 

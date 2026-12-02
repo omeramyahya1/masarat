@@ -1,4 +1,4 @@
-// Builds what the desktop app serves into out/: the three web apps (apps/site and both portals),
+// Builds what the desktop app serves into out/: the four web apps (apps/site and the three portals),
 // exactly as they are, but pointed at the desktop's localhost ports (src/main/ports.ts), and the
 // API's migrations, which the app applies to its database on startup.
 import { cpSync, rmSync } from 'fs'
@@ -14,6 +14,7 @@ const env = {
   VITE_SITE_URL: URLS.site,
   VITE_OWNER_URL: URLS.owner,
   VITE_GOVT_URL: URLS.govt,
+  VITE_OPS_URL: URLS.ops,
   // Host-only cookies on localhost, shared by every port
   VITE_COOKIE_DOMAIN: ''
 }

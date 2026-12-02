@@ -9,9 +9,6 @@ export const URLS = {
   ops: 'http://localhost:5276'
 }
 
-// The ops accounts' password (scripts/reset-db.ts makes them)
-export const OPS_PASSWORD = 'ops2026'
-
 const databaseUrl = 'postgres://masarat_app:masarat_app@localhost:5433/masarat_e2e'
 const migrationDatabaseUrl = 'postgres://masarat:masarat@localhost:5433/masarat_e2e'
 

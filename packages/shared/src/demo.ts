@@ -1,7 +1,7 @@
 // Demo companies and accounts, created by the demo data seeder (apps/api/src/services/demoData.ts)
 // in demo mode, and listed on the login page so the presenter can sign in with one click. Static
 // on purpose: this is a demo.
-import type { BuiltinRoleKey, GovtRoleKey } from './permissions'
+import type { BuiltinRoleKey, GovtRoleKey, OpsRoleKey } from './permissions'
 
 export interface DemoAccount {
   username: string
@@ -135,12 +135,25 @@ export const DEMO_GOVT_ACCOUNTS: readonly (DemoAccount & { role: GovtRoleKey })[
   }
 ]
 
+// The platform's two operators (ops.masarat.com), seeded in demo mode so the demo needs no command
+// (a deployment makes them with ops:create-user). Kept across "Regenerate demo data" too.
+export const DEMO_OPS_ACCOUNTS: readonly (DemoAccount & { role: OpsRoleKey })[] = [
+  {
+    ...member('masarat.admin', 'masarat2026', 'Platform Admin', '+249912301090'),
+    role: 'ops_admin'
+  },
+  {
+    ...member('masarat.dev', 'masarat2026', 'Platform Developer', '+249912301091'),
+    role: 'ops_dev'
+  }
+]
+
 // What the login page lists in demo mode: every company admin, one company's clerk and
-// accountant (to show what a branch-scoped role sees), and the three government roles. The other
-// clerks sign in the same way (see DEMO_COMPANIES).
+// accountant (to show what a branch-scoped role sees), the three government roles and the platform's
+// two operators. The other clerks sign in the same way (see DEMO_COMPANIES).
 export interface DemoLogin extends DemoAccount {
   role: BuiltinRoleKey
-  // The company's name; null for the government
+  // The company's name; null for the government and the platform
   companyName: string | null
 }
 
@@ -156,5 +169,6 @@ export const DEMO_ACCOUNTS: readonly DemoLogin[] = [
     companyName: DEMO_COMPANIES[0].name
   },
   { ...DEMO_COMPANIES[0].accountant, role: 'accountant', companyName: DEMO_COMPANIES[0].name },
-  ...DEMO_GOVT_ACCOUNTS.map((a) => ({ ...a, companyName: null }))
+  ...DEMO_GOVT_ACCOUNTS.map((a) => ({ ...a, companyName: null })),
+  ...DEMO_OPS_ACCOUNTS.map((a) => ({ ...a, companyName: null }))
 ]

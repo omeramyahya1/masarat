@@ -37,7 +37,12 @@ import {
   type VehicleType
 } from '@masarat/shared/fleet'
 import type { PassengerRecord } from '@masarat/shared/passengers'
-import { DEMO_COMPANIES, DEMO_GOVT_ACCOUNTS, type DemoCompany } from '@masarat/shared/demo'
+import {
+  DEMO_COMPANIES,
+  DEMO_GOVT_ACCOUNTS,
+  DEMO_OPS_ACCOUNTS,
+  type DemoCompany
+} from '@masarat/shared/demo'
 import { PLATE_CODES, formatPlate } from '@masarat/shared/plate'
 import { DEFAULT_SETTINGS, suggestedArrival } from '@masarat/shared/settings'
 import {
@@ -46,7 +51,7 @@ import {
   calculateTicketPrice,
   estimateRoadKm
 } from '@masarat/shared/tax'
-import { hashPassword } from './auth'
+import { hashPassword, phoneTaken } from './auth'
 import { listCharges } from './charges'
 import { createCompany } from './companies'
 import { pricing } from './pricing'
@@ -446,37 +451,54 @@ async function createDemoCompany(def: DemoCompany): Promise<SeedCompany | null> 
   })
 }
 
-// The demo government accounts, unless their usernames are taken
+// The roles one account at most may hold (unique indexes, migrations 0010 and 0020)
+const SINGLE_HOLDER_ROLES: readonly string[] = ['govt_admin', 'ops_admin', 'ops_dev']
+
+// The demo government accounts and the platform's two operators, unless their usernames are taken
 async function createGovtAccounts(): Promise<void> {
   const db = getDb()
-  for (const account of DEMO_GOVT_ACCOUNTS) {
+  const accounts = [
+    ...DEMO_GOVT_ACCOUNTS.map((account) => ({ ...account, kind: 'govt' as const })),
+    ...DEMO_OPS_ACCOUNTS.map((account) => ({ ...account, kind: 'ops' as const }))
+  ]
+  for (const account of accounts) {
     const [taken] = await db
       .select({ id: users.id })
       .from(users)
       .where(eq(users.username, account.username))
       .limit(1)
     if (taken) continue
+    // Phones are unique across accounts: a real account with this number keeps it, and the demo
+    // account is skipped (failing here would stop the API's startup)
+    if (await phoneTaken(account.phone)) {
+      log.warn('Demo account not created: its phone is already used', {
+        username: account.username
+      })
+      continue
+    }
     const [role] = await db
       .select({ id: roles.id })
       .from(roles)
       .where(and(isNull(roles.companyId), eq(roles.key, account.role)))
       .limit(1)
-    // There is one government admin: when the deployment's own admin exists, the demo one isn't made
-    if (account.role === 'govt_admin') {
-      const [admin] = await db
+    // One government admin, one platform admin, one developer: when the deployment's own exists,
+    // the demo one isn't made
+    if (SINGLE_HOLDER_ROLES.includes(account.role)) {
+      const [holder] = await db
         .select({ id: users.id })
         .from(users)
         .where(eq(users.roleId, role.id))
         .limit(1)
-      if (admin) {
-        log.warn('Demo government admin not created: a government admin already exists', {
-          username: account.username
+      if (holder) {
+        log.warn('Demo account not created: its role already has its one holder', {
+          username: account.username,
+          role: account.role
         })
         continue
       }
     }
     await db.insert(users).values({
-      kind: 'govt',
+      kind: account.kind,
       roleId: role.id,
       username: account.username,
       passwordHash: await hashPassword(account.password),

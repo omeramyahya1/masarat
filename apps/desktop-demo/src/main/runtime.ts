@@ -22,6 +22,7 @@ Object.assign(process.env, {
   SITE_URL: URLS.site,
   OWNER_URL: URLS.owner,
   GOVT_URL: URLS.govt,
+  OPS_URL: URLS.ops,
   STORAGE_DIR: join(dataDir, 'storage'),
   LOG_DIR: join(dataDir, 'logs'),
   LOG_LEVEL: 'info',

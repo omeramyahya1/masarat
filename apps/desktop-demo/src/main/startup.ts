@@ -1,13 +1,13 @@
 // Starts the system inside the app, as apps/api/src/index.ts and src/exportWorker.ts start it on a
 // server: opens and migrates the database, seeds the demo data, schedules the background jobs and
-// the export worker, then serves the API and the three web apps on localhost (src/main/ports.ts).
+// the export worker, then serves the API and the four web apps on localhost (src/main/ports.ts).
 import { createServer, type Server } from 'node:http'
 import { createReadStream, statSync } from 'node:fs'
 import { extname, join, resolve, sep } from 'node:path'
 import { serve } from '@hono/node-server'
 import { app as electronApp } from 'electron'
 import { dataDir } from './runtime'
-import { PORTS, type WebApp } from './ports'
+import { PORTS, WEB_APP_FOLDERS, type WebApp } from './ports'
 import { initDb, closeDb } from './overrides/db'
 import { app } from '../../../api/src/app'
 import { config } from '../../../api/src/config'
@@ -118,7 +118,7 @@ async function serveAll(): Promise<void> {
     api.once('listening', () => done())
     api.once('error', fail)
   })
-  for (const web of ['site', 'owner', 'govt'] as const) {
+  for (const web of Object.keys(WEB_APP_FOLDERS) as WebApp[]) {
     const server = createServer((req, res) => serveStatic(web, req.url ?? '/', res))
     servers.push(server)
     await listen(server, PORTS[web])

@@ -51,7 +51,7 @@ import {
   calculateTicketPrice,
   estimateRoadKm
 } from '@masarat/shared/tax'
-import { hashPassword } from './auth'
+import { hashPassword, phoneTaken } from './auth'
 import { listCharges } from './charges'
 import { createCompany } from './companies'
 import { pricing } from './pricing'
@@ -468,6 +468,14 @@ async function createGovtAccounts(): Promise<void> {
       .where(eq(users.username, account.username))
       .limit(1)
     if (taken) continue
+    // Phones are unique across accounts: a real account with this number keeps it, and the demo
+    // account is skipped (failing here would stop the API's startup)
+    if (await phoneTaken(account.phone)) {
+      log.warn('Demo account not created: its phone is already used', {
+        username: account.username
+      })
+      continue
+    }
     const [role] = await db
       .select({ id: roles.id })
       .from(roles)

@@ -2,7 +2,7 @@
 // government sees of it (dashboard, search, taxes and fees), and the pricing guard
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { eq, sql } from 'drizzle-orm'
-import { branches, getDb, isQueryTimeout, manifests, openUnlimitedDb } from '../src/db'
+import { branches, getDb, isQueryTimeout, manifests, openUnlimitedDb, users } from '../src/db'
 import type { CompanyScope } from '../src/services/access'
 import { addVehicle } from '../src/services/fleet'
 import { addDriver } from '../src/services/drivers'
@@ -27,6 +27,7 @@ import { assertPricingAllowed, pricing } from '../src/services/pricing'
 import { config } from '../src/config'
 import { calculateCharges, type ChargeInput, type ChargeRecord } from '@masarat/shared/tax'
 import { ensureDemoData } from '../src/services/demoData'
+import { DEMO_OPS_ACCOUNTS } from '@masarat/shared/demo'
 import { exportData } from '../src/services/exports'
 import { DEFAULT_VIEW } from '@masarat/shared/analytics'
 import { PERMISSIONS } from '@masarat/shared/permissions'
@@ -400,6 +401,21 @@ describe('demo data', () => {
       ['masarat.admin', 'ops_admin'],
       ['masarat.dev', 'ops_dev']
     ])
+  }, 60_000)
+
+  test("a real account using a demo account's phone keeps it; the demo account is skipped", async () => {
+    await getDb().delete(users).where(eq(users.username, 'masarat.dev'))
+    // A company member took the developer's demo phone meanwhile
+    await createUser('phone.owner', 'company_admin')
+    await getDb()
+      .update(users)
+      .set({ phone: DEMO_OPS_ACCOUNTS[1].phone })
+      .where(eq(users.username, 'phone.owner'))
+    await ensureDemoData()
+    const [dev] = await getDb().select().from(users).where(eq(users.username, 'masarat.dev'))
+    expect(dev).toBeUndefined()
+    await getDb().delete(users).where(eq(users.username, 'phone.owner'))
+    await ensureDemoData()
   }, 60_000)
 
   test('two regenerations at once run one after the other', async () => {

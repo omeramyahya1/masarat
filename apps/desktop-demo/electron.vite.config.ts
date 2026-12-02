@@ -19,7 +19,9 @@ const OVERRIDES = new Map(
     ['services/redis.ts', 'redis.ts'],
     ['services/storage.ts', 'storage.ts'],
     ['services/exportQueue.ts', 'exportQueue.ts'],
-    ['log.ts', 'log.ts']
+    ['log.ts', 'log.ts'],
+    // Not infrastructure: the developer's System page, simulated (there's no deployment to show)
+    ['services/opsSystem.ts', 'opsSystem.ts']
   ].map(([from, to]) => [normalizePath(resolve(api, from)), normalizePath(resolve(overrides, to))])
 )
 

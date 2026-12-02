@@ -77,7 +77,7 @@ test.describe('Platform operators', () => {
     await page.waitForURL(`${URLS.ops}/**`)
     await expect(page.getByRole('heading', { name: 'System status' })).toBeVisible()
     await expect(page.getByText('Background jobs')).toBeVisible()
-    await expect(page.getByText('platform.dev').first()).toBeVisible()
+    await expect(page.getByText('masarat.dev').first()).toBeVisible()
     await expect(page.getByText('Platform overview')).toHaveCount(0)
   })
 

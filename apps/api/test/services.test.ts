@@ -392,6 +392,14 @@ describe('demo data', () => {
     expect(trips).toBeGreaterThan(500)
     await ensureDemoData()
     expect(await getDb().$count(manifests)).toBe(trips)
+    // The platform's two operators are demo accounts too: no command needed in the demo
+    const ops = await getDb().execute<{ username: string; key: string }>(sql`
+      select u.username, r.key from users u join roles r on r.id = u.role_id
+      where u.kind = 'ops' and u.is_demo order by u.username`)
+    expect(ops.map((row) => [row.username, row.key])).toEqual([
+      ['masarat.admin', 'ops_admin'],
+      ['masarat.dev', 'ops_dev']
+    ])
   }, 60_000)
 
   test('two regenerations at once run one after the other', async () => {
@@ -404,6 +412,11 @@ describe('demo data', () => {
       sql`select count(*)::int as value from companies where is_demo`
     )
     expect(companies).toBe(4)
+    // The operators' accounts are kept, like the government's
+    const [{ value: ops }] = await getDb().execute<{ value: number }>(
+      sql`select count(*)::int as value from users where kind = 'ops' and is_demo`
+    )
+    expect(ops).toBe(2)
   }, 120_000)
 })
 

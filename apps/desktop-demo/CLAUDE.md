@@ -1,7 +1,7 @@
 # Masarat desktop demo
 
 The whole current system in one Electron app, for demonstrations: the site (landing page, login,
-sign-up, verify page), the Company portal, the Government portal and the API, all running on one
+sign-up, verify page), the Company portal, the Government portal, the Ops portal and the API, all running on one
 machine without Postgres, Redis or MinIO. It **is not a copy**: it bundles the real
 `apps/api/src` and serves the real built web apps, so it always matches the code it's built from.
 Don't add features here; change the web system, and the next build carries it.
@@ -17,19 +17,20 @@ this folder. Use bun, not npm. 1.x was the old Electron MVP (SQLite, its own cop
   `apps/api/src/index.ts` and the export worker do on a server: migrate, seed the demo data,
   schedule the jobs, run the export worker, serve), `windows.ts`, `print.ts`, `ports.ts`.
 - **Ports** (`ports.ts`): API `47300`, site `47301`, Company portal `47302`, Government portal
-  `47303`, all on localhost, as `bun run dev` serves them. A host-only cookie on localhost is sent
+  `47303`, Ops portal `47304`, all on localhost, as `bun run dev` serves them. A host-only cookie on localhost is sent
   to every port, so login, sessions, CORS and the CSRF origin check work unchanged.
 - **Overrides** (`src/main/overrides`, swapped in at build time by `electron.vite.config.ts`'s
   `apiOverrides`, which matches resolved paths so every importer gets the replacement). Each one
   keeps the production module's exports.
 
-  | Production module         | Desktop version                                                             |
-  | ------------------------- | --------------------------------------------------------------------------- |
-  | `db/client.ts`            | PGlite (Postgres in WASM), with the same migrations                         |
-  | `services/redis.ts`       | in memory                                                                   |
-  | `services/storage.ts`     | files under `<userData>/storage/objects`                                    |
-  | `services/exportQueue.ts` | an in-memory queue; the real `exportWorker.ts` runs in-process every second |
-  | `log.ts`                  | pino to a daily file, no pino-roll                                          |
+  | Production module         | Desktop version                                                                                                                                                                      |
+  | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `db/client.ts`            | PGlite (Postgres in WASM), with the same migrations                                                                                                                                  |
+  | `services/redis.ts`       | in memory                                                                                                                                                                            |
+  | `services/storage.ts`     | files under `<userData>/storage/objects`                                                                                                                                             |
+  | `services/exportQueue.ts` | an in-memory queue; the real `exportWorker.ts` runs in-process every second                                                                                                          |
+  | `log.ts`                  | pino to a daily file, no pino-roll                                                                                                                                                   |
+  | `services/opsSystem.ts`   | the developer's System page with **simulated** figures (no deployment to show): the real page's fields, plausible values that follow the time of day and drift from minute to minute |
 
   `hono/bun`'s `getConnInfo` becomes `@hono/node-server`'s.
 
@@ -51,8 +52,12 @@ this folder. Use bun, not npm. 1.x was the old Electron MVP (SQLite, its own cop
   styles, named after the title `printDocument` set) or _Print_.
   - In development, `MASARAT_PRINT_TO=<file.pdf>` saves without the dialogs, to check the output.
 - **Downloads** (exports, attachments) open a save dialog with the page's file name.
-- **Navigation**: only the three web apps open in the window; other links go to the system
+- **Navigation**: only the four web apps open in the window; other links go to the system
   browser.
+- **The ops portal** is the real one. Its two accounts are demo accounts (`masarat.admin` and
+  `masarat.dev`, `masarat2026`, from `DEMO_OPS_ACCOUNTS`), listed on the login page with the others,
+  so no `ops:create-user` is needed. The platform admin's figures, map, fee and statements run on the
+  demo's data; only the developer's System page is simulated (the override above).
 - **QR codes** point to `http://localhost:47301/verify/<token>`. The page opens in the app, but a
   phone can't reach it.
 

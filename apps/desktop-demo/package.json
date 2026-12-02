@@ -1,6 +1,6 @@
 {
   "name": "masarat-mvp",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Masarat demo: the current web system (site, Company portal, Government portal and API) in one Electron app, on an embedded Postgres",
   "main": "./out/main/index.js",
   "type": "module",

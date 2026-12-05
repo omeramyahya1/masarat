@@ -9,6 +9,7 @@ function RoleFields({
   branches,
   roleId,
   branchId,
+  errors = {},
   onChange
 }: {
   roles: readonly RoleRecord[]
@@ -16,6 +17,8 @@ function RoleFields({
   branches: readonly BranchRecord[] | null
   roleId: string
   branchId: string
+  // What's wrong with each field
+  errors?: { role?: string | null; branch?: string | null }
   onChange: (value: { roleId: string; branchId: string }) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
@@ -29,6 +32,7 @@ function RoleFields({
         label={t('members.form.role')}
         placeholder={t('members.form.rolePlaceholder')}
         value={roleId}
+        error={errors.role}
         options={roles.map((r) => ({ value: String(r.id), label: roleName(r) }))}
         hint={role ? t(`members.scopes.${role.scope}`) : undefined}
         onChange={(e) => onChange({ roleId: e.target.value, branchId })}
@@ -38,6 +42,7 @@ function RoleFields({
           label={t('members.form.branch')}
           placeholder={t('members.form.branchPlaceholder')}
           value={branchId}
+          error={errors.branch}
           options={branches
             .filter((b) => b.active)
             .map((b) => ({ value: String(b.id), label: b.name }))}

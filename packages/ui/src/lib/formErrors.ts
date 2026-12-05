@@ -33,3 +33,32 @@ export function useRevealErrors<T extends HTMLElement = HTMLFormElement>(): {
 export function isDirty<T>(initial: T, current: T): boolean {
   return JSON.stringify(initial) !== JSON.stringify(current)
 }
+
+// Which field an error code points at, for forms whose checks answer one code at a time (most
+// of them: the API's error, or the first client check that fails). With `missing_fields`, every
+// required field left empty is marked.
+//
+// const fieldError = fieldErrorsOf(error && t(`auth.errors.${error}`), error, {
+//   invalid_phone: 'phone', username_taken: 'username'
+// }, { required: ['fullName', 'phone'], empty: (f) => !form[f].trim(), text: t('common.required') })
+// <TextField error={fieldError('phone')} …/>
+export function fieldErrorsOf<K extends string>(
+  message: string | null | false | undefined,
+  code: string | null | undefined,
+  fieldsOf: Partial<Record<string, K | readonly K[]>>,
+  missing?: { required: readonly K[]; empty: (field: K) => boolean; text: string }
+): (field: K) => string | null {
+  if (!code || !message) return () => null
+  if (code === 'missing_fields' && missing) {
+    return (field) =>
+      missing.required.includes(field) && missing.empty(field) ? missing.text : null
+  }
+  const target = fieldsOf[code]
+  const marked: readonly K[] =
+    target === undefined
+      ? []
+      : typeof target === 'string'
+        ? [target as K]
+        : (target as readonly K[])
+  return (field) => (marked.includes(field) ? message : null)
+}

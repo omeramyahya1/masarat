@@ -15,7 +15,14 @@ import {
   type TemplateInput,
   type TemplateRecord
 } from '@masarat/shared/templates'
-import { FieldLabel, FormAlert, SelectField, TextField } from '@masarat/ui/components/form/fields'
+import {
+  FieldError,
+  FieldLabel,
+  FormAlert,
+  SelectField,
+  TextField
+} from '@masarat/ui/components/form/fields'
+import { fieldErrorsOf, isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
 import Modal from '@masarat/ui/components/ui/Modal'
 import { useAccount } from '@masarat/ui/lib/account'
 import { useFormat } from '@masarat/ui/lib/format'
@@ -71,6 +78,40 @@ function TemplateDialog({
   )
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<FleetErrorCode | null>(null)
+  const { ref, reveal } = useRevealErrors<HTMLFormElement>()
+  const values = {
+    name,
+    branchId,
+    originId,
+    destinationId,
+    vehicleId,
+    driverId,
+    departureTime,
+    duration
+  }
+  // Editing: nothing to save until something changed
+  const [initial] = useState(values)
+  const changed = !template || isDirty(initial, values)
+  const fieldError = fieldErrorsOf(
+    error && t(`fleet.errors.${error}`),
+    error,
+    {
+      invalid_template: 'duration',
+      same_route: 'destinationId',
+      branch_not_found: 'branchId',
+      vehicle_not_found: 'vehicleId',
+      driver_not_found: 'driverId'
+    },
+    {
+      required: ['name', 'branchId', 'originId', 'destinationId', 'vehicleId'],
+      empty: (field) => !values[field].trim(),
+      text: t('common.required')
+    }
+  )
+  const fail = (code: FleetErrorCode): void => {
+    setError(code)
+    reveal()
+  }
   const cityOptions = useMemo(
     () =>
       lists.cities
@@ -83,9 +124,9 @@ function TemplateDialog({
     event.preventDefault()
     const durationMinutes = parseDuration(duration)
     if (!name.trim() || !originId || !destinationId || !vehicleId || !branchId) {
-      return setError('missing_fields')
+      return fail('missing_fields')
     }
-    if (!durationMinutes) return setError('invalid_template')
+    if (!durationMinutes) return fail('invalid_template')
     const input: TemplateInput = {
       name,
       branchId: Number(branchId),
@@ -103,9 +144,9 @@ function TemplateDialog({
         ? await api.templates.update(template.id, input)
         : await api.templates.create(input)
       if (result.ok) return onSaved()
-      if (mounted.current) setError(result.error)
+      if (mounted.current) fail(result.error)
     } catch {
-      if (mounted.current) setError('unknown')
+      if (mounted.current) fail('unknown')
     }
     if (mounted.current) setPending(false)
   }
@@ -115,7 +156,7 @@ function TemplateDialog({
       <h2 id={titleId} className="mb-4 text-lg font-semibold">
         {t(template ? 'templates.form.editTitle' : 'templates.form.title')}
       </h2>
-      <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+      <form ref={ref} className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
         {error && <FormAlert message={t(`fleet.errors.${error}`)} />}
         <TextField
           label={t('templates.form.name')}
@@ -123,6 +164,7 @@ function TemplateDialog({
           maxLength={MAX_TEMPLATE_NAME_LENGTH}
           dir="auto"
           autoFocus
+          error={fieldError('name')}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -131,6 +173,7 @@ function TemplateDialog({
             label={t('trips.fields.branch')}
             placeholder={t('trips.fields.branchPlaceholder')}
             value={branchId}
+            error={fieldError('branchId')}
             options={lists.branches
               .filter((b) => b.active || String(b.id) === branchId)
               .map((b) => ({ value: String(b.id), label: b.name }))}
@@ -142,6 +185,7 @@ function TemplateDialog({
             label={t('trips.fields.origin')}
             placeholder={t('trips.fields.cityPlaceholder')}
             value={originId}
+            error={fieldError('originId')}
             options={cityOptions}
             onChange={(e) => setOriginId(e.target.value)}
           />
@@ -149,6 +193,7 @@ function TemplateDialog({
             label={t('trips.fields.destination')}
             placeholder={t('trips.fields.cityPlaceholder')}
             value={destinationId}
+            error={fieldError('destinationId')}
             options={cityOptions.filter((c) => c.value !== originId)}
             onChange={(e) => setDestinationId(e.target.value)}
           />
@@ -159,6 +204,7 @@ function TemplateDialog({
             lists.buses.length > 0 ? 'templates.form.busPlaceholder' : 'templates.form.noBuses'
           )}
           value={vehicleId}
+          error={fieldError('vehicleId')}
           options={lists.buses.map((v) => ({
             value: String(v.id),
             label: `${format.plate(v.plateNumber)} · ${format.quantity(v.capacity, v.capacityUnit)}`
@@ -169,6 +215,7 @@ function TemplateDialog({
           label={t('trips.fields.driver')}
           placeholder={t('templates.form.noDriver')}
           value={driverId}
+          error={fieldError('driverId')}
           options={[
             { value: '', label: t('templates.form.noDriver') },
             ...lists.drivers.map((d) => ({ value: String(d.id), label: d.name }))
@@ -193,17 +240,22 @@ function TemplateDialog({
               className="input tabular-nums"
               dir="ltr"
               placeholder="10:00"
+              aria-invalid={fieldError('duration') ? true : undefined}
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
             />
-            <p className="field-hint">{t('templates.form.durationHint')}</p>
+            {fieldError('duration') ? (
+              <FieldError message={fieldError('duration')} />
+            ) : (
+              <p className="field-hint">{t('templates.form.durationHint')}</p>
+            )}
           </div>
         </div>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn btn-secondary" disabled={pending} onClick={onClose}>
             {t('common.cancel')}
           </button>
-          <button type="submit" className="btn btn-primary" disabled={pending}>
+          <button type="submit" className="btn btn-primary" disabled={pending || !changed}>
             {pending && <LoaderCircle size={16} className="animate-spin" />}
             {t('templates.form.save')}
           </button>

@@ -127,7 +127,8 @@
     "actions": "Actions",
     "yes": "Yes",
     "no": "No",
-    "fixHighlighted": "Some fields need fixing. They're marked in red."
+    "fixHighlighted": "Some fields need fixing. They're marked in red.",
+    "required": "Required"
   },
   "units": {
     "short": {

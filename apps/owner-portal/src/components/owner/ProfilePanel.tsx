@@ -15,6 +15,7 @@ import { useAuthSubmit } from '@masarat/ui/components/auth/useAuthSubmit'
 import { FormAlert } from '@masarat/ui/components/form/fields'
 import { useCan } from '@masarat/ui/lib/account'
 import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
+import { fieldErrorsOf, isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
 import { api } from '@masarat/api-client'
 
 const profileFrom = (user: AuthUser): ProfileInput => ({
@@ -39,16 +40,34 @@ function OwnDetails({
   const { t } = useTranslation()
   const [form, setForm] = useState<ProfileInput>(() => profileFrom(user))
   const [saved, setSaved] = useState(false)
+  const { ref, reveal } = useRevealErrors<HTMLFormElement>()
   const { error, pending, setError, submit } = useAuthSubmit((updated) => {
     onUserChange(updated)
     setForm(profileFrom(updated))
     setSaved(true)
-  })
+  }, reveal)
+  // Nothing to save until the name or phone differs from the account's
+  const changed = isDirty(profileFrom(user), form)
+  const fieldError = fieldErrorsOf(
+    error && t(`auth.errors.${error}`),
+    error,
+    { invalid_phone: 'phone', phone_taken: 'phone' },
+    {
+      required: ['fullName', 'phone'],
+      empty: (field) => !form[field].trim(),
+      text: t('common.required')
+    }
+  )
 
   const bind = (
     key: keyof ProfileInput
-  ): { value: string; onChange: (e: ChangeEvent<HTMLInputElement>) => void } => ({
+  ): {
+    value: string
+    error: string | null
+    onChange: (e: ChangeEvent<HTMLInputElement>) => void
+  } => ({
     value: form[key],
+    error: fieldError(key),
     onChange: (e: ChangeEvent<HTMLInputElement>) => {
       setSaved(false)
       setForm({ ...form, [key]: e.target.value })
@@ -59,13 +78,19 @@ function OwnDetails({
     event.preventDefault()
     if (!form.fullName.trim() || !form.phone.trim()) {
       setError('missing_fields')
+      reveal()
       return
     }
     submit(() => api.auth.updateProfile(form))
   }
 
   return (
-    <form className="card flex max-w-2xl flex-col gap-5 p-6" onSubmit={handleSubmit} noValidate>
+    <form
+      ref={ref}
+      className="card flex max-w-2xl flex-col gap-5 p-6"
+      onSubmit={handleSubmit}
+      noValidate
+    >
       <h3 className="text-sm font-semibold text-stone-900">{t('profile.yourDetails')}</h3>
       {error && <FormError code={error} />}
       {saved && <FormAlert tone="success" message={t('profile.saved')} />}
@@ -86,7 +111,12 @@ function OwnDetails({
         />
       </div>
       <div className="flex justify-end border-t border-stone-200 pt-5">
-        <SubmitButton pending={pending} className="" label={t('profile.save')} />
+        <SubmitButton
+          pending={pending}
+          disabled={!changed}
+          className=""
+          label={t('profile.save')}
+        />
       </div>
     </form>
   )
@@ -110,12 +140,30 @@ function CompanyDetails({
   const [saved, setSaved] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<AuthErrorCode | null>(null)
+  const { ref, reveal } = useRevealErrors<HTMLFormElement>()
   if (!company || !form) return null
+  // Nothing to save until a detail differs from the company's
+  const changed = isDirty(companyFrom(company), form)
+  const fieldError = fieldErrorsOf(
+    error && t(`auth.errors.${error}`),
+    error,
+    { invalid_tin: 'tin', address_too_long: 'address' },
+    { required: ['name'], empty: (field) => !form[field].trim(), text: t('common.required') }
+  )
+  const fail = (code: AuthErrorCode): void => {
+    setError(code)
+    reveal()
+  }
 
   const bind = (
     key: keyof CompanyInput
-  ): { value: string; onChange: (e: ChangeEvent<HTMLInputElement>) => void } => ({
+  ): {
+    value: string
+    error: string | null
+    onChange: (e: ChangeEvent<HTMLInputElement>) => void
+  } => ({
     value: form[key],
+    error: fieldError(key),
     onChange: (e: ChangeEvent<HTMLInputElement>) => {
       setSaved(false)
       setForm({ ...form, [key]: e.target.value })
@@ -124,25 +172,30 @@ function CompanyDetails({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
-    if (!form.name.trim()) return setError('missing_fields')
+    if (!form.name.trim()) return fail('missing_fields')
     setPending(true)
     setError(null)
     try {
       const result = await api.company.update(form)
       if (!mounted.current) return
-      if (!result.ok) return setError(result.error)
+      if (!result.ok) return fail(result.error)
       onUserChange({ ...user, company: result.data })
       setForm(companyFrom(result.data))
       setSaved(true)
     } catch {
-      if (mounted.current) setError('unknown')
+      if (mounted.current) fail('unknown')
     } finally {
       if (mounted.current) setPending(false)
     }
   }
 
   return (
-    <form className="card flex max-w-2xl flex-col gap-5 p-6" onSubmit={handleSubmit} noValidate>
+    <form
+      ref={ref}
+      className="card flex max-w-2xl flex-col gap-5 p-6"
+      onSubmit={handleSubmit}
+      noValidate
+    >
       <h3 className="text-sm font-semibold text-stone-900">{t('profile.carrier')}</h3>
       {error && <FormError code={error} />}
       {saved && <FormAlert tone="success" message={t('profile.companySaved')} />}
@@ -176,7 +229,7 @@ function CompanyDetails({
       </p>
       {editable && (
         <div className="flex justify-end border-t border-stone-200 pt-5">
-          <button type="submit" className="btn btn-primary" disabled={pending}>
+          <button type="submit" className="btn btn-primary" disabled={pending || !changed}>
             {pending && <LoaderCircle size={16} className="animate-spin" />}
             {t('profile.saveCompany')}
           </button>

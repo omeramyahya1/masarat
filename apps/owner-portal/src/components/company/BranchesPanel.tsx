@@ -13,6 +13,7 @@ import { FormAlert, SelectField, TextField } from '@masarat/ui/components/form/f
 import Modal from '@masarat/ui/components/ui/Modal'
 import { useFormat } from '@masarat/ui/lib/format'
 import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
+import { fieldErrorsOf, isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
 import { api } from '@masarat/api-client'
 
 // Adds a branch, or renames, moves, closes or reopens one
@@ -37,6 +38,25 @@ function BranchDialog({
   const [active, setActive] = useState(branch?.active ?? true)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<MemberErrorCode | null>(null)
+  const { ref, reveal } = useRevealErrors<HTMLFormElement>()
+  const values = { name, cityId, active }
+  // Editing: nothing to save until something changed
+  const [initial] = useState(values)
+  const changed = !branch || isDirty(initial, values)
+  const fieldError = fieldErrorsOf(
+    error && t(`members.errors.${error}`),
+    error,
+    { branch_name_taken: 'name', city_not_found: 'cityId' },
+    {
+      required: ['name', 'cityId'],
+      empty: (field) => !String(values[field]).trim(),
+      text: t('common.required')
+    }
+  )
+  const fail = (code: MemberErrorCode): void => {
+    setError(code)
+    reveal()
+  }
   const cityOptions = useMemo(
     () =>
       cities
@@ -47,7 +67,7 @@ function BranchDialog({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
-    if (!name.trim() || !cityId) return setError('missing_fields')
+    if (!name.trim() || !cityId) return fail('missing_fields')
     setPending(true)
     setError(null)
     try {
@@ -56,9 +76,9 @@ function BranchDialog({
         ? await api.company.updateBranch(branch.id, input)
         : await api.company.addBranch(input)
       if (result.ok) return onSaved()
-      if (mounted.current) setError(result.error)
+      if (mounted.current) fail(result.error)
     } catch {
-      if (mounted.current) setError('unknown')
+      if (mounted.current) fail('unknown')
     }
     if (mounted.current) setPending(false)
   }
@@ -68,7 +88,7 @@ function BranchDialog({
       <h2 id={titleId} className="mb-4 text-lg font-semibold">
         {t(branch ? 'branches.form.editTitle' : 'branches.form.title')}
       </h2>
-      <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+      <form ref={ref} className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
         {error && <FormAlert message={t(`members.errors.${error}`)} />}
         <TextField
           label={t('branches.form.name')}
@@ -76,6 +96,7 @@ function BranchDialog({
           maxLength={MAX_BRANCH_NAME_LENGTH}
           dir="auto"
           autoFocus
+          error={fieldError('name')}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -83,6 +104,7 @@ function BranchDialog({
           label={t('branches.form.city')}
           placeholder={t('trips.fields.cityPlaceholder')}
           value={cityId}
+          error={fieldError('cityId')}
           options={cityOptions}
           onChange={(e) => setCityId(e.target.value)}
         />
@@ -102,7 +124,7 @@ function BranchDialog({
           <button type="button" className="btn btn-secondary" disabled={pending} onClick={onClose}>
             {t('common.cancel')}
           </button>
-          <button type="submit" className="btn btn-primary" disabled={pending}>
+          <button type="submit" className="btn btn-primary" disabled={pending || !changed}>
             {pending && <LoaderCircle size={16} className="animate-spin" />}
             {t('branches.form.save')}
           </button>

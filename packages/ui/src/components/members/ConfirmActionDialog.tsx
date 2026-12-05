@@ -13,6 +13,7 @@ import type { MembersAPI } from '@masarat/api-client'
 import Modal from '../ui/Modal'
 import { FormAlert } from '../form/fields'
 import { useMountedRef } from '../../lib/useMountedRef'
+import { fieldErrorsOf, isDirty } from '../../lib/formErrors'
 import RoleFields from './RoleFields'
 
 export type MemberAction = 'disable' | 'enable' | 'resetPassword' | 'changeRole'
@@ -46,6 +47,16 @@ function ConfirmActionDialog({
   const [assignment, setAssignment] = useState({
     roleId: String(user.role.id),
     branchId: user.branch ? String(user.branch.id) : ''
+  })
+  const [initial] = useState(assignment)
+  // Changing the role: nothing to confirm until another role or branch is picked
+  const unchanged = action === 'changeRole' && !isDirty(initial, assignment)
+  const fieldError = fieldErrorsOf(error && t(`members.errors.${error}`), error, {
+    role_not_found: 'role',
+    admin_exists: 'role',
+    last_admin: 'role',
+    branch_required: 'branch',
+    branch_not_found: 'branch'
   })
 
   const run = (): Promise<MemberResult<MemberRecord | IssuedPassword>> => {
@@ -91,6 +102,7 @@ function ConfirmActionDialog({
             branches={branches}
             roleId={assignment.roleId}
             branchId={assignment.branchId}
+            errors={{ role: fieldError('role'), branch: fieldError('branch') }}
             onChange={setAssignment}
           />
         </div>
@@ -107,7 +119,7 @@ function ConfirmActionDialog({
         <button
           type="button"
           className={DANGEROUS.includes(action) ? 'btn btn-danger' : 'btn btn-primary'}
-          disabled={pending}
+          disabled={pending || unchanged}
           onClick={confirm}
         >
           {pending && <LoaderCircle size={16} className="animate-spin" />}

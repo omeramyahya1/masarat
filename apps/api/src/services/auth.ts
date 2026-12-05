@@ -18,7 +18,12 @@ import {
 import { normalizeSudanPhone } from '@masarat/shared/phone'
 import { accountOf } from './access'
 import { checkCarrierDetails, createCompany } from './companies'
-import { createSession, deleteUserSessions, type ClientInfo } from './sessions'
+import {
+  createSession,
+  createSessionIfCurrent,
+  deleteUserSessions,
+  type ClientInfo
+} from './sessions'
 
 // Argon2id with Bun's defaults (OWASP's first choice for password storage)
 export const hashPassword = (password: string): Promise<string> =>
@@ -121,13 +126,17 @@ export async function logIn(
   // Only reported after the password checks out, so it doesn't reveal which usernames exist
   if (found.disabledAt !== null) return { ok: false, error: 'account_disabled' }
 
-  if (found.passwordHash.startsWith('scrypt$')) {
+  let passwordHash = found.passwordHash
+  if (passwordHash.startsWith('scrypt$')) {
+    passwordHash = await hashPassword(password)
     await db
       .update(users)
-      .set({ passwordHash: await hashPassword(password) })
-      .where(eq(users.id, found.id))
+      .set({ passwordHash })
+      .where(and(eq(users.id, found.id), eq(users.passwordHash, found.passwordHash)))
   }
-  const token = await createSession(found.id, client, now)
+  // Only while the password just checked is still the account's: a reset that lands meanwhile wins
+  const token = await createSessionIfCurrent(found.id, passwordHash, client, now)
+  if (!token) return { ok: false, error: 'invalid_credentials' }
   return { ok: true, user: await accountOf(found), token }
 }
 

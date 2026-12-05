@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { BrandMark } from '@masarat/ui/components/BrandMark'
 import LanguageToggle from '@masarat/ui/components/LanguageToggle'
+import UpdateControl from '@masarat/ui/components/UpdateControl'
 import type { Page } from '../router'
 import Link from './Link'
 
@@ -23,6 +24,7 @@ function SiteHeader({
           </span>
         </Link>
         <nav className="flex items-center gap-2">
+          <UpdateControl />
           <LanguageToggle />
           {page !== 'login' && (
             <Link to="login" navigate={navigate} className="btn btn-secondary btn-sm">

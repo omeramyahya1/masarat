@@ -109,7 +109,8 @@
       "downloaded": "Restart to update",
       "not-available": "You're up to date",
       "unsupported": "Updates work in the installed app only",
-      "error": "Update check failed"
+      "error": "Update check failed",
+      "none": "You're up to date"
     },
     "dialog": {
       "title": "Update ready",

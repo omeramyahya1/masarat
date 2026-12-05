@@ -239,7 +239,7 @@ Short paths in the rules below: `services/*` is `apps/api/src/services/*`. Compo
   - Platform (ops.masarat.com): `masarat.admin` (platform admin) and `masarat.dev` (developer), both `masarat2026` (`DEMO_OPS_ACCOUNTS`; seeded with the government's, kept by _Regenerate demo data_, and skipped when a deployment's own holder of the role exists)
   - Company admins: `nile.transport` / `nile2026`, `redsea.logistics` / `redsea2026`, `kordofan.haulage` / `kordofan2026`, `gezira.freight` / `gezira2026`
   - Accountants: `<company>.accountant` (`nile.accountant`, …); clerks: `<company>.clerk1` … one per branch (`nile.clerk1` at مكتب بحري, …). The login page lists the admins, `nile.clerk1` and `nile.accountant`.
-- **App version**: a grey badge in the header shows the portal's `package.json` version (`__APP_VERSION__`, set in `vite.config.ts`). In the demo it's `app.getVersion()` next to the MVP badge.
+- **App version**: a grey badge in the header shows the web system's version, the root `package.json`'s (`__APP_VERSION__`, set in each `vite.config.ts`). The desktop demo builds the web apps with its own release version (`VITE_APP_VERSION`), and adds _Check for updates_ to the header (`UpdateControl`, which renders nothing in a browser).
 - Charts use **Recharts** (lazy-loaded) for the time series; ranked bars are plain HTML so they follow RTL. Charts keep time left → right in Arabic, with the value axis on the right.
 
 ## Platform operators (ops)

@@ -12,6 +12,7 @@ import { applyAccountLanguage } from '../i18n'
 import { BrandMark } from './BrandMark'
 import ErrorBoundary from './ErrorBoundary'
 import LanguageToggle from './LanguageToggle'
+import UpdateControl from './UpdateControl'
 
 interface AppShellProps {
   // Whose portal: owner.masarat.com (companies), govt.masarat.com or ops.masarat.com
@@ -93,7 +94,10 @@ function AppShell({ kind, version, children }: AppShellProps): React.JSX.Element
             <div className="text-xs text-stone-500">{t(`panels.${kind}.title`)}</div>
           </div>
         </div>
-        <LanguageToggle />
+        <div className="flex items-center gap-2">
+          <UpdateControl />
+          <LanguageToggle />
+        </div>
       </header>
 
       <main className="flex flex-1 flex-col overflow-auto">

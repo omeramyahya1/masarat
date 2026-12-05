@@ -4,7 +4,11 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-const { version } = JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8'))
+// One version for the whole web system (the root package.json); the desktop demo builds the web
+// apps with its own (VITE_APP_VERSION, scripts/build-web.ts), so its badge shows the release
+const version: string =
+  process.env.VITE_APP_VERSION ||
+  JSON.parse(readFileSync(resolve(import.meta.dirname, '../../package.json'), 'utf8')).version
 
 export default defineConfig({
   resolve: {

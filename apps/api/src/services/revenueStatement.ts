@@ -182,7 +182,8 @@ async function build(
       const passenger = of('passenger')
       perDay
         .addRow([
-          day,
+          // DD/MM/YYYY, like every date in the system
+          `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`,
           cargo?.bills ?? 0,
           cargo?.amount ?? 0,
           passenger?.bills ?? 0,
@@ -205,7 +206,7 @@ async function build(
         label.company,
         label.amount
       ])
-      bills.getColumn(1).numFmt = 'yyyy-mm-dd hh:mm'
+      bills.getColumn(1).numFmt = 'dd/mm/yyyy hh:mm'
       let after: { key: string; id: number } | null = null
       for (;;) {
         const batch: BillRow[] = await tx.execute<BillRow>(sql`

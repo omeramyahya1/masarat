@@ -22,6 +22,7 @@ import {
   SelectField,
   TextField
 } from '@masarat/ui/components/form/fields'
+import { TimeField } from '@masarat/ui/components/form/DateField'
 import { fieldErrorsOf, isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
 import Modal from '@masarat/ui/components/ui/Modal'
 import { useAccount } from '@masarat/ui/lib/account'
@@ -103,7 +104,7 @@ function TemplateDialog({
       driver_not_found: 'driverId'
     },
     {
-      required: ['name', 'branchId', 'originId', 'destinationId', 'vehicleId'],
+      required: ['name', 'branchId', 'originId', 'destinationId', 'vehicleId', 'departureTime'],
       empty: (field) => !values[field].trim(),
       text: t('common.required')
     }
@@ -123,7 +124,7 @@ function TemplateDialog({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     const durationMinutes = parseDuration(duration)
-    if (!name.trim() || !originId || !destinationId || !vehicleId || !branchId) {
+    if (!name.trim() || !originId || !destinationId || !vehicleId || !branchId || !departureTime) {
       return fail('missing_fields')
     }
     if (!durationMinutes) return fail('invalid_template')
@@ -225,13 +226,13 @@ function TemplateDialog({
         <div className="grid grid-cols-2 gap-4">
           <div className="flex flex-col gap-1.5">
             <FieldLabel htmlFor={timeId} label={t('templates.form.departureTime')} />
-            <input
+            <TimeField
               id={timeId}
-              type="time"
-              className="input"
+              invalid={Boolean(fieldError('departureTime'))}
               value={departureTime}
-              onChange={(e) => setDepartureTime(e.target.value)}
+              onChange={setDepartureTime}
             />
+            <FieldError message={fieldError('departureTime')} />
           </div>
           <div className="flex flex-col gap-1.5">
             <FieldLabel htmlFor={durationId} label={t('templates.form.duration')} />

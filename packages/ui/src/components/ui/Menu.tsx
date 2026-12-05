@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { EllipsisVertical } from 'lucide-react'
+import { POPOVER_CLASS, placeNear } from '../../lib/popover'
 
 export interface MenuItem {
   label: ReactNode
@@ -13,24 +14,6 @@ interface MenuProps {
   items: MenuItem[]
   // Visible button content; the default is a "⋯" icon button
   trigger?: ReactNode
-}
-
-// Space kept between the menu and the button, and between the menu and the window's edges
-const GAP = 4
-const MARGIN = 8
-
-// Places the open menu next to its button: under it, its end edge on the button's (left in
-// Arabic), or above it when there's no room below
-function place(menu: HTMLElement, button: HTMLElement): void {
-  const anchor = button.getBoundingClientRect()
-  const { width, height } = menu.getBoundingClientRect()
-  const rtl = getComputedStyle(button).direction === 'rtl'
-  const left = rtl ? anchor.left : anchor.right - width
-  const below = anchor.bottom + GAP
-  const above = anchor.top - GAP - height
-  const top = below + height > window.innerHeight - MARGIN && above >= MARGIN ? above : below
-  menu.style.left = `${Math.min(Math.max(left, MARGIN), window.innerWidth - width - MARGIN)}px`
-  menu.style.top = `${top}px`
 }
 
 // Button with a small popover menu; closes on outside click, Escape, scrolling or selection.
@@ -48,7 +31,7 @@ function Menu({ label, items, trigger }: MenuProps): React.JSX.Element {
     const button = buttonRef.current
     if (!open || !menu || !button) return
     menu.showPopover?.()
-    place(menu, button)
+    placeNear(menu, button)
     return () => {
       if (menu.matches?.(':popover-open')) menu.hidePopover()
     }
@@ -100,7 +83,7 @@ function Menu({ label, items, trigger }: MenuProps): React.JSX.Element {
           role="menu"
           aria-label={label}
           popover="manual"
-          className="card fixed inset-auto m-0 min-w-48 overflow-hidden px-0 py-1 text-stone-900 shadow-lg"
+          className={`${POPOVER_CLASS} min-w-48 overflow-hidden px-0 py-1 text-stone-900`}
         >
           {items.map((item, index) => (
             <li key={index} role="none">

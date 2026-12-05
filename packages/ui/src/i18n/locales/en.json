@@ -128,7 +128,14 @@
     "yes": "Yes",
     "no": "No",
     "fixHighlighted": "Some fields need fixing. They're marked in red.",
-    "required": "Required"
+    "required": "Required",
+    "datePlaceholder": "DD/MM/YYYY",
+    "pickDate": "Pick a date",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "time": "Time",
+    "month": "Month",
+    "year": "Year"
   },
   "units": {
     "short": {

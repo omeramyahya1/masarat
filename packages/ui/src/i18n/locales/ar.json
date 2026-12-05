@@ -128,7 +128,14 @@
     "yes": "نعم",
     "no": "لا",
     "fixHighlighted": "بعض الحقول تحتاج إلى تصحيح، وهي مميّزة باللون الأحمر.",
-    "required": "مطلوب"
+    "required": "مطلوب",
+    "datePlaceholder": "DD/MM/YYYY",
+    "pickDate": "اختر تاريخًا",
+    "previousMonth": "الشهر السابق",
+    "nextMonth": "الشهر التالي",
+    "time": "الوقت",
+    "month": "الشهر",
+    "year": "السنة"
   },
   "units": {
     "short": {

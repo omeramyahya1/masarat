@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next'
 import type { CityRecord, ItemUnit, QuantityUnit } from '@masarat/shared/fleet'
 import { MAX_TAX_BPS, type TaxLine } from '@masarat/shared/tax'
 import { PLATE_LETTERS_AR, formatPlate, parsePlate } from '@masarat/shared/plate'
-import { SUDAN_TIME_ZONE } from '@masarat/shared/settings'
+import { toSudanDateTime } from '@masarat/shared/settings'
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩'
 const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹'
@@ -41,10 +41,13 @@ export interface Formatters {
   fileSize: (bytes: number) => string
   // "A, B and C" / "أ وب وج"
   list: (values: string[]) => string
+  // Dates are DD/MM/YYYY in both languages ("05/12/2026"), times 24-hour ("08:30"), in Sudan time
   date: (ms: number) => string
   dateTime: (ms: number) => string
   // The time of day alone ("08:30")
   time: (ms: number) => string
+  // A calendar day ("YYYY-MM-DD", no time zone) as DD/MM/YYYY
+  day: (isoDate: string) => string
   // Stored English plate ("KH 12/34567") in the current language ("خ ١٢ / ٣٤٥٦٧" in Arabic)
   plate: (plate: string) => string
   city: (city: Pick<CityRecord, 'name' | 'nameAr'> | undefined) => string
@@ -52,20 +55,18 @@ export interface Formatters {
   state: (city: Pick<CityRecord, 'state' | 'stateAr'> | undefined) => string
 }
 
+// "YYYY-MM-DD…" as DD/MM/YYYY. Dates are written the same way in both languages, and never follow
+// the browser's locale: they're Sudan's dates (the trips and documents are), whatever zone or
+// language the browser is in.
+export function dayText(isoDate: string): string {
+  return `${isoDate.slice(8, 10)}/${isoDate.slice(5, 7)}/${isoDate.slice(0, 4)}`
+}
+
 // Formatters for a given language; the certificate always uses Arabic whatever the UI language
 export function createFormatters(isArabic: boolean, t: TFunction): Formatters {
   // Numbers and dates use Western digits in both languages; only plates use Arabic digits
   const locale = isArabic ? 'ar-SD-u-nu-latn' : 'en-US'
   const numberFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
-  // Dates and times are Sudan's, whatever zone the browser is in (the trips and documents are)
-  const timeZone = SUDAN_TIME_ZONE
-  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone })
-  const dateTimeFormat = new Intl.DateTimeFormat(locale, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone
-  })
-  const timeFormat = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone })
   const compactFormat = new Intl.NumberFormat(locale, {
     notation: 'compact',
     maximumFractionDigits: 1
@@ -103,9 +104,13 @@ export function createFormatters(isArabic: boolean, t: TFunction): Formatters {
       bytes < 1024 * 1024
         ? t('units.kb', { value: number(Math.max(1, Math.round(bytes / 1024))) })
         : t('units.mb', { value: number(Math.round((bytes / (1024 * 1024)) * 10) / 10) }),
-    date: (ms) => dateFormat.format(ms),
-    dateTime: (ms) => dateTimeFormat.format(ms),
-    time: (ms) => timeFormat.format(ms),
+    date: (ms) => dayText(toSudanDateTime(ms)),
+    dateTime: (ms) => {
+      const wallClock = toSudanDateTime(ms)
+      return `${dayText(wallClock)} ${wallClock.slice(11, 16)}`
+    },
+    time: (ms) => toSudanDateTime(ms).slice(11, 16),
+    day: dayText,
     plate: (plate) => {
       const parts = parsePlate(plate)
       if (!parts) return plate

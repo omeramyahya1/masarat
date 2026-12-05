@@ -45,19 +45,17 @@ function RevenueChart({
   // useId's punctuation isn't valid inside url(#…)
   const gradientId = `revenue-${useId().replace(/[^\w-]/g, '')}`
   const locale = format.isArabic ? 'ar-SD-u-nu-latn' : 'en-US'
-  const { tickFormat, labelFormat } = useMemo(
-    () => ({
-      tickFormat: new Intl.DateTimeFormat(
-        locale,
-        bucket === 'month' ? { month: 'short' } : { month: 'short', day: 'numeric' }
-      ),
-      labelFormat: new Intl.DateTimeFormat(
-        locale,
-        bucket === 'month' ? { month: 'long', year: 'numeric' } : { dateStyle: 'medium' }
-      )
-    }),
-    [locale, bucket]
-  )
+  // Months by name; days as DD/MM (the axis) and DD/MM/YYYY (the tooltip), like every date
+  const { tickFormat, labelFormat } = useMemo(() => {
+    const short = new Intl.DateTimeFormat(locale, { month: 'short' })
+    const long = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' })
+    return bucket === 'month'
+      ? { tickFormat: short, labelFormat: long }
+      : {
+          tickFormat: { format: (ms: number) => format.date(ms).slice(0, 5) },
+          labelFormat: { format: (ms: number) => format.date(ms) }
+        }
+  }, [locale, bucket, format])
 
   // A last bucket still in progress is drawn dashed instead of reading as a drop
   const last = inProgress ? points.length - 1 : points.length

@@ -21,6 +21,12 @@ const thisMonth = (): string => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 }
 
+const FIRST_YEAR = 2020
+const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'))
+
+// A month that hasn't started yet becomes this month
+const clampMonth = (value: string): string => (value > thisMonth() ? thisMonth() : value)
+
 // Last month: the usual one to settle
 const lastMonth = (): string => {
   const now = new Date()
@@ -38,6 +44,14 @@ function StatementsPanel(): React.JSX.Element {
   const mounted = useMountedRef()
   const monthId = useId()
   const [month, setMonth] = useState(lastMonth)
+  const monthName = new Intl.DateTimeFormat(i18n.language === 'ar' ? 'ar-SD-u-nu-latn' : 'en-US', {
+    month: 'long',
+    timeZone: 'UTC'
+  })
+  // From 2020 to this year
+  const years = Array.from({ length: Number(thisMonth().slice(0, 4)) - FIRST_YEAR + 1 }, (_, i) =>
+    String(Number(thisMonth().slice(0, 4)) - i)
+  )
   const [includeBills, setIncludeBills] = useState(true)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<FleetErrorCode | null>(null)
@@ -133,20 +147,40 @@ function StatementsPanel(): React.JSX.Element {
 
       <div className="card flex flex-col gap-5 p-5">
         <div className="flex flex-wrap items-end gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={monthId} className="text-sm font-medium text-stone-700">
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 text-sm font-medium text-stone-700">
               {t('ops.statements.month')}
-            </label>
-            <input
-              id={monthId}
-              type="month"
-              className="input tabular-nums"
-              min="2020-01"
-              max={thisMonth()}
-              value={month}
-              onChange={(e) => e.target.value && setMonth(e.target.value)}
-            />
-          </div>
+            </legend>
+            {/* A month and a year of their own, not the browser's month input, which follows the
+                computer's locale */}
+            <div className="flex gap-2">
+              <select
+                id={monthId}
+                className="input w-36"
+                aria-label={t('common.month')}
+                value={month.slice(5, 7)}
+                onChange={(e) => setMonth(clampMonth(`${month.slice(0, 4)}-${e.target.value}`))}
+              >
+                {MONTHS.map((m) => (
+                  <option key={m} value={m}>
+                    {m} · {monthName.format(Date.UTC(2026, Number(m) - 1, 1))}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="input w-28 tabular-nums"
+                aria-label={t('common.year')}
+                value={month.slice(0, 4)}
+                onChange={(e) => setMonth(clampMonth(`${e.target.value}-${month.slice(5, 7)}`))}
+              >
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </fieldset>
           <label className="flex items-center gap-2 pb-2 text-sm text-stone-700">
             <input
               type="checkbox"

@@ -48,6 +48,7 @@ import {
   SelectField,
   SubmitButton
 } from '@masarat/ui/components/form/fields'
+import { DateTimeField } from '@masarat/ui/components/form/DateField'
 import PlateBadge from '@masarat/ui/components/fleet/PlateBadge'
 import CargoItemsEditor from './CargoItemsEditor'
 import DocumentsField, { type DocumentDraft } from './DocumentsField'
@@ -568,25 +569,21 @@ function TripForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <FieldLabel htmlFor={departureId} label={t('trips.fields.departureAt')} />
-              <input
+              <DateTimeField
                 id={departureId}
-                type="datetime-local"
-                className="input"
-                aria-invalid={fieldError('departure') ? true : undefined}
+                invalid={Boolean(fieldError('departure'))}
                 value={departureAt}
-                onChange={(e) => setDepartureAt(e.target.value)}
+                onChange={setDepartureAt}
               />
               <FieldError message={fieldError('departure')} />
             </div>
             <div className="flex flex-col gap-1.5">
               <FieldLabel htmlFor={arrivalId} label={t('trips.fields.arrivalAt')} />
-              <input
+              <DateTimeField
                 id={arrivalId}
-                type="datetime-local"
-                className="input"
-                aria-invalid={fieldError('arrival') ? true : undefined}
+                invalid={Boolean(fieldError('arrival'))}
                 value={arrivalAt}
-                onChange={(e) => setArrivalEdited(e.target.value)}
+                onChange={setArrivalEdited}
               />
               <FieldError message={fieldError('arrival')} />
               {suggested && arrivalEdited !== null && arrivalEdited !== suggested ? (

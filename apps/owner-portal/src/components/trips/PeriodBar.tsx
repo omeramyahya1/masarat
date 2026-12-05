@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CalendarRange, ChevronLeft, ChevronRight } from 'lucide-react'
 import { MAX_PERIOD_DAYS, monthPeriod } from '@masarat/shared/fleet'
 import { useFormat } from '@masarat/ui/lib/format'
+import { DateField } from '@masarat/ui/components/form/DateField'
 
 type Period = { from: string; to: string }
 
@@ -33,6 +34,8 @@ function PeriodBar({
   const { t } = useTranslation()
   const format = useFormat()
   const [custom, setCustom] = useState<Period | null>(null)
+  const fromId = useId()
+  const toId = useId()
   // A range the API would refuse is caught here, so the list never loses its period bar
   const [invalid, setInvalid] = useState(false)
   const from = parse(period.from)
@@ -41,17 +44,9 @@ function PeriodBar({
     month: 'long',
     year: 'numeric'
   })
-  const dayName = new Intl.DateTimeFormat(format.isArabic ? 'ar-SD-u-nu-latn' : 'en-US', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric'
-  })
   const label = month
     ? monthName.format(from)
-    : t('trips.period.range', {
-        from: dayName.format(from),
-        to: dayName.format(parse(period.to))
-      })
+    : t('trips.period.range', { from: format.day(period.from), to: format.day(period.to) })
   // The month before or after the one shown (for a range, the month it starts in)
   const step = (by: number): void => onChange(monthPeriod(from.getFullYear(), from.getMonth() + by))
 
@@ -95,26 +90,24 @@ function PeriodBar({
             setCustom(null)
           }}
         >
-          <label className="flex flex-col gap-1 text-xs text-stone-500">
-            {t('trips.period.from')}
-            <input
-              type="date"
-              className="input"
-              required
+          <div className="flex w-40 flex-col gap-1 text-xs text-stone-500">
+            <label htmlFor={fromId}>{t('trips.period.from')}</label>
+            <DateField
+              id={fromId}
+              invalid={invalid}
               value={custom.from}
-              onChange={(e) => setCustom({ ...custom, from: e.target.value })}
+              onChange={(from) => setCustom({ ...custom, from })}
             />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-stone-500">
-            {t('trips.period.to')}
-            <input
-              type="date"
-              className="input"
-              required
+          </div>
+          <div className="flex w-40 flex-col gap-1 text-xs text-stone-500">
+            <label htmlFor={toId}>{t('trips.period.to')}</label>
+            <DateField
+              id={toId}
+              invalid={invalid}
               value={custom.to}
-              onChange={(e) => setCustom({ ...custom, to: e.target.value })}
+              onChange={(to) => setCustom({ ...custom, to })}
             />
-          </label>
+          </div>
           <button type="submit" className="btn btn-primary">
             {t('trips.period.apply')}
           </button>

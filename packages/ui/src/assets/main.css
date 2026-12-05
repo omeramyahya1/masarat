@@ -202,8 +202,24 @@
   }
 
   .input-invalid,
-  .input-invalid:hover {
+  .input-invalid:hover,
+  .input[aria-invalid='true'],
+  .input[aria-invalid='true']:hover {
     border-color: var(--color-red-500);
+  }
+
+  .input[aria-invalid='true']:focus {
+    border-color: var(--color-red-500);
+    box-shadow: 0 0 0 3px var(--color-red-100);
+  }
+
+  /* The message under a field that needs fixing (FieldError) */
+  .field-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--color-red-700);
   }
 
   .input::placeholder {

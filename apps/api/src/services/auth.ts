@@ -128,11 +128,25 @@ export async function logIn(
 
   let passwordHash = found.passwordHash
   if (passwordHash.startsWith('scrypt$')) {
-    passwordHash = await hashPassword(password)
-    await db
+    const rehashed = await hashPassword(password)
+    const saved = await db
       .update(users)
-      .set({ passwordHash })
+      .set({ passwordHash: rehashed })
       .where(and(eq(users.id, found.id), eq(users.passwordHash, found.passwordHash)))
+      .returning({ id: users.id })
+    if (saved.length > 0) passwordHash = rehashed
+    else {
+      // Changed meanwhile: by another login of the same password rehashing it (still valid), or by
+      // a reset (refused below)
+      const [current] = await db
+        .select({ passwordHash: users.passwordHash })
+        .from(users)
+        .where(eq(users.id, found.id))
+      if (!current || !(await verifyPassword(password, current.passwordHash))) {
+        return { ok: false, error: 'invalid_credentials' }
+      }
+      passwordHash = current.passwordHash
+    }
   }
   // Only while the password just checked is still the account's: a reset that lands meanwhile wins
   const token = await createSessionIfCurrent(found.id, passwordHash, client, now)

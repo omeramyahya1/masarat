@@ -81,7 +81,13 @@ if (import.meta.main) {
     else console.error(result.message)
   } else {
     log.warn('Password reset from the shell', { role, username: result.username })
-    const lines = [`Reset ${result.username}'s password`, `Temporary password: ${result.password}`]
+    const lines = [
+      `Reset ${result.username}'s password`,
+      `Temporary password: ${result.password}`,
+      // Only the username's failures are forgotten: an address with 20 recent failures of its own
+      // stays refused for up to 15 minutes, whoever signs in from it
+      'If the login still says too many attempts, sign in from another address or wait 15 minutes.'
+    ]
     if (interactive) outro(lines.join('\n'))
     else console.log(lines.join('\n'))
   }

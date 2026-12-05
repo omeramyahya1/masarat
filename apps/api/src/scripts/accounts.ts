@@ -249,11 +249,11 @@ const HISTORY_HEIR: Record<string, string> = {
 // trial account of the same rank, so no history is lost and nothing points at a missing account.
 // All of it in one transaction, with the users table locked against new accounts meanwhile.
 //
-// `confirmed`: the usernames the operator agreed to remove (what listManagedAccounts showed them).
-// If the accounts to remove differ by the time it runs (one made in between), it changes nothing
-// and says so; null skips that check (--yes).
+// `confirmed`: the accounts the operator agreed to remove, by id and username (what
+// listManagedAccounts showed them). If the accounts to remove differ by the time it runs (one made
+// or renamed in between), it changes nothing and says so; null skips that check (--yes).
 export async function restoreTrialAccounts(
-  confirmed: readonly string[] | null = null
+  confirmed: readonly { id: number; username: string }[] | null = null
 ): Promise<RestoreSummary> {
   const db = getDb()
   const roleRows = await db
@@ -265,29 +265,6 @@ export async function restoreTrialAccounts(
     if (!role) throw new Error(`The ${key} role is missing: run db:migrate`)
     return role.id
   }
-  // Usernames and phones are unique across all accounts: a company member with a trial username
-  // or phone would stop it halfway (and roll it back), so it's reported before anything is written
-  const [clash] = await db
-    .select({ username: users.username, phone: users.phone })
-    .from(users)
-    .where(
-      and(
-        eq(users.kind, 'company'),
-        or(
-          inArray(
-            users.phone,
-            TRIAL_ACCOUNTS.map((a) => a.phone)
-          ),
-          inArray(users.username, TRIAL_USERNAMES)
-        )
-      )
-    )
-    .limit(1)
-  if (clash) {
-    throw new Error(
-      `${clash.username} (${clash.phone}), a company account, uses a trial username or phone`
-    )
-  }
   // Hashing takes a while: before the transaction
   const hashes = new Map<string, string>()
   for (const account of TRIAL_ACCOUNTS) {
@@ -295,8 +272,34 @@ export async function restoreTrialAccounts(
   }
 
   return db.transaction(async (tx) => {
-    // No account can be made (sign-up, Team, Users) until this commits, so none slips past it
-    await tx.execute(sql`LOCK TABLE ${users} IN SHARE ROW EXCLUSIVE MODE`)
+    // No account can be made, changed or row-locked (sign-up, Team, Users, a password reset) until
+    // this commits, so none slips past it; EXCLUSIVE also waits for a reset holding a row lock,
+    // instead of deadlocking with it. Plain reads go on.
+    await tx.execute(sql`LOCK TABLE ${users} IN EXCLUSIVE MODE`)
+    // Usernames and phones are unique across all accounts: a company member with a trial username
+    // or phone would stop it halfway (and roll it back), so it's reported, under the lock, before
+    // anything is written
+    const [clash] = await tx
+      .select({ username: users.username, phone: users.phone })
+      .from(users)
+      .where(
+        and(
+          eq(users.kind, 'company'),
+          or(
+            inArray(
+              users.phone,
+              TRIAL_ACCOUNTS.map((a) => a.phone)
+            ),
+            inArray(users.username, TRIAL_USERNAMES)
+          )
+        )
+      )
+      .limit(1)
+    if (clash) {
+      throw new Error(
+        `${clash.username} (${clash.phone}), a company account, uses a trial username or phone`
+      )
+    }
     const summary: RestoreSummary = { restored: [], created: [], removed: [] }
     const all = await tx
       .select({ id: users.id, username: users.username, roleId: users.roleId })
@@ -346,10 +349,11 @@ export async function restoreTrialAccounts(
 
     const others = all.filter((u) => !TRIAL_USERNAMES.includes(u.username))
     if (confirmed !== null) {
-      const now = others.map((u) => u.username).sort()
-      const agreed = [...confirmed].sort()
+      const key = (u: { id: number; username: string }): string => `${u.id}:${u.username}`
+      const now = others.map(key).sort()
+      const agreed = confirmed.map(key).sort()
       if (now.length !== agreed.length || now.some((u, i) => u !== agreed[i])) {
-        throw new RestoreChanged(now)
+        throw new RestoreChanged(others.map((u) => u.username))
       }
     }
     for (const other of others) {

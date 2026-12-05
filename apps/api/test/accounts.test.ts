@@ -87,7 +87,12 @@ describe('accounts:restore-trial', () => {
       })
     await expect(restoreTrialAccounts([])).rejects.toBeInstanceOf(RestoreChanged)
     expect(await userNamed('late.agent')).toBeDefined()
-    const second = await restoreTrialAccounts(['late.agent'])
+    const late = (await userNamed('late.agent'))!
+    // Renamed onto an approved username, a different account still doesn't match what was approved
+    await expect(
+      restoreTrialAccounts([{ id: late.id + 1, username: 'late.agent' }])
+    ).rejects.toBeInstanceOf(RestoreChanged)
+    const second = await restoreTrialAccounts([{ id: late.id, username: 'late.agent' }])
     expect(second.created).toEqual([])
     expect(second.removed).toEqual(['late.agent'])
     expect((await userNamed('ministry.demo'))!.roleId).toBe(await roleId('govt_admin'))
@@ -109,6 +114,11 @@ describe('accounts:restore-trial', () => {
 })
 
 describe('user:create in development', () => {
+  // Its own fixture: the trial accounts as listed
+  beforeAll(async () => {
+    await restoreTrialAccounts()
+  })
+
   test('updates the picked account, with a new temporary password', async () => {
     const agent = (await userNamed('ministry.agent'))!
     const updated = await updateAccount(agent.id, {
@@ -135,6 +145,10 @@ describe('user:create in development', () => {
 })
 
 describe('user:reset-password', () => {
+  beforeAll(async () => {
+    await restoreTrialAccounts()
+  })
+
   test('a new temporary password for the admin, signed out everywhere', async () => {
     const demo = (await userNamed('ministry.demo'))!
     expect(await logsIn('ministry.demo', 'govt2026')).toBe(true)
@@ -142,7 +156,7 @@ describe('user:reset-password', () => {
     for (let i = 0; i < 5; i++) await logsIn('ministry.demo', 'wrong-password')
     expect(await logsIn('ministry.demo', 'govt2026')).toBe(false)
     // Only the account confirmed: another id isn't the role's holder
-    const agent = (await userNamed('field.agent'))!
+    const agent = (await userNamed('ministry.supervisor'))!
     expect((await resetPassword('govt_admin', agent.id)).ok).toBe(false)
     const result = await resetPassword('govt_admin', demo.id)
     expect(result).toMatchObject({ ok: true, username: 'ministry.demo' })

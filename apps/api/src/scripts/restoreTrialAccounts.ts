@@ -39,7 +39,9 @@ if (import.meta.main) {
   // Exactly the accounts confirmed above are removed; --yes removes whatever isn't a trial account
   let summary
   try {
-    summary = await restoreTrialAccounts(yes ? null : others.map((a) => a.username))
+    summary = await restoreTrialAccounts(
+      yes ? null : others.map((a) => ({ id: a.id, username: a.username }))
+    )
   } catch (error) {
     if (!(error instanceof RestoreChanged)) throw error
     cancel(error.message)

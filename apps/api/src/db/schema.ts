@@ -948,8 +948,10 @@ export const tripDecisions = pgTable(
     manifestId: integer('manifest_id').notNull().unique(),
     action: text('action', { enum: DECISION_ACTIONS }).notNull(),
     reason: text('reason', { enum: REPORT_REASONS }).notNull(),
-    // Shown to the company
+    // The supervisor's note: the government's only
     note: text('note').notNull(),
+    // An optional message for the company, shown with the decision on its trip page
+    companyNote: text('company_note'),
     // The report it came from (a revoke), or null (a cancel)
     reportId: integer('report_id').references(() => tripReports.id, { onDelete: 'restrict' }),
     decidedBy: integer('decided_by')

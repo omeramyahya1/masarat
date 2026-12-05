@@ -26,6 +26,7 @@ import {
 import type { FleetResult, ManifestStatus } from '@masarat/shared/fleet'
 import { DEFAULT_PAGE_SIZE, isPageSize, type Page } from '@masarat/shared/paging'
 import {
+  cleanCompanyNote,
   cleanNote,
   isReportReason,
   type CancelTripInput,
@@ -78,29 +79,40 @@ async function reportsOf(manifestId: number): Promise<ReportRecord[]> {
   return rows.map(toReportRecord)
 }
 
-// What the trip page shows of the review: the decision (both sides; the company doesn't learn who
-// decided) and, for the government only, the reports
+// What the trip page shows of the review. The government sees the decision whole and the reports.
+// The company sees only that the trip is under review, or what was decided and when, with the
+// message meant for it: never the reports, the reason, the government's note or who decided.
 export async function reviewOf(
   manifestId: number,
   govt: boolean
-): Promise<{ decision: TripDecision | null; reports: ReportRecord[] }> {
-  const [decision] = await getDb()
-    .select({ decision: tripDecisions, decidedBy: decider.fullName })
-    .from(tripDecisions)
-    .innerJoin(decider, eq(tripDecisions.decidedBy, decider.id))
-    .where(eq(tripDecisions.manifestId, manifestId))
-    .limit(1)
+): Promise<{ decision: TripDecision | null; reports: ReportRecord[]; underReview: boolean }> {
+  const db = getDb()
+  const [[decision], [open]] = await Promise.all([
+    db
+      .select({ decision: tripDecisions, decidedBy: decider.fullName })
+      .from(tripDecisions)
+      .innerJoin(decider, eq(tripDecisions.decidedBy, decider.id))
+      .where(eq(tripDecisions.manifestId, manifestId))
+      .limit(1),
+    db
+      .select({ id: tripReports.id })
+      .from(tripReports)
+      .where(and(eq(tripReports.manifestId, manifestId), eq(tripReports.status, 'open')))
+      .limit(1)
+  ])
   return {
     decision: decision
       ? {
           action: decision.decision.action,
-          reason: decision.decision.reason,
-          note: decision.decision.note,
           decidedAt: decision.decision.createdAt.getTime(),
+          companyNote: decision.decision.companyNote,
+          reason: govt ? decision.decision.reason : null,
+          note: govt ? decision.decision.note : null,
           decidedBy: govt ? decision.decidedBy : null
         }
       : null,
-    reports: govt ? await reportsOf(manifestId) : []
+    reports: govt ? await reportsOf(manifestId) : [],
+    underReview: open !== undefined
   }
 }
 
@@ -199,7 +211,12 @@ export async function revokeReport(
   input: DecisionInput
 ): Promise<FleetResult<{ manifestId: number }>> {
   const note = cleanNote(input.note)
-  if (!note || (input.reason !== undefined && !isReportReason(input.reason))) {
+  const companyNote = cleanCompanyNote(input.companyNote)
+  if (
+    !note ||
+    companyNote === false ||
+    (input.reason !== undefined && !isReportReason(input.reason))
+  ) {
     return { ok: false, error: 'invalid_review' }
   }
   return getDb().transaction(async (tx) => {
@@ -229,6 +246,7 @@ export async function revokeReport(
       action: 'revoke',
       reason: input.reason ?? report.reason,
       note,
+      companyNote,
       reportId,
       decidedBy: userId,
       createdAt: now
@@ -250,7 +268,10 @@ export async function cancelTrip(
   input: CancelTripInput
 ): Promise<FleetResult<{ manifestId: number }>> {
   const note = cleanNote(input.note)
-  if (!note || !isReportReason(input.reason)) return { ok: false, error: 'invalid_review' }
+  const companyNote = cleanCompanyNote(input.companyNote)
+  if (!note || companyNote === false || !isReportReason(input.reason)) {
+    return { ok: false, error: 'invalid_review' }
+  }
   return getDb().transaction(async (tx) => {
     // The trip first, then its bill: refreshBillStatus takes the locks in the same order, so a
     // payment recorded at the same moment either comes first (and this refuses) or waits and finds
@@ -270,6 +291,7 @@ export async function cancelTrip(
       action: 'cancel',
       reason: input.reason,
       note,
+      companyNote,
       decidedBy: userId
     })
     return { ok: true, data: { manifestId } }

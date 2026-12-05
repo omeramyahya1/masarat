@@ -147,6 +147,7 @@ describe('permissions', () => {
       (await b.call('GET', '/auth/me')).body.user.permissions
     expect(await me(supervisor)).toEqual([
       'govt.search',
+      'govt.activity',
       'govt.reports.create',
       'govt.reports.review'
     ])
@@ -367,6 +368,23 @@ describe('cancelling an unpaid trip', () => {
       decidedBy: 'review.supervisor'
     })
     expect((await cancel(draft)).body.error).toBe('not_pending')
+    // Without a message, the company sees only that it was cancelled
+    const companyView = (await owner.call('GET', `/trips/${draft}`)).body.data.decision
+    expect(companyView).toMatchObject({
+      action: 'cancel',
+      companyNote: null,
+      reason: null,
+      note: null
+    })
+    // A message over the limit is refused
+    const other = await book()
+    await bill(other)
+    const tooLong = await supervisor.call('POST', `/govt/trips/${other}/cancel`, {
+      reason: 'other',
+      note: 'x',
+      companyNote: 'y'.repeat(501)
+    })
+    expect(tooLong.body.error).toBe('invalid_review')
 
     // The dashboard's latest bills say it was cancelled, not that it waits for payment
     const today = await admin.call('POST', '/govt/dashboard/today', {
@@ -441,27 +459,40 @@ describe('the verify page', () => {
 })
 
 describe('what the company sees', () => {
-  test('never the reports; the outcome with the supervisor’s reason and note', async () => {
+  test('under review, then the outcome and its message: never the reports or the reasons', async () => {
     const id = await certifiedTrip()
     await report(agent, id)
     const open = (await owner.call('GET', `/trips/${id}`)).body.data
     expect(open.trip.status).toBe('certified')
     expect(open.reports).toEqual([])
     expect(open.decision).toBeNull()
+    expect(open.underReview).toBe(true)
     expect(JSON.stringify(open)).not.toContain('The invoice looks altered')
 
     await supervisor.call('POST', `/govt/reports/${await openReportOf(id)}/revoke`, {
       reason: 'forged_document',
-      note: 'The commercial invoice was forged'
+      note: 'The commercial invoice was forged',
+      companyNote: 'Contact the tax office with the original invoice'
     })
     const revoked = (await owner.call('GET', `/trips/${id}`)).body.data
     expect(revoked.trip.status).toBe('revoked')
     expect(revoked.reports).toEqual([])
+    expect(revoked.underReview).toBe(false)
     expect(revoked.decision).toMatchObject({
       action: 'revoke',
+      companyNote: 'Contact the tax office with the original invoice',
+      reason: null,
+      note: null,
+      decidedBy: null
+    })
+    expect(JSON.stringify(revoked)).not.toContain('forged')
+    // The government sees all of it
+    const decided = (await supervisor.call('GET', `/govt/trips/${id}`)).body.data.decision
+    expect(decided).toMatchObject({
       reason: 'forged_document',
       note: 'The commercial invoice was forged',
-      decidedBy: null
+      companyNote: 'Contact the tax office with the original invoice',
+      decidedBy: 'review.supervisor'
     })
     expect(JSON.stringify(revoked)).not.toContain('review.supervisor')
     // The receipt and manifest are withheld from the company by the API itself (no QR, no
@@ -536,10 +567,11 @@ describe('archived trips', () => {
     expect(company).toMatchObject({
       archived: true,
       trip: { status: 'revoked' },
-      decision: { action: 'revoke', note: 'Forged invoice' }
+      decision: { action: 'revoke', note: null }
     })
     const govt = (await supervisor.call('GET', `/govt/trips/${id}`)).body.data
     expect(govt.archived).toBe(true)
+    expect(govt.decision).toMatchObject({ action: 'revoke', note: 'Forged invoice' })
     expect(govt.reports[0]).toMatchObject({ status: 'revoked' })
     const list = (await supervisor.call('GET', '/govt/reports?status=revoked')).body.data
     expect(list.rows.map((r: { manifestId: number }) => r.manifestId)).toContain(id)

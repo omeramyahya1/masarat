@@ -1636,8 +1636,10 @@
         "body": "The government cancelled this trip on {{date}}, before its bill was paid. It can't be paid or authorized."
       },
       "reason": "Reason",
-      "note": "Supervisor's note",
-      "by": "By {{name}}"
+      "by": "By {{name}}",
+      "internalNote": "Internal note",
+      "companyNote": "Message to the company",
+      "message": "Message from the government"
     },
     "dialog": {
       "report": {
@@ -1652,12 +1654,12 @@
       },
       "revoke": {
         "title": "Revoke the clearance of trip #{{id}}",
-        "body": "The receipt and the manifest stop being valid at once, and the verify page shows them as revoked. This can't be undone. The company sees the reason and your note.",
+        "body": "The receipt and the manifest stop being valid at once, and the verify page shows them as revoked. This can't be undone. The company sees that the clearance was revoked, and your message if you write one.",
         "confirm": "Revoke clearance"
       },
       "cancel": {
         "title": "Cancel trip #{{id}}",
-        "body": "Its bill isn't paid yet. Once cancelled, it can't be paid or authorized. This can't be undone. The company sees the reason and your note.",
+        "body": "Its bill isn't paid yet. Once cancelled, it can't be paid or authorized. This can't be undone. The company sees that the trip was cancelled, and your message if you write one.",
         "confirm": "Cancel trip"
       }
     },
@@ -1665,7 +1667,9 @@
       "reason": "Reason",
       "note": "Note",
       "noteHint": "Only government staff see this note. Up to 500 characters.",
-      "companyNoteHint": "The company will see this note. Up to 500 characters."
+      "companyNoteHint": "The company sees this message with the decision, and nothing else of it (not the reason or your note). Up to 500 characters.",
+      "internalNote": "Internal note",
+      "companyNote": "Message to the company"
     },
     "section": {
       "tab": "Reports",
@@ -1685,6 +1689,10 @@
         "reportedBy": "Reported by",
         "status": "Status"
       }
+    },
+    "underReview": {
+      "title": "Under review",
+      "body": "The government is reviewing this trip's clearance. It stays valid meanwhile."
     }
   },
   "ops": {

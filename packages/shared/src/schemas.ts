@@ -340,11 +340,19 @@ export const reportSchema = shape<ReportInput>()(
 export const dismissSchema = shape<DismissInput>()(z.object({ note: reviewNote }))
 
 export const decisionSchema = shape<DecisionInput>()(
-  z.object({ reason: z.enum(REPORT_REASONS).optional(), note: reviewNote })
+  z.object({
+    reason: z.enum(REPORT_REASONS).optional(),
+    note: reviewNote,
+    companyNote: reviewNote.optional()
+  })
 )
 
 export const cancelTripSchema = shape<CancelTripInput>()(
-  z.object({ reason: z.enum(REPORT_REASONS), note: reviewNote })
+  z.object({
+    reason: z.enum(REPORT_REASONS),
+    note: reviewNote,
+    companyNote: reviewNote.optional()
+  })
 )
 
 export const reportListQuerySchema = shape<ReportListQuery>()(

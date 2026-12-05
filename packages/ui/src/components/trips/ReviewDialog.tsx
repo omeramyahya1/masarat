@@ -12,8 +12,9 @@ import Modal from '../ui/Modal'
 // What the dialog does: file a report, dismiss one, revoke the clearance, or cancel the trip
 export type ReviewDialogKind = 'report' | 'dismiss' | 'revoke' | 'cancel'
 
-// A reason (except to dismiss) and a note, then the action. Revoking and cancelling are final and
-// their note is shown to the company, so the dialog says so.
+// A reason (except to dismiss) and a note, then the action. The note is the government's own.
+// Revoking and cancelling are final, and may also carry a message for the company: the only thing
+// of the decision it reads, besides what was decided and when.
 function ReviewDialog({
   kind,
   tripId,
@@ -25,7 +26,11 @@ function ReviewDialog({
   kind: ReviewDialogKind
   tripId: number
   defaultReason?: ReportReason
-  onSubmit: (input: { reason: ReportReason; note: string }) => Promise<FleetResult<TripDetails>>
+  onSubmit: (input: {
+    reason: ReportReason
+    note: string
+    companyNote?: string
+  }) => Promise<FleetResult<TripDetails>>
   onDone: (details: TripDetails) => void
   onClose: () => void
 }): React.JSX.Element {
@@ -33,9 +38,11 @@ function ReviewDialog({
   const format = useFormat()
   const titleId = useId()
   const noteId = useId()
+  const companyNoteId = useId()
   const mounted = useMountedRef()
   const [reason, setReason] = useState<ReportReason | ''>(defaultReason ?? '')
   const [note, setNote] = useState('')
+  const [companyNote, setCompanyNote] = useState('')
   const [error, setError] = useState<FleetErrorCode | null>(null)
   const [pending, setPending] = useState(false)
   const withReason = kind !== 'dismiss'
@@ -48,7 +55,11 @@ function ReviewDialog({
     setPending(true)
     setError(null)
     try {
-      const result = await onSubmit({ reason: reason || 'other', note: note.trim() })
+      const result = await onSubmit({
+        reason: reason || 'other',
+        note: note.trim(),
+        ...(final && companyNote.trim() ? { companyNote: companyNote.trim() } : {})
+      })
       if (result.ok) return onDone(result.data)
       if (mounted.current) setError(result.error)
     } catch {
@@ -85,7 +96,10 @@ function ReviewDialog({
           />
         )}
         <div className="flex flex-col gap-1.5">
-          <FieldLabel htmlFor={noteId} label={t('review.fields.note')} />
+          <FieldLabel
+            htmlFor={noteId}
+            label={t(final ? 'review.fields.internalNote' : 'review.fields.note')}
+          />
           <textarea
             id={noteId}
             className="input min-h-24"
@@ -95,10 +109,22 @@ function ReviewDialog({
             onChange={(e) => setNote(e.target.value)}
             required
           />
-          <p className="field-hint">
-            {t(final ? 'review.fields.companyNoteHint' : 'review.fields.noteHint')}
-          </p>
+          <p className="field-hint">{t('review.fields.noteHint')}</p>
         </div>
+        {final && (
+          <div className="flex flex-col gap-1.5">
+            <FieldLabel htmlFor={companyNoteId} label={t('review.fields.companyNote')} optional />
+            <textarea
+              id={companyNoteId}
+              className="input min-h-20"
+              dir="auto"
+              value={companyNote}
+              maxLength={MAX_REVIEW_NOTE_LENGTH}
+              onChange={(e) => setCompanyNote(e.target.value)}
+            />
+            <p className="field-hint">{t('review.fields.companyNoteHint')}</p>
+          </div>
+        )}
         {error && <FormAlert message={t(`fleet.errors.${error}`)} />}
         <div className="flex justify-end gap-2">
           <button

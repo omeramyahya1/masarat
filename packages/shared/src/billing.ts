@@ -46,6 +46,8 @@ export interface TripDetails {
   archived: boolean
   // A supervisor revoked its clearance or cancelled it (both portals), or null
   decision: TripDecision | null
+  // A report on it is open: both portals say it's under review (the company, without details)
+  underReview: boolean
   // Its reports, newest first: only the government sees them (empty for the company)
   reports: ReportRecord[]
 }

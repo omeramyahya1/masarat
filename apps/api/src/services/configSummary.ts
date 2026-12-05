@@ -4,7 +4,7 @@
 // several are secrets, and every API copy and worker must agree on them.
 //
 // The export workers are other processes: each writes its own list to Redis when it starts and
-// every few minutes (`config:workers`, by instance), so the page can show them beside the API's.
+// every few minutes (`config:workers`, a field per instance), so the page can show them beside the API's.
 import type { ConfigSetting, ProcessConfig } from '@masarat/shared/ops'
 import { config } from '../config'
 import { instance } from '../log'
@@ -71,25 +71,42 @@ export function ownConfig(role: ProcessConfig['role']): ProcessConfig {
   return { instance, role, at: Date.now(), settings: configSettings() }
 }
 
-// An export worker writes its settings for the page (at start, then every few minutes)
+// An export worker writes its settings for the page (at start, then every few minutes): its own
+// field of one Redis hash, so workers reporting at the same moment never replace each other's. The
+// hash lives an hour past the latest report; a stopped worker's field is dropped when it's read.
 export async function publishWorkerConfig(): Promise<void> {
   const redis = getRedis()
-  const raw = await withTimeout(redis.get(WORKERS_KEY))
-  const workers: Record<string, ProcessConfig> = raw ? JSON.parse(String(raw)) : {}
-  const now = Date.now()
-  for (const [name, worker] of Object.entries(workers)) {
-    if (now - worker.at > WORKER_STALE_MS) delete workers[name]
-  }
-  workers[instance] = ownConfig('exports')
-  await withTimeout(redis.set(WORKERS_KEY, JSON.stringify(workers), 'EX', WORKER_STALE_MS / 1000))
+  await withTimeout(
+    redis.send('HSET', [WORKERS_KEY, instance, JSON.stringify(ownConfig('exports'))])
+  )
+  await withTimeout(redis.send('EXPIRE', [WORKERS_KEY, String(WORKER_STALE_MS / 1000)]))
 }
 
-// The export workers that wrote in the last hour
+// HGETALL's answer: a map (RESP3) or a flat list of field, value (RESP2)
+function hashEntries(raw: unknown): [string, string][] {
+  if (Array.isArray(raw)) {
+    const pairs: [string, string][] = []
+    for (let i = 0; i + 1 < raw.length; i += 2) pairs.push([String(raw[i]), String(raw[i + 1])])
+    return pairs
+  }
+  return raw && typeof raw === 'object'
+    ? Object.entries(raw as Record<string, unknown>).map(([k, v]) => [k, String(v)])
+    : []
+}
+
+// The export workers that reported in the last hour
 export async function workerConfigs(): Promise<ProcessConfig[]> {
-  const raw = await withTimeout(getRedis().get(WORKERS_KEY))
-  if (!raw) return []
+  const redis = getRedis()
   const now = Date.now()
-  return Object.values(JSON.parse(String(raw)) as Record<string, ProcessConfig>)
-    .filter((worker) => now - worker.at <= WORKER_STALE_MS)
-    .sort((a, b) => a.instance.localeCompare(b.instance))
+  const workers: ProcessConfig[] = []
+  const gone: string[] = []
+  for (const [name, value] of hashEntries(
+    await withTimeout(redis.send('HGETALL', [WORKERS_KEY]))
+  )) {
+    const worker = JSON.parse(value) as ProcessConfig
+    if (now - worker.at <= WORKER_STALE_MS) workers.push(worker)
+    else gone.push(name)
+  }
+  if (gone.length > 0) await withTimeout(redis.send('HDEL', [WORKERS_KEY, ...gone]))
+  return workers.sort((a, b) => a.instance.localeCompare(b.instance))
 }

@@ -8,7 +8,7 @@
 import { cancel, confirm, intro, isCancel, outro } from '@clack/prompts'
 import { config } from '../config'
 import { closeDb } from '../db'
-import { listManagedAccounts, restoreTrialAccounts } from './accounts'
+import { RestoreChanged, listManagedAccounts, restoreTrialAccounts } from './accounts'
 
 if (import.meta.main) {
   if (config.production || !config.demoMode) {
@@ -16,7 +16,13 @@ if (import.meta.main) {
     process.exit(1)
   }
   const others = (await listManagedAccounts()).filter((a) => !a.trial)
-  if (process.stdin.isTTY && !process.argv.includes('--yes')) {
+  const yes = process.argv.includes('--yes')
+  if (!yes && !process.stdin.isTTY) {
+    console.error('No terminal to ask in: add --yes to restore without confirming')
+    await closeDb()
+    process.exit(1)
+  }
+  if (!yes) {
     intro('Masarat: restore the trial accounts')
     const sure = await confirm({
       message:
@@ -30,7 +36,16 @@ if (import.meta.main) {
       process.exit(1)
     }
   }
-  const summary = await restoreTrialAccounts()
+  // Exactly the accounts confirmed above are removed; --yes removes whatever isn't a trial account
+  let summary
+  try {
+    summary = await restoreTrialAccounts(yes ? null : others.map((a) => a.username))
+  } catch (error) {
+    if (!(error instanceof RestoreChanged)) throw error
+    cancel(error.message)
+    await closeDb()
+    process.exit(1)
+  }
   const lines = [
     summary.restored.length ? `Restored: ${summary.restored.join(', ')}` : null,
     summary.created.length ? `Created: ${summary.created.join(', ')}` : null,

@@ -103,5 +103,5 @@ export async function createOrUpdateSingleAccount(
   }
 
   // Development: the existing holder takes the given details
-  return updateAccount(existing.id, { username, phone, fullName })
+  return updateAccount(existing.id, { username, phone, fullName }, role.id)
 }

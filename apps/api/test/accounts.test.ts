@@ -6,12 +6,14 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { DEMO_GOVT_ACCOUNTS, DEMO_OPS_ACCOUNTS } from '@masarat/shared/demo'
 import { chargeChanges, charges, getDb, roles, sessions, users } from '../src/db'
 import {
+  RestoreChanged,
   listManagedAccounts,
   resetPassword,
   restoreTrialAccounts,
   updateAccount
 } from '../src/scripts/accounts'
 import { createOrUpdateAdmin } from '../src/scripts/createAdmin'
+import { createSessionIfCurrent } from '../src/services/sessions'
 import { browser, resetData } from './helpers'
 
 const roleId = async (key: string): Promise<number> => {
@@ -43,15 +45,13 @@ describe('accounts:restore-trial', () => {
     )
     const real = (await userNamed('real.admin'))!
     const [vat] = await getDb().select({ id: charges.id }).from(charges).limit(1)
-    await getDb()
-      .insert(chargeChanges)
-      .values({
-        chargeId: vat.id,
-        field: 'active',
-        oldValue: 'true',
-        newValue: 'false',
-        changedBy: real.id
-      })
+    await getDb().insert(chargeChanges).values({
+      chargeId: vat.id,
+      field: 'active',
+      oldValue: 'true',
+      newValue: 'false',
+      changedBy: real.id
+    })
 
     const first = await restoreTrialAccounts()
     expect(first.removed).toEqual(['real.admin'])
@@ -74,9 +74,22 @@ describe('accounts:restore-trial', () => {
       .update(users)
       .set({ passwordHash: 'x', disabledAt: new Date(), fullName: 'Someone' })
       .where(eq(users.username, 'ministry.agent'))
-    const second = await restoreTrialAccounts()
+    // An account made after the operator confirmed the list stops the restore, changing nothing
+    await getDb()
+      .insert(users)
+      .values({
+        kind: 'govt',
+        roleId: await roleId('govt_agent'),
+        username: 'late.agent',
+        fullName: 'Late',
+        phone: '+249915550077',
+        passwordHash: 'x'
+      })
+    await expect(restoreTrialAccounts([])).rejects.toBeInstanceOf(RestoreChanged)
+    expect(await userNamed('late.agent')).toBeDefined()
+    const second = await restoreTrialAccounts(['late.agent'])
     expect(second.created).toEqual([])
-    expect(second.removed).toEqual([])
+    expect(second.removed).toEqual(['late.agent'])
     expect((await userNamed('ministry.demo'))!.roleId).toBe(await roleId('govt_admin'))
     expect(await userNamed('ministry.agent')).toMatchObject({
       disabledAt: null,
@@ -125,15 +138,24 @@ describe('user:reset-password', () => {
   test('a new temporary password for the admin, signed out everywhere', async () => {
     const demo = (await userNamed('ministry.demo'))!
     expect(await logsIn('ministry.demo', 'govt2026')).toBe(true)
-    const result = await resetPassword('govt_admin')
+    // Locked out by the rate limit: the reset lets the new password in at once
+    for (let i = 0; i < 5; i++) await logsIn('ministry.demo', 'wrong-password')
+    expect(await logsIn('ministry.demo', 'govt2026')).toBe(false)
+    // Only the account confirmed: another id isn't the role's holder
+    const agent = (await userNamed('field.agent'))!
+    expect((await resetPassword('govt_admin', agent.id)).ok).toBe(false)
+    const result = await resetPassword('govt_admin', demo.id)
     expect(result).toMatchObject({ ok: true, username: 'ministry.demo' })
     expect(await getDb().$count(sessions, eq(sessions.userId, demo.id))).toBe(0)
     expect(await logsIn('ministry.demo', 'govt2026')).toBe(false)
     if (result.ok) expect(await logsIn('ministry.demo', result.password)).toBe(true)
+    // A login that verified the old password just before the reset gets no session
+    const client = { ip: '127.0.0.1', userAgent: null }
+    expect(await createSessionIfCurrent(demo.id, demo.passwordHash, client)).toBeNull()
     expect((await userNamed('ministry.demo'))!.mustChangePassword).toBe(true)
 
     // A disabled holder stays disabled
     await getDb().update(users).set({ disabledAt: new Date() }).where(eq(users.id, demo.id))
-    expect((await resetPassword('govt_admin')).ok).toBe(false)
+    expect((await resetPassword('govt_admin', demo.id)).ok).toBe(false)
   })
 })

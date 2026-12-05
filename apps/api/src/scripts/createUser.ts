@@ -132,7 +132,7 @@ async function withFlags(flags: Record<string, string | undefined>): Promise<Out
     if (!found) return { ok: false, message: `No government or platform account ${account}` }
     return updateAccount(found.id, { username, phone, fullName: name })
   }
-  if (!role || !ROLES[role]) {
+  if (!role || !Object.hasOwn(ROLES, role)) {
     return { ok: false, message: 'Give --role govt_admin, ops_admin or ops_dev (or --account)' }
   }
   return createOrUpdateSingleAccount(ROLES[role], username, phone, name, config.production)

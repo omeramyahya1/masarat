@@ -51,8 +51,16 @@ if (import.meta.main) {
     role = picked
   } else role = values.role as SingleHolderRole
 
+  // The account confirmed here is the one reset: if the role changes hands meanwhile, it's refused
   const holder = await holderOf(role)
-  if (holder && interactive) {
+  if (!holder) {
+    const message = `Nobody holds the ${role} role: nothing to reset`
+    if (interactive) cancel(message)
+    else console.error(message)
+    await closeDb()
+    process.exit(1)
+  }
+  if (interactive) {
     const sure = await confirm({
       message: `Reset ${holder.username}'s password (${holder.fullName})? They'll be signed out.`
     })
@@ -61,13 +69,13 @@ if (import.meta.main) {
       await closeDb()
       process.exit(1)
     }
-  } else if (holder && !values.yes) {
+  } else if (!values.yes) {
     console.error(`Add --yes to reset ${holder.username}'s password`)
     await closeDb()
     process.exit(1)
   }
 
-  const result = await resetPassword(role)
+  const result = await resetPassword(role, holder.id)
   if (!result.ok) {
     if (interactive) cancel(result.message)
     else console.error(result.message)

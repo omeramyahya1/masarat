@@ -1,13 +1,14 @@
 // The government's and the platform's accounts as the server's shell manages them (user:create,
 // user:reset-password, accounts:restore-trial). Company accounts are their admins' business, in
 // the Company portal.
-import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm'
 import { USERNAME_PATTERN } from '@masarat/shared/auth'
 import { DEMO_GOVT_ACCOUNTS, DEMO_OPS_ACCOUNTS } from '@masarat/shared/demo'
 import type { BuiltinRoleKey } from '@masarat/shared/permissions'
 import {
   chargeChanges,
   getDb,
+  loginAttempts,
   isUniqueViolation,
   roles,
   sessions,
@@ -96,8 +97,13 @@ function cleanDetails(
 }
 
 // Development: an existing government or platform account takes new details and a new temporary
-// password, is enabled again and signed out everywhere. Its role and history stay.
-export async function updateAccount(userId: number, input: AccountDetails): Promise<Outcome> {
+// password, is enabled again and signed out everywhere. Its role and history stay. With `roleId`,
+// only while it still holds that role (a caller that picked it as a role's holder).
+export async function updateAccount(
+  userId: number,
+  input: AccountDetails,
+  roleId?: number
+): Promise<Outcome> {
   const cleaned = cleanDetails(input)
   if (!cleaned.ok) return { ok: false, message: `Not updated: ${cleaned.message}` }
   const { username, phone, fullName } = cleaned.details
@@ -125,7 +131,13 @@ export async function updateAccount(userId: number, input: AccountDetails): Prom
       const [account] = await tx
         .select({ id: users.id })
         .from(users)
-        .where(and(eq(users.id, userId), inArray(users.kind, ['govt', 'ops'])))
+        .where(
+          and(
+            eq(users.id, userId),
+            inArray(users.kind, ['govt', 'ops']),
+            roleId === undefined ? undefined : eq(users.roleId, roleId)
+          )
+        )
         .for('update')
       if (!account) return false
       await tx
@@ -142,7 +154,12 @@ export async function updateAccount(userId: number, input: AccountDetails): Prom
       await tx.delete(sessions).where(eq(sessions.userId, account.id))
       return true
     })
-    if (!updated) return { ok: false, message: 'Not updated: the account is gone' }
+    if (!updated) {
+      return {
+        ok: false,
+        message: 'Not updated: the account is gone or changed role; run it again'
+      }
+    }
   } catch (error) {
     // Taken by another account since the checks above
     if (isPhoneConflict(error)) return { ok: false, message: 'Not updated: phone_taken' }
@@ -159,24 +176,52 @@ export async function holderOf(role: SingleHolderRole): Promise<ManagedAccount |
 }
 
 // The safety net when the government admin (or a platform operator) is locked out: a new
-// temporary password, replaced at their next login, and every session ended. Works in production:
-// nobody else can reset these accounts. A disabled account stays disabled, so it's refused.
+// temporary password, replaced at their next login, every session ended, and their failed logins
+// forgotten (so the rate limit doesn't refuse the new password for 15 minutes). Works in
+// production: nobody else can reset these accounts. It resets only the account the operator
+// confirmed (`userId`), and only while it still holds the role and is enabled: one disabled or
+// replaced meanwhile is refused, and no password is printed that was never saved.
 export async function resetPassword(
-  role: SingleHolderRole
+  role: SingleHolderRole,
+  userId: number
 ): Promise<{ ok: true; username: string; password: string } | { ok: false; message: string }> {
-  const holder = await holderOf(role)
-  if (!holder) return { ok: false, message: `Nobody holds the ${role} role` }
-  if (holder.disabled) return { ok: false, message: `${holder.username} is disabled` }
   const password = temporaryPassword()
   const passwordHash = await hashPassword(password)
-  await getDb().transaction(async (tx) => {
+  const [roleRow] = await getDb()
+    .select({ id: roles.id })
+    .from(roles)
+    .where(and(isNull(roles.companyId), eq(roles.key, role)))
+  if (!roleRow) return { ok: false, message: `The ${role} role is missing: run db:migrate` }
+  return getDb().transaction(async (tx) => {
+    const [holder] = await tx
+      .select({ id: users.id, username: users.username, disabledAt: users.disabledAt })
+      .from(users)
+      .where(and(eq(users.id, userId), eq(users.roleId, roleRow.id)))
+      .for('update')
+    if (!holder) {
+      return { ok: false as const, message: `That account no longer holds the ${role} role` }
+    }
+    if (holder.disabledAt !== null) {
+      return { ok: false as const, message: `${holder.username} is disabled` }
+    }
     await tx
       .update(users)
       .set({ passwordHash, mustChangePassword: true })
       .where(eq(users.id, holder.id))
     await tx.delete(sessions).where(eq(sessions.userId, holder.id))
+    // Failures from any address count against the username: they'd refuse the new password too
+    await tx
+      .delete(loginAttempts)
+      .where(and(eq(loginAttempts.username, holder.username), eq(loginAttempts.succeeded, false)))
+    return { ok: true as const, username: holder.username, password }
   })
-  return { ok: true, username: holder.username, password }
+}
+
+// The accounts to remove changed after the operator confirmed the list
+export class RestoreChanged extends Error {
+  constructor(readonly toRemove: string[]) {
+    super(`The accounts to remove are now: ${toRemove.join(', ') || 'none'}. Run it again.`)
+  }
 }
 
 export interface RestoreSummary {
@@ -202,8 +247,14 @@ const HISTORY_HEIR: Record<string, string> = {
 // with their trial roles, names, phones and passwords, enabled. Every other government or platform
 // account is removed; what it did (reports, decisions, tax and fee changes) is kept under the
 // trial account of the same rank, so no history is lost and nothing points at a missing account.
-// All of it in one transaction.
-export async function restoreTrialAccounts(): Promise<RestoreSummary> {
+// All of it in one transaction, with the users table locked against new accounts meanwhile.
+//
+// `confirmed`: the usernames the operator agreed to remove (what listManagedAccounts showed them).
+// If the accounts to remove differ by the time it runs (one made in between), it changes nothing
+// and says so; null skips that check (--yes).
+export async function restoreTrialAccounts(
+  confirmed: readonly string[] | null = null
+): Promise<RestoreSummary> {
   const db = getDb()
   const roleRows = await db
     .select({ id: roles.id, key: roles.key })
@@ -214,22 +265,28 @@ export async function restoreTrialAccounts(): Promise<RestoreSummary> {
     if (!role) throw new Error(`The ${key} role is missing: run db:migrate`)
     return role.id
   }
-  // Phones are unique across all accounts: a company member with a trial phone would stop it
+  // Usernames and phones are unique across all accounts: a company member with a trial username
+  // or phone would stop it halfway (and roll it back), so it's reported before anything is written
   const [clash] = await db
     .select({ username: users.username, phone: users.phone })
     .from(users)
     .where(
       and(
         eq(users.kind, 'company'),
-        inArray(
-          users.phone,
-          TRIAL_ACCOUNTS.map((a) => a.phone)
+        or(
+          inArray(
+            users.phone,
+            TRIAL_ACCOUNTS.map((a) => a.phone)
+          ),
+          inArray(users.username, TRIAL_USERNAMES)
         )
       )
     )
     .limit(1)
   if (clash) {
-    throw new Error(`${clash.username}, a company account, uses the trial phone ${clash.phone}`)
+    throw new Error(
+      `${clash.username} (${clash.phone}), a company account, uses a trial username or phone`
+    )
   }
   // Hashing takes a while: before the transaction
   const hashes = new Map<string, string>()
@@ -238,6 +295,8 @@ export async function restoreTrialAccounts(): Promise<RestoreSummary> {
   }
 
   return db.transaction(async (tx) => {
+    // No account can be made (sign-up, Team, Users) until this commits, so none slips past it
+    await tx.execute(sql`LOCK TABLE ${users} IN SHARE ROW EXCLUSIVE MODE`)
     const summary: RestoreSummary = { restored: [], created: [], removed: [] }
     const all = await tx
       .select({ id: users.id, username: users.username, roleId: users.roleId })
@@ -286,6 +345,13 @@ export async function restoreTrialAccounts(): Promise<RestoreSummary> {
     }
 
     const others = all.filter((u) => !TRIAL_USERNAMES.includes(u.username))
+    if (confirmed !== null) {
+      const now = others.map((u) => u.username).sort()
+      const agreed = [...confirmed].sort()
+      if (now.length !== agreed.length || now.some((u, i) => u !== agreed[i])) {
+        throw new RestoreChanged(now)
+      }
+    }
     for (const other of others) {
       const key = roleRows.find((r) => r.id === other.roleId)?.key ?? 'govt_agent'
       const heir = ids.get(HISTORY_HEIR[key] ?? 'ministry.supervisor')!

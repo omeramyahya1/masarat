@@ -12,6 +12,7 @@ import type { UserKind } from '@masarat/shared/permissions'
 import { formatSudanPhone } from '@masarat/shared/phone'
 import type { MembersAPI } from '@masarat/api-client'
 import Menu from '../ui/Menu'
+import SearchInput from '../ui/SearchInput'
 import { FormAlert } from '../form/fields'
 import { useAccount, useRoleName } from '../../lib/account'
 import { useFormat } from '../../lib/format'
@@ -72,6 +73,21 @@ function TeamPanel({
   const roles: RoleRecord[] = useMemberRoles(side, members).data ?? []
   const error = errorCode<MemberErrorCode>(usersQuery.error)
   const [dialog, setDialog] = useState<Dialog | null>(null)
+  const [query, setQuery] = useState('')
+  // The accounts the search finds: by name, username, phone (with or without spaces or +249), role
+  // or branch
+  const words = query.trim().toLowerCase()
+  const digits = words.replace(/\D/g, '')
+  const shown =
+    users && words
+      ? users.filter(
+          (user) =>
+            [user.fullName, user.username, roleName(user.role), user.branch?.name ?? ''].some(
+              (text) => text.toLowerCase().includes(words)
+            ) ||
+            (digits.length >= 3 && user.phone.replace(/\D/g, '').includes(digits.replace(/^0/, '')))
+        )
+      : users
 
   // After every change: the accounts again (the roles' member counts follow them)
   const reload = (): void => {
@@ -105,6 +121,10 @@ function TeamPanel({
 
       {error && <FormAlert message={t(`members.errors.${error}`)} />}
 
+      {users !== null && users.length > 0 && (
+        <SearchInput label={t('members.search')} value={query} onChange={setQuery} />
+      )}
+
       {users === null ? (
         !error && (
           <div className="flex justify-center py-10" role="status" aria-label={t('shell.loading')}>
@@ -128,7 +148,14 @@ function TeamPanel({
               </tr>
             </thead>
             <tbody>
-              {users.map((user) => (
+              {shown?.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-sm text-stone-500">
+                    {t('members.noMatches')}
+                  </td>
+                </tr>
+              )}
+              {shown?.map((user) => (
                 <tr key={user.id} className={user.disabled ? 'text-stone-400' : undefined}>
                   <td className="font-medium text-stone-900">
                     <bdi>{user.fullName}</bdi>

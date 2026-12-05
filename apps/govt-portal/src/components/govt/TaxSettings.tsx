@@ -25,6 +25,7 @@ import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
 import { fieldErrorsOf, isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
 import { FormAlert, NumberField, TextField } from '@masarat/ui/components/form/fields'
 import Modal from '@masarat/ui/components/ui/Modal'
+import SearchInput from '@masarat/ui/components/ui/SearchInput'
 import { Card } from './parts'
 import { api } from '@masarat/api-client'
 
@@ -256,6 +257,7 @@ function TaxSettings(): React.JSX.Element {
   const error = errorCode<FleetErrorCode>(chargesQuery.error)
   const [editing, setEditing] = useState<ChargeRecord | 'new' | null>(null)
   const [saved, setSaved] = useState(false)
+  const [query, setQuery] = useState('')
 
   if (!view) {
     return error ? (
@@ -287,6 +289,12 @@ function TaxSettings(): React.JSX.Element {
     }
   }
 
+  // The taxes and fees the search finds, by either of their names
+  const words = query.trim().toLowerCase()
+  const shown = words
+    ? view.charges.filter((c) => [c.name, c.nameAr].some((n) => n.toLowerCase().includes(words)))
+    : view.charges
+
   const example = (category: TripCategory): number =>
     calculateCharges(EXAMPLE_TRIP_COST, view.charges, category).total
 
@@ -305,6 +313,8 @@ function TaxSettings(): React.JSX.Element {
 
       {saved && <FormAlert tone="success" message={t('govt.taxes.saved')} />}
 
+      <SearchInput label={t('govt.taxes.search')} value={query} onChange={setQuery} />
+
       <div className="card overflow-x-auto">
         <table className="data-table">
           <thead>
@@ -319,7 +329,14 @@ function TaxSettings(): React.JSX.Element {
             </tr>
           </thead>
           <tbody>
-            {view.charges.map((charge) => (
+            {shown.length === 0 && (
+              <tr>
+                <td colSpan={5} className="py-8 text-center text-sm text-stone-500">
+                  {t('govt.taxes.noMatches')}
+                </td>
+              </tr>
+            )}
+            {shown.map((charge) => (
               <tr key={charge.id} className={charge.active ? undefined : 'text-stone-400'}>
                 <td className="font-medium text-stone-900">
                   <bdi>{format.chargeName(charge)}</bdi>

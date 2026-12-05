@@ -126,7 +126,8 @@
     "back": "Back",
     "actions": "Actions",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "fixHighlighted": "Some fields need fixing. They're marked in red."
   },
   "units": {
     "short": {
@@ -538,7 +539,7 @@
       "title": "Cargo items",
       "type": "Cargo category",
       "name": "Description",
-      "quantity": "Weight",
+      "quantity": "Total weight",
       "unit": "Unit",
       "packingType": "Packing",
       "packageCount": "Packages",
@@ -551,7 +552,7 @@
       "notesPlaceholder": "Optional",
       "nameOf": "Item {{n}} name",
       "typeOf": "Item {{n}} cargo category",
-      "quantityOf": "Item {{n}} weight",
+      "quantityOf": "Item {{n}} total weight",
       "unitOf": "Item {{n}} unit",
       "removeOf": "Remove item {{n}}",
       "remove": "Remove item",
@@ -651,6 +652,25 @@
       "range": "{{from}} – {{to}}",
       "limit": "A period of up to 92 days.",
       "reset": "Show this month"
+    },
+    "errors": {
+      "required": "Required",
+      "branch": "Choose the branch the trip is booked at",
+      "sameRoute": "Choose a city other than the origin",
+      "date": "Enter a date and time",
+      "arrival": "Must be after the departure",
+      "quantity": "Enter more than 0",
+      "packageCount": "At least 1 package, or leave it empty",
+      "plate": "Not a complete plate",
+      "plateRepeated": "Already used: the vehicle's plate or another trailer's",
+      "phone": "Enter a valid phone number",
+      "seatRange": "A seat on this bus",
+      "seatTaken": "Another passenger has this seat",
+      "infantSeat": "Seat an infant with a passenger",
+      "idNumber": {
+        "national_id": "11 digits",
+        "passport": "6 to 20 letters and digits"
+      }
     }
   },
   "billing": {

@@ -8,7 +8,7 @@ import {
   type PlateCode
 } from '@masarat/shared/plate'
 import { plateValueToString, type PlateValue } from '@masarat/ui/lib/plateValue'
-import { FieldLabel, NumberField } from '@masarat/ui/components/form/fields'
+import { FieldError, FieldLabel, NumberField } from '@masarat/ui/components/form/fields'
 import PlateBadge from '@masarat/ui/components/fleet/PlateBadge'
 
 interface PlateInputProps {
@@ -16,11 +16,13 @@ interface PlateInputProps {
   onChange: (value: PlateValue) => void
   // Defaults to "Plate number"
   label?: string
+  // What's wrong with the plate: its inputs turn red and the message replaces the hint
+  error?: string | null
 }
 
 // State letters + series / number. The letters show in Arabic (with the state name) while the UI is Arabic;
 // the value is always the English code.
-function PlateInput({ value, onChange, label }: PlateInputProps): React.JSX.Element {
+function PlateInput({ value, onChange, label, error }: PlateInputProps): React.JSX.Element {
   const { t, i18n } = useTranslation()
   const isArabic = i18n.language === 'ar'
   const codeId = useId()
@@ -34,6 +36,7 @@ function PlateInput({ value, onChange, label }: PlateInputProps): React.JSX.Elem
           id={codeId}
           className="input"
           aria-label={t('fleet.fields.plateState')}
+          aria-invalid={error ? true : undefined}
           value={value.code}
           onChange={(e) => onChange({ ...value, code: e.target.value as PlateCode })}
         >
@@ -48,6 +51,7 @@ function PlateInput({ value, onChange, label }: PlateInputProps): React.JSX.Elem
         </select>
         <NumberField
           ariaLabel={t('fleet.fields.plateSeries')}
+          invalid={Boolean(error)}
           value={value.series}
           maxDigits={PLATE_SERIES_MAX_DIGITS}
           arabicDigits
@@ -59,6 +63,7 @@ function PlateInput({ value, onChange, label }: PlateInputProps): React.JSX.Elem
         </span>
         <NumberField
           ariaLabel={t('fleet.fields.plateNumber')}
+          invalid={Boolean(error)}
           value={value.number}
           maxDigits={PLATE_NUMBER_MAX_DIGITS}
           arabicDigits
@@ -67,7 +72,9 @@ function PlateInput({ value, onChange, label }: PlateInputProps): React.JSX.Elem
         />
       </div>
       <div className="flex min-h-8 items-center gap-2">
-        {plate ? (
+        {error ? (
+          <FieldError message={error} />
+        ) : plate ? (
           <>
             <span className="field-hint">{t('fleet.fields.platePreview')}</span>
             <PlateBadge plate={plate} />

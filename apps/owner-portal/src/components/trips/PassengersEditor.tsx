@@ -9,29 +9,36 @@ import {
   type IdType
 } from '@masarat/shared/passengers'
 import { useFormat } from '@masarat/ui/lib/format'
-import { NumberField } from '@masarat/ui/components/form/fields'
+import { FieldError, NumberField } from '@masarat/ui/components/form/fields'
 import {
   newPassengerDraft,
   orphanInfants,
   seatConflicts,
+  withoutInfantNote,
   type PassengerDraft
 } from './passengerDrafts'
+import type { PassengerField } from './tripValidation'
 
 function Labeled({
   htmlFor,
   text,
+  error,
   children
 }: {
   htmlFor: string
   text: string
+  // Translation key of what's wrong with the input, shown under it
+  error?: string
   children: React.ReactNode
 }): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={htmlFor} className="text-xs font-medium text-stone-500">
         {text}
       </label>
       {children}
+      <FieldError message={error ? t(error) : null} />
     </div>
   )
 }
@@ -43,19 +50,24 @@ const ROW = 'grid grid-cols-[minmax(0,1fr)_8.5rem_9.5rem_4.5rem_2.25rem] items-s
 function PassengersEditor({
   passengers,
   seats,
+  errors = {},
   onChange
 }: {
   passengers: PassengerDraft[]
   // The bus's seats
   seats: number
+  // Translation keys of what's wrong, by passenger key and field
+  errors?: Record<number, Partial<Record<PassengerField, string>>>
   onChange: (passengers: PassengerDraft[]) => void
 }): React.JSX.Element {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const format = useFormat()
   const baseId = useId()
   const idOf = (key: number, field: string): string => `${baseId}-${key}-${field}`
   const update = (key: number, patch: Partial<PassengerDraft>): void =>
     onChange(passengers.map((p) => (p.key === key ? { ...p, ...patch } : p)))
+  // The infant note in both languages: the notes may have been written in the other one
+  const infantWords = ['ar', 'en'].map((lng) => i18n.getFixedT(lng)('trips.passengers.infantNote'))
   const conflicts = seatConflicts(passengers)
   const orphans = orphanInfants(passengers)
   const seated = passengers.filter((p) => !p.isInfant)
@@ -73,7 +85,9 @@ function PassengersEditor({
           {passengers.map((p, index) => {
             const n = format.number(index + 1)
             const id = (field: string): string => idOf(p.key, field)
+            const rowErrors = errors[p.key] ?? {}
             const seatInvalid =
+              Boolean(rowErrors.seatNo) ||
               conflicts.has(p.seatNo) ||
               orphans.has(p.key) ||
               (p.seatNo !== '' && (Number(p.seatNo) < 1 || Number(p.seatNo) > seats))
@@ -83,11 +97,16 @@ function PassengersEditor({
                 className={`flex flex-col gap-2 rounded-lg border p-3 ${p.isInfant ? 'border-dashed border-stone-300 bg-white' : 'border-stone-200 bg-stone-50/60'}`}
               >
                 <div className={ROW}>
-                  <Labeled htmlFor={id('name')} text={t('trips.passengers.name')}>
+                  <Labeled
+                    htmlFor={id('name')}
+                    text={t('trips.passengers.name')}
+                    error={rowErrors.fullName}
+                  >
                     <input
                       id={id('name')}
                       className="input"
                       aria-label={t('trips.passengers.nameOf', { n })}
+                      aria-invalid={rowErrors.fullName ? true : undefined}
                       maxLength={MAX_PASSENGER_NAME_LENGTH}
                       dir="auto"
                       value={p.fullName}
@@ -108,10 +127,15 @@ function PassengersEditor({
                       ))}
                     </select>
                   </Labeled>
-                  <Labeled htmlFor={id('idNumber')} text={t('trips.passengers.idNumber')}>
+                  <Labeled
+                    htmlFor={id('idNumber')}
+                    text={t('trips.passengers.idNumber')}
+                    error={rowErrors.idNumber}
+                  >
                     <input
                       id={id('idNumber')}
                       className="input font-mono"
+                      aria-invalid={rowErrors.idNumber ? true : undefined}
                       dir="ltr"
                       placeholder={p.isInfant ? t('trips.passengers.optional') : undefined}
                       maxLength={24}
@@ -119,7 +143,11 @@ function PassengersEditor({
                       onChange={(e) => update(p.key, { idNumber: e.target.value })}
                     />
                   </Labeled>
-                  <Labeled htmlFor={id('seat')} text={t('trips.passengers.seat')}>
+                  <Labeled
+                    htmlFor={id('seat')}
+                    text={t('trips.passengers.seat')}
+                    error={rowErrors.seatNo}
+                  >
                     <NumberField
                       id={id('seat')}
                       ariaLabel={t('trips.passengers.seatOf', { n })}
@@ -148,11 +176,11 @@ function PassengersEditor({
                       onChange={(e) =>
                         update(p.key, {
                           isInfant: e.target.checked,
-                          // An infant is written down as such on the manifest
-                          notes:
-                            e.target.checked && !p.notes
-                              ? t('trips.passengers.infantNote')
-                              : p.notes
+                          // An infant is written down as such on the manifest; unchecking takes
+                          // the word out again, so a passenger isn't left marked as an infant
+                          notes: e.target.checked
+                            ? p.notes || t('trips.passengers.infantNote')
+                            : withoutInfantNote(p.notes, infantWords)
                         })
                       }
                     />

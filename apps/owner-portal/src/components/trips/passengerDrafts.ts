@@ -40,3 +40,21 @@ export function seatConflicts(passengers: readonly PassengerDraft[]): Set<string
   }
   return conflicts
 }
+
+// Separators between notes: spaces, commas (Arabic too) and semicolons
+const SEPARATOR = '[\\s,،؛;]'
+
+// The notes without the infant note (in any of its languages, as a whole word), and without the
+// separator it leaves behind: "رضيع، الجنسية سوداني" → "الجنسية سوداني"
+export function withoutInfantNote(notes: string, words: readonly string[]): string {
+  let rest = notes
+  for (const word of words) {
+    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    rest = rest.replace(new RegExp(`(^|${SEPARATOR})${escaped}(?=$|${SEPARATOR})`, 'giu'), '$1')
+  }
+  return rest
+    .replace(new RegExp(`${SEPARATOR}{2,}`, 'gu'), (gap) =>
+      gap.includes('،') ? '، ' : gap.includes(',') ? ', ' : gap.includes(';') ? '; ' : ' '
+    )
+    .replace(new RegExp(`^${SEPARATOR}+|${SEPARATOR}+$`, 'gu'), '')
+}

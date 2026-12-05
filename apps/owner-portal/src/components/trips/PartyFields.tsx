@@ -8,6 +8,8 @@ interface PartyFieldsProps {
   value: Party
   // Senders and receivers from earlier trips; picking a name fills in its address and phone
   suggestions: readonly Party[]
+  // Translation keys of what's wrong, by field
+  errors?: Partial<Record<'phone', string>>
   onChange: (value: Party) => void
 }
 
@@ -16,6 +18,7 @@ function PartyFields({
   legend,
   value,
   suggestions,
+  errors = {},
   onChange
 }: PartyFieldsProps): React.JSX.Element {
   const { t } = useTranslation()
@@ -67,6 +70,7 @@ function PartyFields({
           autoComplete="off"
           maxLength={20}
           ltr
+          error={errors.phone ? t(errors.phone) : null}
           value={value.phone}
           onChange={(e) => onChange({ ...value, phone: e.target.value })}
         />

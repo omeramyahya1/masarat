@@ -286,8 +286,10 @@ function TripForm({
     })
   const errors = attempted ? validate() : NO_TRIP_ERRORS
   const invalidFields = hasTripErrors(errors)
-  // An error from the API that points at one field marks it too
-  const serverField = saveError ? fieldOfServerError(saveError) : null
+  // An error from the API that points at one field marks it too. A branch member has no branch
+  // field (their own branch is fixed), so its error (a closed branch) stays in the banner
+  const pointedAt = saveError ? fieldOfServerError(saveError) : null
+  const serverField = pointedAt === 'branch' && ownBranch ? null : pointedAt
   const fieldError = (field: TripField): string | null => {
     const key = errors.fields[field]
     if (key) return t(key)

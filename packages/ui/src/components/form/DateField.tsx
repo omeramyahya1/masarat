@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { toSudanDateTime } from '@masarat/shared/settings'
@@ -215,18 +215,26 @@ export function DateField({
   const anchorRef = useRef<HTMLDivElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
 
-  // Placed when it opens; closed when the page scrolls, since it wouldn't follow its field
+  // Follows the popover opening and closing; closed when the page scrolls, since it wouldn't
+  // follow its field
   useEffect(() => {
     const popover = popoverRef.current
     if (!popover) return
-    const onToggle = (e: Event): void => {
-      const opened = (e as ToggleEvent).newState === 'open'
-      setOpen(opened)
-      if (opened && anchorRef.current) placeNear(popover, anchorRef.current)
-    }
+    const onToggle = (e: Event): void => setOpen((e as ToggleEvent).newState === 'open')
     popover.addEventListener('toggle', onToggle)
     return () => popover.removeEventListener('toggle', onToggle)
   }, [])
+  // Placed once the calendar is drawn, and again when its size changes (a month of six weeks)
+  useLayoutEffect(() => {
+    const popover = popoverRef.current
+    const anchor = anchorRef.current
+    if (!open || !popover || !anchor) return
+    placeNear(popover, anchor)
+    const observer = new ResizeObserver(() => placeNear(popover, anchor))
+    observer.observe(popover.firstElementChild ?? popover)
+    return () => observer.disconnect()
+  }, [open])
+
   useEffect(() => {
     if (!open) return
     const close = (e: Event): void => {

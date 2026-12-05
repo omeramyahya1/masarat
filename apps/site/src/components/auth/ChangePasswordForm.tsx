@@ -35,6 +35,13 @@ function ChangePasswordForm({
     }
   )
 
+  // An error about a field goes once it's edited (a missing field clears by itself as it's filled
+  // in; a mismatch with either new password)
+  const clearAbout = (field: keyof typeof values): void => {
+    if (!error || error === 'missing_fields') return
+    if (fieldError(field) || (error === 'password_mismatch' && field === 'next')) setError(null)
+  }
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
     if (!current || !next || !confirm) {
@@ -59,7 +66,10 @@ function ChangePasswordForm({
         autoFocus
         error={fieldError('current')}
         value={current}
-        onChange={(e) => setCurrent(e.target.value)}
+        onChange={(e) => {
+          setCurrent(e.target.value)
+          clearAbout('current')
+        }}
       />
       <PasswordField
         label={t('auth.changePassword.new')}
@@ -67,14 +77,20 @@ function ChangePasswordForm({
         autoComplete="new-password"
         error={fieldError('next')}
         value={next}
-        onChange={(e) => setNext(e.target.value)}
+        onChange={(e) => {
+          setNext(e.target.value)
+          clearAbout('next')
+        }}
       />
       <PasswordField
         label={t('auth.changePassword.confirm')}
         autoComplete="new-password"
         error={fieldError('confirm')}
         value={confirm}
-        onChange={(e) => setConfirm(e.target.value)}
+        onChange={(e) => {
+          setConfirm(e.target.value)
+          clearAbout('confirm')
+        }}
       />
       <SubmitButton pending={pending} label={t('auth.changePassword.submit')} />
     </form>

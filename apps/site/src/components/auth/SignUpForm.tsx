@@ -76,7 +76,18 @@ function SignUpForm({ onAuthenticated }: SignUpFormProps): React.JSX.Element {
   } => ({
     value: form[key],
     error: fieldError(key),
-    onChange: (e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value })
+    onChange: (e: ChangeEvent<HTMLInputElement>) => {
+      setForm({ ...form, [key]: e.target.value })
+      // An error about this field goes once it's edited (a missing field clears by itself as it's
+      // filled in; a mismatch with either password)
+      if (
+        error &&
+        error !== 'missing_fields' &&
+        (fieldError(key) || (error === 'password_mismatch' && key === 'password'))
+      ) {
+        setError(null)
+      }
+    }
   })
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {

@@ -571,6 +571,7 @@ function TripForm({
               <FieldLabel htmlFor={departureId} label={t('trips.fields.departureAt')} />
               <DateTimeField
                 id={departureId}
+                timeLabel={t('common.timeOf', { field: t('trips.fields.departureAt') })}
                 invalid={Boolean(fieldError('departure'))}
                 value={departureAt}
                 onChange={setDepartureAt}
@@ -581,6 +582,7 @@ function TripForm({
               <FieldLabel htmlFor={arrivalId} label={t('trips.fields.arrivalAt')} />
               <DateTimeField
                 id={arrivalId}
+                timeLabel={t('common.timeOf', { field: t('trips.fields.arrivalAt') })}
                 invalid={Boolean(fieldError('arrival'))}
                 value={arrivalAt}
                 onChange={setArrivalEdited}

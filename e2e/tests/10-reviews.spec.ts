@@ -99,7 +99,9 @@ test.describe('Review: reports, revocation and cancellation', () => {
     await openSection(page, 'Reports')
     await page.locator('main table tbody tr', { hasText: 'E2E revoke me' }).first().click()
     await page.getByRole('button', { name: 'Revoke clearance' }).first().click()
-    await page.locator('dialog textarea').fill('The commercial invoice was forged')
+    await page
+      .getByRole('textbox', { name: 'Internal note' })
+      .fill('The commercial invoice was forged')
     await page.locator('dialog').getByRole('button', { name: 'Revoke clearance' }).click()
     await expect(page.getByText('Clearance revoked').first()).toBeVisible()
 
@@ -108,7 +110,7 @@ test.describe('Review: reports, revocation and cancellation', () => {
     await expect(page.getByText(/not cleared to travel/)).toBeVisible()
   })
 
-  test('REV-05 the company sees the revocation and the reason, not the report', async ({
+  test('REV-05 the company sees the revocation and the message, not the report or reason', async ({
     page
   }) => {
     const owner = await apiAs(ACCOUNTS.owner)
@@ -121,12 +123,13 @@ test.describe('Review: reports, revocation and cancellation', () => {
     ).json()
     const supervisor = await apiAs(ACCOUNTS.supervisor, URLS.govt)
     await supervisor.post(`/govt/reports/${reported.data.reports[0].id}/revoke`, {
-      data: { note: 'E2E supervisor reason' }
+      data: { note: 'E2E supervisor reason', companyNote: 'E2E message to the company' }
     })
     await logIn(page, ACCOUNTS.owner, URLS.owner)
     await openCompanyTrip(page, id)
     await expect(page.getByText('Clearance revoked').first()).toBeVisible()
-    await expect(page.getByText('E2E supervisor reason')).toBeVisible()
+    await expect(page.getByText('E2E message to the company')).toBeVisible()
+    await expect(page.getByText('E2E supervisor reason')).toHaveCount(0)
     await expect(page.getByText('E2E agent note')).toHaveCount(0)
     await expect(
       page.getByRole('button', { name: 'Show / download receipt and manifest' })
@@ -142,7 +145,9 @@ test.describe('Review: reports, revocation and cancellation', () => {
     await openGovtTrip(page, id)
     await page.getByRole('button', { name: 'Cancel trip' }).first().click()
     await page.locator('dialog select').selectOption('wrong_vehicle')
-    await page.locator('dialog textarea').fill('Booked on a vehicle that is off the road')
+    await page
+      .getByRole('textbox', { name: 'Internal note' })
+      .fill('Booked on a vehicle that is off the road')
     await page.locator('dialog').getByRole('button', { name: 'Cancel trip' }).click()
     await expect(page.getByText('Trip cancelled').first()).toBeVisible()
     await expect(page.getByText('Bill cancelled')).toBeVisible()

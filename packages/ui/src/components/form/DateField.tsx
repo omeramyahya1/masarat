@@ -338,6 +338,8 @@ interface DateTimeFieldProps extends CommonProps {
   // "YYYY-MM-DDTHH:MM" (Sudan's wall-clock time), or '' while either part is incomplete
   value: string
   onChange: (value: string) => void
+  // The time input's accessible name ("Departure time"); the date input takes the field's label
+  timeLabel?: string
 }
 
 // A date and a time side by side, one value
@@ -348,7 +350,8 @@ export function DateTimeField({
   invalid,
   describedBy,
   compact,
-  disabled
+  disabled,
+  timeLabel
 }: DateTimeFieldProps): React.JSX.Element {
   const { t } = useTranslation()
   // Each part is kept while the other is still being typed
@@ -380,7 +383,7 @@ export function DateTimeField({
       />
       <TimeField
         value={parts.time}
-        ariaLabel={t('common.time')}
+        ariaLabel={timeLabel ?? t('common.time')}
         invalid={invalid}
         describedBy={describedBy}
         compact={compact}

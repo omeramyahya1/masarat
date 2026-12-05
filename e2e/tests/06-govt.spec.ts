@@ -93,9 +93,14 @@ test.describe('Government', () => {
     expect(roles.join(' ')).not.toMatch(/admin/i)
   })
 
-  test('GOV-10 an agent has no sections: their home is the search', async ({ page }) => {
+  test('GOV-10 an agent opens on the latest activity, with the search above it', async ({
+    page
+  }) => {
     await logIn(page, ACCOUNTS.agent, URLS.govt)
-    await expect(page.getByRole('heading', { name: 'Find a trip' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Latest activity' })).toBeVisible()
+    await expect(page.getByRole('searchbox').first()).toBeVisible()
+    await page.getByRole('radio', { name: 'Bills' }).click()
+    await expect(page.locator('main table tbody tr').first()).toBeVisible()
     for (const hidden of ['Overview', 'Reports', 'Taxes and fees', 'Settings', 'Users']) {
       await expect(page.getByRole('button', { name: hidden, exact: true })).toHaveCount(0)
     }

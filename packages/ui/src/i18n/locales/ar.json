@@ -135,7 +135,8 @@
     "nextMonth": "الشهر التالي",
     "time": "الوقت",
     "month": "الشهر",
-    "year": "السنة"
+    "year": "السنة",
+    "timeOf": "{{field}}: الوقت"
   },
   "units": {
     "short": {

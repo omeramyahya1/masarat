@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ACCOUNTS, URLS, apiAs, cargoTrip, logIn } from './support'
+import { ACCOUNTS, URLS, apiAs, cargoTrip, dayText, logIn } from './support'
 
 const monthName = (offset: number): string => {
   const d = new Date()
@@ -25,16 +25,17 @@ test.describe('The trips list', () => {
   test('LST-02 a custom period of up to 92 days', async ({ page }) => {
     await logIn(page, ACCOUNTS.owner, URLS.owner)
     await page.getByRole('button', { name: 'Custom period' }).click()
-    const dates = page.locator('form input[type=date]')
-    await dates.nth(0).fill(day(-200))
-    await dates.nth(1).fill(day(0))
+    const from = page.getByLabel('From', { exact: true })
+    const to = page.getByLabel('To', { exact: true })
+    await from.fill(dayText(day(-200)))
+    await to.fill(dayText(day(0)))
     await page.getByRole('button', { name: 'Show', exact: true }).click()
     await expect(
       page.getByText('Choose a period of at most 92 days that ends after it starts.')
     ).toBeVisible()
     // The form stays open to correct it
-    await dates.nth(0).fill(day(-60))
-    await dates.nth(1).fill(day(0))
+    await from.fill(dayText(day(-60)))
+    await to.fill(dayText(day(0)))
     await page.getByRole('button', { name: 'Show', exact: true }).click()
     await expect(page.getByText(/ – /).first()).toBeVisible()
   })

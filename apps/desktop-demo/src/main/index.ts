@@ -4,11 +4,11 @@
 import './runtime'
 import { app, BrowserWindow, dialog, session } from 'electron'
 import log from 'electron-log/main'
-import { autoUpdater } from 'electron-updater'
 import { join } from 'node:path'
 import { PORTS } from './ports'
 import { registerPrinting } from './print'
 import { startSystem, stopSystem } from './startup'
+import { checkForUpdatesAtStart, registerUpdates } from './updater'
 import { createMainWindow, createSplash, showStep } from './windows'
 
 log.initialize({ preload: false })
@@ -49,6 +49,7 @@ function busyPortsMessage(err: unknown): string {
 
 async function start(): Promise<void> {
   registerPrinting()
+  registerUpdates(() => mainWindow)
   handleDownloads()
   const splash = createSplash()
   try {
@@ -64,31 +65,7 @@ async function start(): Promise<void> {
     if (!splash.isDestroyed()) splash.close()
   })
   mainWindow.on('closed', () => (mainWindow = null))
-  checkForUpdates()
-}
-
-// Updates come from the GitHub releases (electron-builder.yml): downloaded in the background,
-// installed on restart. Only packaged builds update, and on Linux only the AppImage.
-function checkForUpdates(): void {
-  if (!app.isPackaged || (process.platform === 'linux' && !process.env.APPIMAGE)) return
-  autoUpdater.logger = log
-  autoUpdater.autoDownload = true
-  autoUpdater.autoInstallOnAppQuit = true
-  autoUpdater.on('update-downloaded', async (info) => {
-    const options = {
-      type: 'info' as const,
-      message: `نسخة جديدة من مسارات (${info.version}) جاهزة`,
-      detail: 'ستُثبَّت عند إغلاق البرنامج، أو أعد التشغيل الآن.\nA new version is ready.',
-      buttons: ['إعادة التشغيل الآن', 'لاحقاً'],
-      defaultId: 0,
-      cancelId: 1
-    }
-    const { response } = mainWindow
-      ? await dialog.showMessageBox(mainWindow, options)
-      : await dialog.showMessageBox(options)
-    if (response === 0) autoUpdater.quitAndInstall()
-  })
-  autoUpdater.checkForUpdates().catch((err) => log.warn('Update check failed', err))
+  checkForUpdatesAtStart()
 }
 
 app.on('window-all-closed', () => app.quit())

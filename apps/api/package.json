@@ -14,11 +14,15 @@
     "test": "bun test",
     "user:create-admin": "bun src/scripts/createAdmin.ts",
     "ops:create-user": "bun src/scripts/createOpsUser.ts",
+    "user:create": "bun src/scripts/createUser.ts",
+    "user:reset-password": "bun src/scripts/resetPassword.ts",
+    "accounts:restore-trial": "bun src/scripts/restoreTrialAccounts.ts",
     "load:seed": "bun src/scripts/loadSeed.ts",
     "storage:migrate": "bun src/scripts/moveDocumentsToStorage.ts",
     "trips:archive": "bun src/scripts/archiveNow.ts"
   },
   "dependencies": {
+    "@clack/prompts": "1.8.1",
     "@hono/standard-validator": "^0.4.1",
     "@hono/zod-validator": "^0.9.1",
     "@masarat/shared": "workspace:*",

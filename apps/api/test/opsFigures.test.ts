@@ -1,7 +1,7 @@
 // The platform operators' figures and tools: the platform admin's overview and trips, the monthly
 // revenue statement (built by the export worker), and the developer's status page; and who may see
 // which.
-import { publishWorkerConfig, whereTo } from '../src/services/configSummary'
+import { publishWorkerConfig, whereTo, withoutCredentials } from '../src/services/configSummary'
 import { config } from '../src/config'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import ExcelJS from 'exceljs'
@@ -283,6 +283,10 @@ describe('the system', () => {
     // No credentials in any connection setting, no key settings at all
     const values: string[] = api.settings.map((s: { value: string }) => s.value)
     expect(values.some((v) => v.includes('@'))).toBe(false)
+    // A web address given with a user and password shows without them
+    expect(withoutCredentials('https://user:secret@ops.example.com')).toBe(
+      'https://ops.example.com'
+    )
     const db = new URL(config.databaseUrl)
     expect(values.some((v) => v.includes(`${db.username}:${db.password}`))).toBe(false)
     const names: string[] = api.settings.map((s: { name: string }) => s.name)

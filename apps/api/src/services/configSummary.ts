@@ -1,10 +1,12 @@
 // What the developer's System page shows of the settings each process runs with: an allow-list,
-// read-only. Connection settings show where they point (host, port, database or bucket), never a
-// user, password or key. Settings change with a deploy, not from a page: they're read at startup,
-// several are secrets, and every API copy and worker must agree on them.
+// read-only. Connection settings show where they point (host, port, database or bucket), and web
+// addresses show without any user or password: never a password or key. Settings change with a
+// deploy, not from a page: they're read at startup, several are secrets, and every API copy and
+// worker must agree on them.
 //
 // The export workers are other processes: each writes its own list to Redis when it starts and
-// every few minutes (`config:workers`, a field per instance), so the page can show them beside the API's.
+// every few minutes (`config:workers`, a field per worker process), so the page can show them
+// beside the API's.
 import type { ConfigSetting, ProcessConfig } from '@masarat/shared/ops'
 import { config } from '../config'
 import { instance } from '../log'
@@ -20,6 +22,18 @@ export function whereTo(url: string | null): string {
   try {
     const parsed = new URL(url)
     return `${parsed.host}${parsed.pathname === '/' ? '' : parsed.pathname}`
+  } catch {
+    return '(unreadable)'
+  }
+}
+
+// A web address without any user or password in it: "https://ops.masarat.com"
+export function withoutCredentials(url: string): string {
+  try {
+    const parsed = new URL(url)
+    parsed.username = ''
+    parsed.password = ''
+    return parsed.toString().replace(/\/$/, '')
   } catch {
     return '(unreadable)'
   }
@@ -57,18 +71,20 @@ export function configSettings(c = config): ConfigSetting[] {
     setting('LOG_RETENTION_DAYS', c.log.retentionDays),
     setting('METRICS_PORT', c.metricsPort),
     setting('METRICS_HOST', c.metricsHost),
-    setting('SITE_URL', c.siteUrl),
-    setting('OWNER_URL', c.ownerUrl),
-    setting('GOVT_URL', c.govtUrl),
-    setting('OPS_URL', c.opsUrl),
+    setting('SITE_URL', withoutCredentials(c.siteUrl)),
+    setting('OWNER_URL', withoutCredentials(c.ownerUrl)),
+    setting('GOVT_URL', withoutCredentials(c.govtUrl)),
+    setting('OPS_URL', withoutCredentials(c.opsUrl)),
     setting('COOKIE_DOMAIN', c.cookieDomain ?? null),
     setting('TRUST_PROXY', c.trustProxy)
   ]
 }
 
 // This process's settings, as the page lists them
+// A worker is told apart by its process too: several workers on one machine share its name
 export function ownConfig(role: ProcessConfig['role']): ProcessConfig {
-  return { instance, role, at: Date.now(), settings: configSettings() }
+  const name = role === 'exports' ? `${instance} (pid ${process.pid})` : instance
+  return { instance: name, role, at: Date.now(), settings: configSettings() }
 }
 
 // An export worker writes its settings for the page (at start, then every few minutes): its own
@@ -76,9 +92,8 @@ export function ownConfig(role: ProcessConfig['role']): ProcessConfig {
 // hash lives an hour past the latest report; a stopped worker's field is dropped when it's read.
 export async function publishWorkerConfig(): Promise<void> {
   const redis = getRedis()
-  await withTimeout(
-    redis.send('HSET', [WORKERS_KEY, instance, JSON.stringify(ownConfig('exports'))])
-  )
+  const own = ownConfig('exports')
+  await withTimeout(redis.send('HSET', [WORKERS_KEY, own.instance, JSON.stringify(own)]))
   await withTimeout(redis.send('EXPIRE', [WORKERS_KEY, String(WORKER_STALE_MS / 1000)]))
 }
 
@@ -94,19 +109,13 @@ function hashEntries(raw: unknown): [string, string][] {
     : []
 }
 
-// The export workers that reported in the last hour
+// The export workers that reported in the last hour. A stopped worker's field is left to the hash's
+// own expiry (an hour after the last report): deleting it here could remove a report written just
+// after this read.
 export async function workerConfigs(): Promise<ProcessConfig[]> {
-  const redis = getRedis()
   const now = Date.now()
-  const workers: ProcessConfig[] = []
-  const gone: string[] = []
-  for (const [name, value] of hashEntries(
-    await withTimeout(redis.send('HGETALL', [WORKERS_KEY]))
-  )) {
-    const worker = JSON.parse(value) as ProcessConfig
-    if (now - worker.at <= WORKER_STALE_MS) workers.push(worker)
-    else gone.push(name)
-  }
-  if (gone.length > 0) await withTimeout(redis.send('HDEL', [WORKERS_KEY, ...gone]))
-  return workers.sort((a, b) => a.instance.localeCompare(b.instance))
+  return hashEntries(await withTimeout(getRedis().send('HGETALL', [WORKERS_KEY])))
+    .map(([, value]) => JSON.parse(value) as ProcessConfig)
+    .filter((worker) => now - worker.at <= WORKER_STALE_MS)
+    .sort((a, b) => a.instance.localeCompare(b.instance))
 }

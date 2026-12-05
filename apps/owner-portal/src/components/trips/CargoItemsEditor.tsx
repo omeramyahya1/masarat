@@ -53,7 +53,7 @@ function Labeled({
         {text}
       </label>
       {children}
-      <FieldError message={error ? t(error) : null} />
+      <FieldError id={`${htmlFor}-error`} message={error ? t(error) : null} />
     </div>
   )
 }
@@ -101,6 +101,9 @@ function CargoItemsEditor({
           const rowErrors = errors[item.key] ?? {}
           const invalid = (field: ItemField): true | undefined =>
             rowErrors[field] ? true : undefined
+          // The error under a field, as its description (Labeled gives it this id)
+          const errorOf = (field: ItemField, input: string): string | undefined =>
+            rowErrors[field] ? `${id(input)}-error` : undefined
           return (
             <li
               key={item.key}
@@ -117,6 +120,7 @@ function CargoItemsEditor({
                     className="input"
                     aria-label={t('trips.items.typeOf', { n })}
                     aria-invalid={invalid('cargoType')}
+                    aria-describedby={errorOf('cargoType', 'type')}
                     value={item.cargoType}
                     onChange={(e) => update(item.key, { cargoType: e.target.value as CargoType })}
                   >
@@ -136,6 +140,7 @@ function CargoItemsEditor({
                     className="input"
                     aria-label={t('trips.items.nameOf', { n })}
                     aria-invalid={invalid('name')}
+                    aria-describedby={errorOf('name', 'name')}
                     placeholder={t(`trips.items.namePlaceholder.${unit}`)}
                     maxLength={MAX_ITEM_NAME_LENGTH}
                     value={item.name}
@@ -151,6 +156,7 @@ function CargoItemsEditor({
                     id={id('quantity')}
                     ariaLabel={t('trips.items.quantityOf', { n })}
                     invalid={invalid('quantity')}
+                    describedBy={errorOf('quantity', 'quantity')}
                     value={item.quantity}
                     allowDecimal
                     maxDigits={9}
@@ -206,6 +212,7 @@ function CargoItemsEditor({
                     id={id('packages')}
                     ariaLabel={t('trips.items.packageCountOf', { n })}
                     invalid={invalid('packageCount')}
+                    describedBy={errorOf('packageCount', 'packages')}
                     placeholder={t('trips.items.packageCountPlaceholder')}
                     value={item.packageCount}
                     maxDigits={7}

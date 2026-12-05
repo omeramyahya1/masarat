@@ -38,7 +38,7 @@ function Labeled({
         {text}
       </label>
       {children}
-      <FieldError message={error ? t(error) : null} />
+      <FieldError id={`${htmlFor}-error`} message={error ? t(error) : null} />
     </div>
   )
 }
@@ -107,6 +107,7 @@ function PassengersEditor({
                       className="input"
                       aria-label={t('trips.passengers.nameOf', { n })}
                       aria-invalid={rowErrors.fullName ? true : undefined}
+                      aria-describedby={rowErrors.fullName ? `${id('name')}-error` : undefined}
                       maxLength={MAX_PASSENGER_NAME_LENGTH}
                       dir="auto"
                       value={p.fullName}
@@ -136,6 +137,7 @@ function PassengersEditor({
                       id={id('idNumber')}
                       className="input font-mono"
                       aria-invalid={rowErrors.idNumber ? true : undefined}
+                      aria-describedby={rowErrors.idNumber ? `${id('idNumber')}-error` : undefined}
                       dir="ltr"
                       placeholder={p.isInfant ? t('trips.passengers.optional') : undefined}
                       maxLength={24}
@@ -154,6 +156,7 @@ function PassengersEditor({
                       value={p.seatNo}
                       maxDigits={3}
                       invalid={seatInvalid}
+                      describedBy={rowErrors.seatNo ? `${id('seat')}-error` : undefined}
                       onValueChange={(seatNo) => update(p.key, { seatNo })}
                     />
                   </Labeled>

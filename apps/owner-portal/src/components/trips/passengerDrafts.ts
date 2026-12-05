@@ -23,21 +23,28 @@ export const newPassengerDraft = (passenger?: PassengerRecord, seatNo = ''): Pas
   notes: passenger?.notes ?? ''
 })
 
+// Seats are compared as numbers: "01" and "1" are the same seat, as the saved trip has it
+const seatOf = (p: PassengerDraft): number => Number(p.seatNo)
+
 // Infants on a seat nobody with a ticket has
 export function orphanInfants(passengers: readonly PassengerDraft[]): Set<number> {
-  const seats = new Set(passengers.filter((p) => !p.isInfant).map((p) => p.seatNo))
-  return new Set(passengers.filter((p) => p.isInfant && !seats.has(p.seatNo)).map((p) => p.key))
+  const seats = new Set(passengers.filter((p) => !p.isInfant && p.seatNo).map(seatOf))
+  return new Set(passengers.filter((p) => p.isInfant && !seats.has(seatOf(p))).map((p) => p.key))
 }
 
-// Seats taken by more than one passenger (infants share their parent's seat)
+// Seats taken by more than one passenger (infants share their parent's seat), as typed: "01" and
+// "1" both, when two passengers have seat 1
 export function seatConflicts(passengers: readonly PassengerDraft[]): Set<string> {
-  const seen = new Set<string>()
-  const conflicts = new Set<string>()
+  const typed = new Map<number, Set<string>>()
+  const count = new Map<number, number>()
   for (const p of passengers) {
     if (p.isInfant || !p.seatNo) continue
-    if (seen.has(p.seatNo)) conflicts.add(p.seatNo)
-    seen.add(p.seatNo)
+    const seat = seatOf(p)
+    count.set(seat, (count.get(seat) ?? 0) + 1)
+    typed.set(seat, (typed.get(seat) ?? new Set()).add(p.seatNo))
   }
+  const conflicts = new Set<string>()
+  for (const [seat, n] of count) if (n > 1) for (const text of typed.get(seat)!) conflicts.add(text)
   return conflicts
 }
 
@@ -54,7 +61,15 @@ export function withoutInfantNote(notes: string, words: readonly string[]): stri
   }
   return rest
     .replace(new RegExp(`${SEPARATOR}{2,}`, 'gu'), (gap) =>
-      gap.includes('،') ? '، ' : gap.includes(',') ? ', ' : gap.includes(';') ? '; ' : ' '
+      gap.includes('؛')
+        ? '؛ '
+        : gap.includes('،')
+          ? '، '
+          : gap.includes(',')
+            ? ', '
+            : gap.includes(';')
+              ? '; '
+              : ' '
     )
     .replace(new RegExp(`^${SEPARATOR}+|${SEPARATOR}+$`, 'gu'), '')
 }

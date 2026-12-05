@@ -341,10 +341,11 @@ function TripForm({
       reveal()
       return
     }
-    // Trailer rows left completely empty are dropped (the others were checked above)
-    const trailerPlates = trailers
-      .filter((p) => p.code || p.series || p.number)
-      .map(plateValueToString)
+    // Trailer rows left completely empty are dropped (the others were checked above); a bus has
+    // none, even if rows were typed while a truck was picked
+    const trailerPlates = passengerTrip
+      ? []
+      : trailers.filter((p) => p.code || p.series || p.number).map(plateValueToString)
 
     setError(null)
     setPending(true)

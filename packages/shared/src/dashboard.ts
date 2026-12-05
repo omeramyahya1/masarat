@@ -13,12 +13,7 @@ import {
   type BucketSize,
   type DashboardView
 } from './analytics'
-import {
-  MANIFEST_STATUSES,
-  type CargoType,
-  type ManifestStatus,
-  type PaymentStatus
-} from './fleet'
+import { MANIFEST_STATUSES, type CargoType, type ManifestStatus, type PaymentStatus } from './fleet'
 
 export type { BucketSize }
 

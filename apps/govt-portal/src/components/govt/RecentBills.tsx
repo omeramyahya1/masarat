@@ -1,10 +1,19 @@
 import { useTranslation } from 'react-i18next'
-import type { CityRecord } from '@masarat/shared/fleet'
+import type { CityRecord, ManifestStatus, PaymentStatus } from '@masarat/shared/fleet'
 import type { RecentBill } from '@masarat/shared/dashboard'
 import { useFormat } from '@masarat/ui/lib/format'
 import PlateBadge from '@masarat/ui/components/fleet/PlateBadge'
 import { STATUS_STYLES } from '@masarat/ui/components/trips/statusStyles'
 import { Card, Empty, RouteLabel } from './parts'
+
+// A bill's colour: the trip status it goes with
+const BILL_STYLE: Record<PaymentStatus, ManifestStatus> = {
+  pending: 'billed',
+  paid: 'certified',
+  cancelled: 'cancelled',
+  expired: 'revoked',
+  failed: 'revoked'
+}
 
 // Latest bills across all companies, paid or still pending
 function RecentBills({
@@ -81,7 +90,7 @@ function RecentBills({
                   <td>
                     <span
                       className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ${
-                        STATUS_STYLES[bill.status === 'paid' ? 'certified' : 'billed']
+                        STATUS_STYLES[BILL_STYLE[bill.status]]
                       }`}
                     >
                       {t(`govt.dashboard.recent.${bill.status}`)}

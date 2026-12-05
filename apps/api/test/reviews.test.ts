@@ -367,6 +367,16 @@ describe('cancelling an unpaid trip', () => {
       decidedBy: 'review.supervisor'
     })
     expect((await cancel(draft)).body.error).toBe('not_pending')
+
+    // The dashboard's latest bills say it was cancelled, not that it waits for payment
+    const today = await admin.call('POST', '/govt/dashboard/today', {
+      filters: { range: { preset: '30d' } },
+      view: { bucket: null, breakdown: 'route', sort: 'revenue' }
+    })
+    const latest = today.body.data.now.recentBills.find(
+      (b: { manifestId: number }) => b.manifestId === draft
+    )
+    expect(latest?.status).toBe('cancelled')
   })
 
   test('refreshBillStatus refuses it, even when E-Sali later reports the bill paid', async () => {

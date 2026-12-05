@@ -932,7 +932,10 @@
         "amount": "Amount",
         "status": "Status",
         "paid": "Paid",
-        "pending": "Pending payment"
+        "pending": "Pending payment",
+        "cancelled": "Cancelled",
+        "expired": "Expired",
+        "failed": "Failed"
       },
       "regenerate": {
         "action": "Regenerate demo data",

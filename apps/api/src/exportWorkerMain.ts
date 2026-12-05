@@ -10,11 +10,14 @@ import { clearStaleExports } from './services/exports'
 import { startQueuedExports, sweepExportFiles } from './services/exportWorker'
 import { scheduleJob, stopJobs } from './services/jobs'
 import { closeRedis } from './services/redis'
+import { publishWorkerConfig } from './services/configSummary'
 import { queueSizes } from './services/exportQueue'
 import { exportQueueDepth, exportsRunning, serveMetrics, setProcessRole } from './metrics'
 
 const POLL_MS = 1_000
 const HOUR_MS = 60 * 60 * 1000
+// How often the worker tells the System page its settings (it forgets a worker silent for an hour)
+const CONFIG_PUBLISH_MS = 10 * 60 * 1000
 
 const role = await checkDbRole().catch(async (err) => {
   log.error('Cannot reach Postgres', err)
@@ -88,6 +91,12 @@ scheduleJob({
   exclusive: false,
   run: async () => removeOldLogs()
 })
+// Its settings, for the developer's System page (services/configSummary.ts)
+const publishConfig = (): void =>
+  void publishWorkerConfig().catch((err) => log.warn('Could not publish the settings', {}, err))
+publishConfig()
+const configTimer = setInterval(publishConfig, CONFIG_PUBLISH_MS)
+
 log.info('Export worker started', {
   env: config.appEnv,
   concurrency: config.exportConcurrency ?? 'one per account that may export'
@@ -98,6 +107,7 @@ async function shutdown(signal: string): Promise<void> {
   stopping = true
   clearInterval(timer)
   clearInterval(queueTimer)
+  clearInterval(configTimer)
   metrics?.stop()
   log.info('Export worker stopping', { signal, inProgress: inProgress.size })
   const grace = new Promise<'timeout'>((resolve) =>

@@ -97,6 +97,22 @@ export interface OpsReference {
 
 // --- The developer's status page (GET /ops/system) ----------------------------------------------
 
+// A setting a process runs with, as the page shows it (services/configSummary.ts): connection
+// settings say where they point, never a user, password or key
+export interface ConfigSetting {
+  name: string
+  value: string
+}
+
+// One process's settings: this API copy, or an export worker
+export interface ProcessConfig {
+  instance: string
+  role: 'api' | 'exports'
+  // When it said so (a worker writes its own every few minutes)
+  at: number
+  settings: ConfigSetting[]
+}
+
 export interface OpsSystem {
   checkedAt: number
   // Signed-in sessions now (active in the last 2 hours), by account kind; null: couldn't be read
@@ -120,6 +136,9 @@ export interface OpsSystem {
   // being rebuilt (null: couldn't be read)
   aggregatedThrough: string | null
   summaryStale: boolean | null
+  // The settings of the API copy that answered, and of the export workers seen in the last hour
+  // (null: couldn't be read). Read-only: they change with a deploy.
+  config: { api: ProcessConfig; workers: ProcessConfig[] | null }
 }
 
 // --- The revenue statement (POST /ops/statements) ------------------------------------------------

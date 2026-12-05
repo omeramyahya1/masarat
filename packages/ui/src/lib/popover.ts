@@ -7,15 +7,27 @@ const GAP = 4
 const MARGIN = 8
 
 // Under the anchor, its end edge on the anchor's (left in Arabic), or above it when there's no
-// room below
+// room below. In a window too short for it on either side, it takes the taller side and scrolls
+// inside, so every item stays reachable.
 export function placeNear(popover: HTMLElement, anchor: HTMLElement): void {
+  popover.style.maxHeight = ''
+  popover.style.overflowY = ''
   const rect = anchor.getBoundingClientRect()
   const { width, height } = popover.getBoundingClientRect()
   const rtl = getComputedStyle(anchor).direction === 'rtl'
   const left = rtl ? rect.left : rect.right - width
   const below = rect.bottom + GAP
-  const above = rect.top - GAP - height
-  const top = below + height > window.innerHeight - MARGIN && above >= MARGIN ? above : below
+  const roomBelow = window.innerHeight - MARGIN - below
+  const roomAbove = rect.top - GAP - MARGIN
+  let top: number
+  if (height <= roomBelow) top = below
+  else if (height <= roomAbove) top = rect.top - GAP - height
+  else {
+    const room = Math.max(roomBelow, roomAbove)
+    popover.style.maxHeight = `${Math.max(room, 0)}px`
+    popover.style.overflowY = 'auto'
+    top = roomBelow >= roomAbove ? below : MARGIN
+  }
   popover.style.left = `${Math.min(Math.max(left, MARGIN), window.innerWidth - width - MARGIN)}px`
   popover.style.top = `${top}px`
 }

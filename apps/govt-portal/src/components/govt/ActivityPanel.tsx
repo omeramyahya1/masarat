@@ -109,7 +109,12 @@ function ActivityPanel({
                 booked
               />
             ) : (
-              <BillsTable bills={bills.data?.rows ?? []} cities={cities} onOpenTrip={onOpenTrip} />
+              <BillsTable
+                bills={bills.data?.rows ?? []}
+                issued
+                cities={cities}
+                onOpenTrip={onOpenTrip}
+              />
             )}
           </div>
           <Pagination

@@ -151,6 +151,8 @@ interface NumberFieldProps {
   invalid?: boolean
   // Red, with this message instead of the hint
   error?: string | null
+  // The id of a message shown elsewhere about this field (a row's error under its label)
+  describedBy?: string
   // Western digits ("12.5"), which is also how they're shown
   value: string
   onValueChange: (value: string) => void
@@ -171,6 +173,7 @@ export function NumberField({
   hint,
   invalid,
   error,
+  describedBy,
   value,
   onValueChange,
   allowDecimal,
@@ -208,6 +211,7 @@ export function NumberField({
           autoComplete="off"
           aria-label={ariaLabel}
           {...field.inputProps}
+          {...(describedBy ? { 'aria-describedby': describedBy } : {})}
           aria-invalid={red || undefined}
           value={showArabic ? toArabicDigits(value) : value}
           placeholder={placeholder}

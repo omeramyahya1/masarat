@@ -17,6 +17,9 @@ const BILL_STYLE: Record<PaymentStatus, ManifestStatus> = {
 
 interface BillsProps {
   bills: readonly RecentBill[]
+  // When each bill was issued, rather than its latest event (paid, or else issued): the Activity
+  // section lists bills in the order they were issued
+  issued?: boolean
   cities: readonly CityRecord[]
   // Opens the bill's trip in the read-only trip view
   onOpenTrip: (manifestId: number) => void
@@ -39,7 +42,7 @@ function RecentBills(props: BillsProps): React.JSX.Element {
 }
 
 // The bills as a table: when, the company, vehicle and route, the amount and the payment's status
-export function BillsTable({ bills, cities, onOpenTrip }: BillsProps): React.JSX.Element {
+export function BillsTable({ bills, cities, onOpenTrip, issued }: BillsProps): React.JSX.Element {
   const { t } = useTranslation()
   const format = useFormat()
   return (
@@ -72,7 +75,7 @@ export function BillsTable({ bills, cities, onOpenTrip }: BillsProps): React.JSX
                   onOpenTrip(bill.manifestId)
                 }}
               >
-                {format.dateTime(bill.paidAt ?? bill.createdAt)}
+                {format.dateTime(issued ? bill.createdAt : (bill.paidAt ?? bill.createdAt))}
               </button>
               <div dir="ltr" className="font-mono text-[11px] text-stone-400">
                 {bill.billId}

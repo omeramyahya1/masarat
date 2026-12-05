@@ -83,7 +83,7 @@ function Menu({ label, items, trigger }: MenuProps): React.JSX.Element {
           role="menu"
           aria-label={label}
           popover="manual"
-          className={`${POPOVER_CLASS} min-w-48 overflow-hidden px-0 py-1 text-stone-900`}
+          className={`${POPOVER_CLASS} min-w-48 overflow-x-hidden px-0 py-1 text-stone-900`}
         >
           {items.map((item, index) => (
             <li key={index} role="none">

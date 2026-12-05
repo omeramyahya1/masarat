@@ -83,6 +83,10 @@ function UpdateControl(): React.JSX.Element | null {
   const Icon = ICONS[state.status]
   const version = 'version' in state ? state.version : undefined
 
+  const label = t(`updater.button.${state.status}`, {
+    percent: state.status === 'downloading' ? state.percent : 0
+  })
+
   const onClick = (): void => {
     if (state.status === 'downloaded') {
       setDialogOpen(true)
@@ -99,13 +103,13 @@ function UpdateControl(): React.JSX.Element | null {
         className={`btn btn-secondary btn-sm ${state.status === 'downloaded' ? 'border-brand-300 text-brand-800' : ''}`}
         disabled={busy}
         onClick={onClick}
-        title={state.status === 'error' ? state.message : undefined}
+        // The text hides on a phone's width: the button keeps it as its name
+        aria-label={label}
+        title={state.status === 'error' ? state.message : label}
       >
         <Icon size={16} className={state.status === 'checking' ? 'animate-spin' : ''} />
-        <span className="max-sm:hidden">
-          {t(`updater.button.${state.status}`, {
-            percent: state.status === 'downloading' ? state.percent : 0
-          })}
+        <span className="max-sm:hidden" aria-hidden>
+          {label}
         </span>
       </button>
 

@@ -360,9 +360,11 @@ export function DateTimeField({
     time: value.slice(11, 16)
   }))
   const [emitted, setEmitted] = useState(value)
+  // A value set from outside (a suggestion, a reset to empty) replaces both parts; what this field
+  // emitted itself, a partial date or time included, is already in them
   if (value !== emitted) {
     setEmitted(value)
-    if (value) setParts({ date: value.slice(0, 10), time: value.slice(11, 16) })
+    setParts({ date: value.slice(0, 10), time: value.slice(11, 16) })
   }
   const update = (next: { date: string; time: string }): void => {
     setParts(next)

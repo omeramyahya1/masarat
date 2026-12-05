@@ -1005,7 +1005,9 @@
         "active": "On or off"
       },
       "fixed": "Fixed fee",
-      "fixedHint": "Set by the Masarat platform. It appears on every bill and can’t be changed here."
+      "fixedHint": "Set by the Masarat platform. It appears on every bill and can’t be changed here.",
+      "search": "Search the taxes and fees",
+      "noMatches": "No tax or fee matches this search."
     },
     "filters": {
       "period": "Period",
@@ -1136,6 +1138,22 @@
       "kmh": "km/h",
       "saved": "Settings saved.",
       "appliesTo": "A new margin applies to documents issued from now on; documents already issued keep their validity."
+    },
+    "activity": {
+      "tab": "Activity",
+      "title": "Latest activity",
+      "subtitle": "The latest trips booked and bills issued across every company, newest first. Open one to see the trip.",
+      "tabs": {
+        "trips": "Trips",
+        "bills": "Bills"
+      },
+      "refresh": "Refresh",
+      "count": "{{count}} recent",
+      "countMore": "Over {{count}} recent",
+      "empty": {
+        "trips": "No trips booked recently.",
+        "bills": "No bills issued recently."
+      }
     }
   },
   "documentTypes": {
@@ -1459,7 +1477,9 @@
     "scopes": {
       "branch": "Works at one branch and sees its trips only",
       "company": "Sees every branch"
-    }
+    },
+    "search": "Search by name, username, phone, role or branch",
+    "noMatches": "No accounts match this search."
   },
   "roles": {
     "company_admin": "Company admin",

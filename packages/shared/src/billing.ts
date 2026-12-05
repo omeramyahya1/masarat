@@ -102,6 +102,32 @@ export interface GovtSearchInput {
   pageSize?: number
 }
 
+// The Activity section (govt.activity): the latest trips and bills, a page at a time
+export interface ActivityQuery {
+  // 1-based; 50 per page unless 25 or 100 is asked for
+  page?: number
+  pageSize?: number
+}
+
+// A trip booked (not a draft), with when it was booked
+export interface ActivityTrip extends GovtSearchResult {
+  createdAt: number
+}
+
+// A bill issued, with its payment's own status
+export interface ActivityBill {
+  manifestId: number
+  billId: string
+  createdAt: number
+  paidAt: number | null
+  status: PaymentStatus
+  amount: number
+  companyName: string
+  plateNumber: string
+  originCityId: number
+  destinationCityId: number
+}
+
 export interface GovtSearchResult {
   manifestId: number
   manifestNo: string | null

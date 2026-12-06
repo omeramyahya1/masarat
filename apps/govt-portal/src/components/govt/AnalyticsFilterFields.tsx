@@ -12,6 +12,7 @@ import {
 import { CARGO_TYPES, TRIP_KINDS, VEHICLE_TYPES, type CityRecord } from '@masarat/shared/fleet'
 import { TRIP_CATEGORIES } from '@masarat/shared/tax'
 import { useFormat } from '@masarat/ui/lib/format'
+import { DateField } from '@masarat/ui/components/form/DateField'
 import { Segmented } from './parts'
 
 type RangeChoice = DateRange['preset']
@@ -155,33 +156,29 @@ function AnalyticsFilterFields({
               <label htmlFor={fromId} className="text-xs font-medium text-stone-500">
                 {t('govt.filters.from')}
               </label>
-              <input
-                id={fromId}
-                type="date"
-                className="input py-1.5 text-sm"
-                value={range.from}
-                max={range.to}
-                onChange={(e) =>
-                  e.target.value &&
-                  onChange({ ...filters, range: { ...range, from: e.target.value } })
-                }
-              />
+              <div className="w-40">
+                <DateField
+                  id={fromId}
+                  compact
+                  value={range.from}
+                  max={range.to}
+                  onChange={(from) => from && onChange({ ...filters, range: { ...range, from } })}
+                />
+              </div>
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor={toId} className="text-xs font-medium text-stone-500">
                 {t('govt.filters.to')}
               </label>
-              <input
-                id={toId}
-                type="date"
-                className="input py-1.5 text-sm"
-                value={range.to}
-                min={range.from}
-                onChange={(e) =>
-                  e.target.value &&
-                  onChange({ ...filters, range: { ...range, to: e.target.value } })
-                }
-              />
+              <div className="w-40">
+                <DateField
+                  id={toId}
+                  compact
+                  value={range.to}
+                  min={range.from}
+                  onChange={(to) => to && onChange({ ...filters, range: { ...range, to } })}
+                />
+              </div>
             </div>
           </div>
         )}

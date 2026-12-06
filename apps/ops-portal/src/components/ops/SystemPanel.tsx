@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ExternalLink } from 'lucide-react'
 import { USER_KINDS } from '@masarat/shared/permissions'
+import type { OpsSystem } from '@masarat/shared/ops'
 import { parseDay } from '@masarat/shared/analytics'
 import { api } from '@masarat/api-client'
 import { Card } from '@masarat/ui/components/ui/Card'
@@ -31,6 +32,68 @@ function Row({ label, children }: { label: string; children: React.ReactNode }):
       <span className="text-stone-600">{label}</span>
       <span className="font-medium text-stone-900 tabular-nums">{children}</span>
     </div>
+  )
+}
+
+// The settings the API copy that answered and each export worker run with, side by side. A
+// worker's value that differs from the API's is marked: every process should agree. Read-only:
+// settings change with a deploy (docs/deployment), not from here.
+function ConfigCard({ config }: { config: OpsSystem['config'] }): React.JSX.Element {
+  const { t } = useTranslation()
+  const format = useFormat()
+  const processes = [config.api, ...(config.workers ?? [])]
+  const valueOf = (index: number, name: string): string | undefined =>
+    processes[index].settings.find((s) => s.name === name)?.value
+  return (
+    <Card title={t('ops.system.config.title')}>
+      <p className="-mt-2 text-xs text-stone-500">{t('ops.system.config.hint')}</p>
+      {config.workers === null && (
+        <p className="text-xs text-stone-500">{t('ops.system.config.workersUnknown')}</p>
+      )}
+      <div className="-mx-5 overflow-x-auto">
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>{t('ops.system.config.setting')}</th>
+              {processes.map((p) => (
+                <th key={`${p.role}-${p.instance}`}>
+                  <div>{t(`ops.system.config.roles.${p.role}`)}</div>
+                  <div className="text-[11px] font-normal text-stone-400" dir="ltr">
+                    {p.instance} · {format.time(p.at)}
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {config.api.settings.map(({ name }) => (
+              <tr key={name}>
+                <td>
+                  <code className="text-xs" dir="ltr">
+                    {name}
+                  </code>
+                </td>
+                {processes.map((p, index) => {
+                  const value = valueOf(index, name)
+                  const differs = index > 0 && value !== valueOf(0, name)
+                  return (
+                    <td
+                      key={`${p.role}-${p.instance}`}
+                      className={differs ? 'bg-amber-50 text-amber-900' : undefined}
+                      title={differs ? t('ops.system.config.differs') : undefined}
+                    >
+                      <bdi className="font-mono text-xs break-all" dir="ltr">
+                        {value ?? '—'}
+                      </bdi>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
   )
 }
 
@@ -201,6 +264,8 @@ function SystemPanel(): React.JSX.Element {
               </table>
             </div>
           </Card>
+
+          <ConfigCard config={data.config} />
         </>
       )}
     </div>

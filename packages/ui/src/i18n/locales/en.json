@@ -109,7 +109,8 @@
       "downloaded": "Restart to update",
       "not-available": "You're up to date",
       "unsupported": "Updates work in the installed app only",
-      "error": "Update check failed"
+      "error": "Update check failed",
+      "none": "You're up to date"
     },
     "dialog": {
       "title": "Update ready",
@@ -125,7 +126,17 @@
     "back": "Back",
     "actions": "Actions",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "fixHighlighted": "Some fields need fixing. They're marked in red.",
+    "required": "Required",
+    "datePlaceholder": "DD/MM/YYYY",
+    "pickDate": "Pick a date",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "time": "Time",
+    "month": "Month",
+    "year": "Year",
+    "timeOf": "{{field}}: time"
   },
   "units": {
     "short": {
@@ -537,7 +548,7 @@
       "title": "Cargo items",
       "type": "Cargo category",
       "name": "Description",
-      "quantity": "Weight",
+      "quantity": "Total weight",
       "unit": "Unit",
       "packingType": "Packing",
       "packageCount": "Packages",
@@ -550,7 +561,7 @@
       "notesPlaceholder": "Optional",
       "nameOf": "Item {{n}} name",
       "typeOf": "Item {{n}} cargo category",
-      "quantityOf": "Item {{n}} weight",
+      "quantityOf": "Item {{n}} total weight",
       "unitOf": "Item {{n}} unit",
       "removeOf": "Remove item {{n}}",
       "remove": "Remove item",
@@ -650,6 +661,25 @@
       "range": "{{from}} – {{to}}",
       "limit": "A period of up to 92 days.",
       "reset": "Show this month"
+    },
+    "errors": {
+      "required": "Required",
+      "branch": "Choose the branch the trip is booked at",
+      "sameRoute": "Choose a city other than the origin",
+      "date": "Enter a date and time",
+      "arrival": "Must be after the departure",
+      "quantity": "Enter more than 0",
+      "packageCount": "At least 1 package, or leave it empty",
+      "plate": "Not a complete plate",
+      "plateRepeated": "Already used: the vehicle's plate or another trailer's",
+      "phone": "Enter a valid phone number",
+      "seatRange": "A seat on this bus",
+      "seatTaken": "Another passenger has this seat",
+      "infantSeat": "Seat an infant with a passenger",
+      "idNumber": {
+        "national_id": "11 digits",
+        "passport": "6 to 20 letters and digits"
+      }
     }
   },
   "billing": {
@@ -903,7 +933,10 @@
         "amount": "Amount",
         "status": "Status",
         "paid": "Paid",
-        "pending": "Pending payment"
+        "pending": "Pending payment",
+        "cancelled": "Cancelled",
+        "expired": "Expired",
+        "failed": "Failed"
       },
       "regenerate": {
         "action": "Regenerate demo data",
@@ -973,7 +1006,9 @@
         "active": "On or off"
       },
       "fixed": "Fixed fee",
-      "fixedHint": "Set by the Masarat platform. It appears on every bill and can’t be changed here."
+      "fixedHint": "Set by the Masarat platform. It appears on every bill and can’t be changed here.",
+      "search": "Search the taxes and fees",
+      "noMatches": "No tax or fee matches this search."
     },
     "filters": {
       "period": "Period",
@@ -1104,6 +1139,22 @@
       "kmh": "km/h",
       "saved": "Settings saved.",
       "appliesTo": "A new margin applies to documents issued from now on; documents already issued keep their validity."
+    },
+    "activity": {
+      "tab": "Activity",
+      "title": "Latest activity",
+      "subtitle": "The latest trips booked and bills issued across every company, newest first. Open one to see the trip.",
+      "tabs": {
+        "trips": "Trips",
+        "bills": "Bills"
+      },
+      "refresh": "Refresh",
+      "count": "{{count}} recent",
+      "countMore": "Over {{count}} recent",
+      "empty": {
+        "trips": "No trips booked recently.",
+        "bills": "No bills issued recently."
+      }
     }
   },
   "documentTypes": {
@@ -1427,7 +1478,9 @@
     "scopes": {
       "branch": "Works at one branch and sees its trips only",
       "company": "Sees every branch"
-    }
+    },
+    "search": "Search by name, username, phone, role or branch",
+    "noMatches": "No accounts match this search."
   },
   "roles": {
     "company_admin": "Company admin",
@@ -1604,8 +1657,10 @@
         "body": "The government cancelled this trip on {{date}}, before its bill was paid. It can't be paid or authorized."
       },
       "reason": "Reason",
-      "note": "Supervisor's note",
-      "by": "By {{name}}"
+      "by": "By {{name}}",
+      "internalNote": "Internal note",
+      "companyNote": "Message to the company",
+      "message": "Message from the government"
     },
     "dialog": {
       "report": {
@@ -1620,12 +1675,12 @@
       },
       "revoke": {
         "title": "Revoke the clearance of trip #{{id}}",
-        "body": "The receipt and the manifest stop being valid at once, and the verify page shows them as revoked. This can't be undone. The company sees the reason and your note.",
+        "body": "The receipt and the manifest stop being valid at once, and the verify page shows them as revoked. This can't be undone. The company sees that the clearance was revoked, and your message if you write one.",
         "confirm": "Revoke clearance"
       },
       "cancel": {
         "title": "Cancel trip #{{id}}",
-        "body": "Its bill isn't paid yet. Once cancelled, it can't be paid or authorized. This can't be undone. The company sees the reason and your note.",
+        "body": "Its bill isn't paid yet. Once cancelled, it can't be paid or authorized. This can't be undone. The company sees that the trip was cancelled, and your message if you write one.",
         "confirm": "Cancel trip"
       }
     },
@@ -1633,7 +1688,9 @@
       "reason": "Reason",
       "note": "Note",
       "noteHint": "Only government staff see this note. Up to 500 characters.",
-      "companyNoteHint": "The company will see this note. Up to 500 characters."
+      "companyNoteHint": "The company sees this message with the decision, and nothing else of it (not the reason or your note). Up to 500 characters.",
+      "internalNote": "Internal note",
+      "companyNote": "Message to the company"
     },
     "section": {
       "tab": "Reports",
@@ -1653,6 +1710,10 @@
         "reportedBy": "Reported by",
         "status": "Status"
       }
+    },
+    "underReview": {
+      "title": "Under review",
+      "body": "The government is reviewing this trip's clearance. It stays valid meanwhile."
     }
   },
   "ops": {
@@ -1868,6 +1929,17 @@
         "none": "No nightly aggregates yet.",
         "stale": "The revenue summary is being rebuilt.",
         "fresh": "The revenue summary is up to date."
+      },
+      "config": {
+        "title": "Configuration",
+        "hint": "The settings each process runs with. Connection settings show where they point, never a password or key. They change with a deploy, not from here.",
+        "setting": "Setting",
+        "roles": {
+          "api": "API",
+          "exports": "Export worker"
+        },
+        "differs": "Differs from the API's",
+        "workersUnknown": "The export workers' settings couldn't be read."
       }
     },
     "historyBehind": "The nightly figures are more than a night behind: the days before today may be incomplete until they catch up."

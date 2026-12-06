@@ -22,8 +22,10 @@ import {
 } from '@masarat/shared/tax'
 import { useFormat } from '@masarat/ui/lib/format'
 import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
+import { fieldErrorsOf, isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
 import { FormAlert, NumberField, TextField } from '@masarat/ui/components/form/fields'
 import Modal from '@masarat/ui/components/ui/Modal'
+import SearchInput from '@masarat/ui/components/ui/SearchInput'
 import { Card } from './parts'
 import { api } from '@masarat/api-client'
 
@@ -87,6 +89,24 @@ function ChargeDialog({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<FleetErrorCode | null>(null)
   const set = (patch: Partial<Draft>): void => setDraft((current) => ({ ...current, ...patch }))
+  const { ref, reveal } = useRevealErrors<HTMLFormElement>()
+  // Editing: nothing to save until something changed
+  const [initial] = useState(draft)
+  const changed = !charge || isDirty(initial, draft)
+  const fieldError = fieldErrorsOf(
+    error && t(`fleet.errors.${error}`),
+    error,
+    {},
+    {
+      required: ['name', 'nameAr'],
+      empty: (field) => !draft[field].trim(),
+      text: t('common.required')
+    }
+  )
+  const fail = (code: FleetErrorCode): void => {
+    setError(code)
+    reveal()
+  }
 
   const parsed = Object.fromEntries(
     TRIP_CATEGORIES.map((c) => [
@@ -98,11 +118,11 @@ function ChargeDialog({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
-    if (!draft.name.trim() || !draft.nameAr.trim()) return setError('missing_fields')
+    if (!draft.name.trim() || !draft.nameAr.trim()) return fail('missing_fields')
     if (invalid.length > 0) {
-      return setError(draft.kind === 'percent' ? 'invalid_tax_rate' : 'invalid_fee')
+      return fail(draft.kind === 'percent' ? 'invalid_tax_rate' : 'invalid_fee')
     }
-    if (!draft.applies.cargo && !draft.applies.passenger) return setError('invalid_charge')
+    if (!draft.applies.cargo && !draft.applies.passenger) return fail('invalid_charge')
     const input: ChargeInput = {
       name: draft.name,
       nameAr: draft.nameAr,
@@ -118,9 +138,9 @@ function ChargeDialog({
         ? await api.govt.updateCharge(charge.id, input)
         : await api.govt.addCharge(input)
       if (result.ok) return onSaved(result.data)
-      if (mounted.current) setError(result.error)
+      if (mounted.current) fail(result.error)
     } catch {
-      if (mounted.current) setError('unknown')
+      if (mounted.current) fail('unknown')
     }
     if (mounted.current) setPending(false)
   }
@@ -130,7 +150,7 @@ function ChargeDialog({
       <h2 id={titleId} className="mb-4 text-lg font-semibold">
         {t(charge ? 'govt.taxes.form.editTitle' : 'govt.taxes.form.title')}
       </h2>
-      <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+      <form ref={ref} className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
         {error && <FormAlert message={t(`fleet.errors.${error}`)} />}
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
@@ -138,6 +158,7 @@ function ChargeDialog({
             maxLength={MAX_CHARGE_NAME_LENGTH}
             dir="rtl"
             autoFocus
+            error={fieldError('nameAr')}
             value={draft.nameAr}
             onChange={(e) => set({ nameAr: e.target.value })}
           />
@@ -145,6 +166,7 @@ function ChargeDialog({
             label={t('govt.taxes.form.name')}
             maxLength={MAX_CHARGE_NAME_LENGTH}
             ltr
+            error={fieldError('name')}
             value={draft.name}
             onChange={(e) => set({ name: e.target.value })}
           />
@@ -208,7 +230,7 @@ function ChargeDialog({
           <button type="button" className="btn btn-secondary" disabled={pending} onClick={onClose}>
             {t('common.cancel')}
           </button>
-          <button type="submit" className="btn btn-primary" disabled={pending}>
+          <button type="submit" className="btn btn-primary" disabled={pending || !changed}>
             {pending && <LoaderCircle size={16} className="animate-spin" />}
             {t('govt.taxes.save')}
           </button>
@@ -235,6 +257,7 @@ function TaxSettings(): React.JSX.Element {
   const error = errorCode<FleetErrorCode>(chargesQuery.error)
   const [editing, setEditing] = useState<ChargeRecord | 'new' | null>(null)
   const [saved, setSaved] = useState(false)
+  const [query, setQuery] = useState('')
 
   if (!view) {
     return error ? (
@@ -266,6 +289,12 @@ function TaxSettings(): React.JSX.Element {
     }
   }
 
+  // The taxes and fees the search finds, by either of their names
+  const words = query.trim().toLowerCase()
+  const shown = words
+    ? view.charges.filter((c) => [c.name, c.nameAr].some((n) => n.toLowerCase().includes(words)))
+    : view.charges
+
   const example = (category: TripCategory): number =>
     calculateCharges(EXAMPLE_TRIP_COST, view.charges, category).total
 
@@ -284,6 +313,8 @@ function TaxSettings(): React.JSX.Element {
 
       {saved && <FormAlert tone="success" message={t('govt.taxes.saved')} />}
 
+      <SearchInput label={t('govt.taxes.search')} value={query} onChange={setQuery} />
+
       <div className="card overflow-x-auto">
         <table className="data-table">
           <thead>
@@ -298,7 +329,14 @@ function TaxSettings(): React.JSX.Element {
             </tr>
           </thead>
           <tbody>
-            {view.charges.map((charge) => (
+            {shown.length === 0 && (
+              <tr>
+                <td colSpan={5} className="py-8 text-center text-sm text-stone-500">
+                  {t('govt.taxes.noMatches')}
+                </td>
+              </tr>
+            )}
+            {shown.map((charge) => (
               <tr key={charge.id} className={charge.active ? undefined : 'text-stone-400'}>
                 <td className="font-medium text-stone-900">
                   <bdi>{format.chargeName(charge)}</bdi>

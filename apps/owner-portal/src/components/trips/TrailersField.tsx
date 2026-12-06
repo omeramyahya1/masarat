@@ -10,9 +10,12 @@ const EMPTY_PLATE: PlateValue = { code: '', series: '', number: '' }
 // Plates of the trailers the vehicle pulls on this trip, in order (none for a single vehicle)
 function TrailersField({
   value,
+  errors = {},
   onChange
 }: {
   value: PlateValue[]
+  // What's wrong with a row, by its position
+  errors?: Record<number, string>
   onChange: (value: PlateValue[]) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
@@ -25,6 +28,7 @@ function TrailersField({
           <PlateInput
             label={t('trips.trailers.plateOf', { n: format.number(index + 1) })}
             value={plate}
+            error={errors[index]}
             onChange={(next) => onChange(value.map((p, i) => (i === index ? next : p)))}
           />
           <button

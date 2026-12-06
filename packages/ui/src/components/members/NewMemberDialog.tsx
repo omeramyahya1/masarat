@@ -11,6 +11,7 @@ import type { MembersAPI } from '@masarat/api-client'
 import Modal from '../ui/Modal'
 import { FormAlert, TextField } from '../form/fields'
 import { useMountedRef } from '../../lib/useMountedRef'
+import { fieldErrorsOf, useRevealErrors } from '../../lib/formErrors'
 import RoleFields from './RoleFields'
 
 // Creates an account with a role (and branch); the API answers with its temporary password
@@ -36,12 +37,36 @@ function NewMemberDialog({
   const [assignment, setAssignment] = useState({ roleId: '', branchId: '' })
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<MemberErrorCode | null>(null)
+  const { ref, reveal } = useRevealErrors<HTMLFormElement>()
+  const values = { fullName, username, phone, role: assignment.roleId }
+  const fieldError = fieldErrorsOf(
+    error && t(`members.errors.${error}`),
+    error,
+    {
+      invalid_username: 'username',
+      username_taken: 'username',
+      invalid_phone: 'phone',
+      phone_taken: 'phone',
+      role_not_found: 'role',
+      admin_exists: 'role',
+      branch_required: 'branch',
+      branch_not_found: 'branch'
+    },
+    {
+      required: ['fullName', 'username', 'phone', 'role'],
+      empty: (field) => field !== 'branch' && !values[field].trim(),
+      text: t('common.required')
+    }
+  )
+  const fail = (code: MemberErrorCode): void => {
+    setError(code)
+    reveal()
+  }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     if (!fullName.trim() || !username.trim() || !phone.trim() || !assignment.roleId) {
-      setError('missing_fields')
-      return
+      return fail('missing_fields')
     }
     setPending(true)
     setError(null)
@@ -54,9 +79,9 @@ function NewMemberDialog({
         branchId: assignment.branchId ? Number(assignment.branchId) : null
       })
       if (result.ok) return onCreated(result.data)
-      if (mounted.current) setError(result.error)
+      if (mounted.current) fail(result.error)
     } catch {
-      if (mounted.current) setError('unknown')
+      if (mounted.current) fail('unknown')
     }
     if (mounted.current) setPending(false)
   }
@@ -66,12 +91,13 @@ function NewMemberDialog({
       <h2 id={titleId} className="mb-4 text-lg font-semibold">
         {t('members.form.title')}
       </h2>
-      <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+      <form ref={ref} className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
         {error && <FormAlert message={t(`members.errors.${error}`)} />}
         <TextField
           label={t('members.form.fullName')}
           autoComplete="off"
           autoFocus
+          error={fieldError('fullName')}
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
         />
@@ -80,6 +106,7 @@ function NewMemberDialog({
           hint={t('auth.fields.usernameHint')}
           autoComplete="off"
           ltr
+          error={fieldError('username')}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
         />
@@ -89,6 +116,7 @@ function NewMemberDialog({
           type="tel"
           autoComplete="off"
           ltr
+          error={fieldError('phone')}
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
         />
@@ -97,6 +125,7 @@ function NewMemberDialog({
           branches={branches}
           roleId={assignment.roleId}
           branchId={assignment.branchId}
+          errors={{ role: fieldError('role'), branch: fieldError('branch') }}
           onChange={setAssignment}
         />
         <div className="flex justify-end gap-2">

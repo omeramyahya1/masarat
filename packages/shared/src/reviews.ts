@@ -48,12 +48,16 @@ export interface DismissInput {
 // keeps the report's unless another is given) and a note the company will see
 export interface DecisionInput {
   reason?: ReportReason
+  // The government's own note
   note: string
+  // What the company is told, if anything
+  companyNote?: string
 }
 
 export interface CancelTripInput {
   reason: ReportReason
   note: string
+  companyNote?: string
 }
 
 // A report as the government sees it
@@ -89,13 +93,17 @@ export interface ReportListQuery {
   pageSize?: number
 }
 
-// The supervisor's decision on a trip, as both portals show it. `decidedBy` is only sent to the
-// government; the company sees the reason and the note.
+// The supervisor's decision on a trip, as both portals show it. The company sees only what was
+// decided, when, and the message meant for it: the reason, the government's note and who decided
+// are null in its view.
 export interface TripDecision {
   action: DecisionAction
-  reason: ReportReason
-  note: string
   decidedAt: number
+  // The message to the company (optional)
+  companyNote: string | null
+  // The government's only
+  reason: ReportReason | null
+  note: string | null
   decidedBy: string | null
 }
 
@@ -106,4 +114,11 @@ export const isReportReason = (value: unknown): value is ReportReason =>
 export function cleanNote(value: unknown): string | null {
   const note = typeof value === 'string' ? value.trim() : ''
   return note.length > 0 && note.length <= MAX_REVIEW_NOTE_LENGTH ? note : null
+}
+
+// The optional message to the company: null when left empty, false when it's too long
+export function cleanCompanyNote(value: unknown): string | null | false {
+  const note = typeof value === 'string' ? value.trim() : ''
+  if (note.length === 0) return null
+  return note.length <= MAX_REVIEW_NOTE_LENGTH ? note : false
 }

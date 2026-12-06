@@ -42,7 +42,9 @@ export const GOVT_PERMISSIONS = [
   'govt.reports.create',
   // The Reports section: dismiss a report or revoke the clearance, and cancel a trip whose bill
   // isn't paid yet
-  'govt.reports.review'
+  'govt.reports.review',
+  // The Activity section: the latest trips and bills of every company, without revenue figures
+  'govt.activity'
 ] as const
 export type GovtPermission = (typeof GOVT_PERMISSIONS)[number]
 
@@ -179,13 +181,13 @@ export const BUILTIN_ROLES: Record<
   govt_supervisor: {
     kind: 'govt',
     scope: 'company',
-    permissions: ['govt.search', 'govt.reports.create', 'govt.reports.review']
+    permissions: ['govt.search', 'govt.activity', 'govt.reports.create', 'govt.reports.review']
   },
   // Checks clearances: finds a trip, views it read-only and reports it
   govt_agent: {
     kind: 'govt',
     scope: 'company',
-    permissions: ['govt.search', 'govt.reports.create']
+    permissions: ['govt.search', 'govt.activity', 'govt.reports.create']
   },
   // The platform admin: Masarat's business figures, the manifest fee and the settlement statement
   ops_admin: {

@@ -15,10 +15,11 @@ const REPORT_STATUS_STYLES: Record<ReportRecord['status'], string> = {
   dismissed: 'bg-stone-100 text-stone-700 ring-stone-200'
 }
 
-// The review of a trip's clearance on its page. Both portals see the supervisor's decision (a
-// revoked clearance or a cancelled trip, with the reason and note). The government's read-only view
-// also sees the reports and, as its role allows, reports the clearance, dismisses the open report,
-// revokes the clearance or cancels a trip whose bill is unpaid.
+// The review of a trip's clearance on its page. The company sees that its trip is under review, or
+// what was decided and when, with the government's message to it if there is one. The government's
+// read-only view also sees the reason, the internal note, who decided and the reports, and, as its
+// role allows, reports the clearance, dismisses the open report, revokes the clearance or cancels a
+// trip whose bill is unpaid.
 function ReviewPanel({
   details,
   readOnly,
@@ -34,7 +35,7 @@ function ReviewPanel({
   const format = useFormat()
   const can = useCan()
   const [dialog, setDialog] = useState<ReviewDialogKind | null>(null)
-  const { trip, decision, reports, archived } = details
+  const { trip, decision, reports, archived, underReview } = details
   const open = reports.find((r) => r.status === 'open') ?? null
   const govt = readOnly
   const canReport =
@@ -42,16 +43,17 @@ function ReviewPanel({
   const canReview = govt && can('govt.reports.review')
   const canCancel = canReview && !archived && trip.status === 'billed'
 
-  if (!decision && reports.length === 0 && !canReport && !canCancel) return null
+  if (!decision && !underReview && reports.length === 0 && !canReport && !canCancel) return null
 
   const submit: Record<
     ReviewDialogKind,
     (input: {
       reason: ReportRecord['reason']
       note: string
+      companyNote?: string
     }) => ReturnType<typeof api.govt.cancelTrip>
   > = {
-    report: (input) => api.govt.reports.create({ manifestId: trip.id, ...input }),
+    report: ({ reason, note }) => api.govt.reports.create({ manifestId: trip.id, reason, note }),
     dismiss: ({ note }) => api.govt.reports.dismiss(open!.id, { note }),
     revoke: (input) => api.govt.reports.revoke(open!.id, input),
     cancel: (input) => api.govt.cancelTrip(trip.id, input)
@@ -76,19 +78,45 @@ function ReviewPanel({
                 date: format.dateTime(decision.decidedAt)
               })}
             </span>
-            <span>
-              <span className="font-medium">{t('review.decision.reason')}: </span>
-              {t(`review.reasons.${decision.reason}`)}
-            </span>
-            <span>
-              <span className="font-medium">{t('review.decision.note')}: </span>
-              <bdi className="whitespace-pre-line">{decision.note}</bdi>
-            </span>
+            {decision.reason && (
+              <span>
+                <span className="font-medium">{t('review.decision.reason')}: </span>
+                {t(`review.reasons.${decision.reason}`)}
+              </span>
+            )}
+            {decision.note && (
+              <span>
+                <span className="font-medium">{t('review.decision.internalNote')}: </span>
+                <bdi className="whitespace-pre-line">{decision.note}</bdi>
+              </span>
+            )}
+            {decision.companyNote && (
+              <span>
+                <span className="font-medium">
+                  {t(govt ? 'review.decision.companyNote' : 'review.decision.message')}:{' '}
+                </span>
+                <bdi className="whitespace-pre-line">{decision.companyNote}</bdi>
+              </span>
+            )}
             {decision.decidedBy && (
               <span className="text-xs text-red-800/80">
                 {t('review.decision.by', { name: decision.decidedBy })}
               </span>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* The company: under review, and nothing more */}
+      {!govt && underReview && !decision && (
+        <div
+          className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          role="status"
+        >
+          <ShieldAlert size={20} className="mt-0.5 shrink-0" />
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="font-semibold">{t('review.underReview.title')}</span>
+            <span>{t('review.underReview.body')}</span>
           </div>
         </div>
       )}

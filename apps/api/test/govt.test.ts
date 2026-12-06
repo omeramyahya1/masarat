@@ -40,6 +40,8 @@ describe('access', () => {
       ['GET', '/govt/search?query=nile'],
       ['GET', '/govt/trips/1'],
       ['GET', '/govt/charges'],
+      ['GET', '/govt/activity/trips'],
+      ['GET', '/govt/activity/bills'],
       ['POST', '/govt/exports']
     ]) {
       expect((await owner.call(method, path, method === 'POST' ? {} : undefined)).status).toBe(403)
@@ -65,7 +67,7 @@ describe('access', () => {
     expect((await agent.call('GET', '/govt/users')).status).toBe(403)
     const me = (await agent.call('GET', '/auth/me')).body.user
     expect(me).toMatchObject({ kind: 'govt', company: null, role: { key: 'govt_agent' } })
-    expect(me.permissions).toEqual(['govt.search', 'govt.reports.create'])
+    expect(me.permissions).toEqual(['govt.search', 'govt.activity', 'govt.reports.create'])
   })
 })
 
@@ -282,6 +284,39 @@ describe('search', () => {
     const digits = trip.plate.split('/')[1]
     const arabic = digits.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)])
     expect(await found(arabic)).toContain(trip.id)
+  })
+})
+
+describe('activity', () => {
+  test('the latest trips booked and bills issued, newest first, for an agent too', async () => {
+    const trips = await agent.call('GET', '/govt/activity/trips?pageSize=25')
+    expect(trips.status).toBe(200)
+    const page = trips.body.data
+    expect(page.rows.length).toBeGreaterThan(0)
+    expect(page.rows.length).toBeLessThanOrEqual(25)
+    expect(page.total).toBeLessThanOrEqual(SEARCH_CAP)
+    // No drafts: a company may still change or delete them
+    expect(page.rows.every((r: { status: string }) => r.status !== 'draft')).toBe(true)
+    const firstId: number = page.rows[0].manifestId
+    const booked = page.rows.map((r: { createdAt: number }) => r.createdAt)
+    expect(booked).toEqual([...booked].sort((a, b) => b - a))
+    expect(page.rows[0]).toMatchObject({
+      manifestId: expect.any(Number),
+      companyName: expect.any(String),
+      plateNumber: expect.any(String)
+    })
+
+    const bills = (await agent.call('GET', '/govt/activity/bills')).body.data
+    expect(bills.rows.length).toBeGreaterThan(0)
+    const issued = bills.rows.map((r: { createdAt: number }) => r.createdAt)
+    expect(issued).toEqual([...issued].sort((a, b) => b - a))
+    expect(['pending', 'paid', 'cancelled']).toContain(bills.rows[0].status)
+
+    // A page past the end is the last page
+    const last = (await agent.call('GET', '/govt/activity/bills?page=9999&pageSize=100')).body.data
+    expect(last.page).toBe(Math.max(1, Math.ceil(last.total / 100)))
+    // And the agent opens what it lists
+    expect((await agent.call('GET', `/govt/trips/${firstId}`)).status).toBe(200)
   })
 })
 

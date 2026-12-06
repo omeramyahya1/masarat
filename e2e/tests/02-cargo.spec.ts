@@ -1,5 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
-import { ACCOUNTS, URLS, apiAs, authorizedTrip, cargoTrip, localTime, logIn } from './support'
+import {
+  ACCOUNTS,
+  URLS,
+  apiAs,
+  authorizedTrip,
+  cargoTrip,
+  fillDateTime,
+  localTime,
+  logIn
+} from './support'
 
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n')
 
@@ -34,8 +43,8 @@ test.describe('Clerk: cargo trips', () => {
     await page.getByLabel('Driver').selectOption({ index: 1 })
     await page.getByLabel('Origin').selectOption({ label: 'Khartoum' })
     await page.getByLabel('Destination').selectOption({ label: 'Port Sudan' })
-    await page.getByLabel('Departure').fill(localTime(1))
-    await page.getByLabel('Estimated arrival').fill(localTime(2))
+    await fillDateTime(page, 'Departure', localTime(1))
+    await fillDateTime(page, 'Estimated arrival', localTime(2))
     const names = page.getByLabel('Name (person or company)')
     const addresses = page.getByLabel('Address')
     const phones = page.getByLabel('Phone number')
@@ -47,7 +56,7 @@ test.describe('Clerk: cargo trips', () => {
     await phones.nth(1).fill('0911000002')
     await page.getByLabel('Item 1 cargo category').selectOption({ index: 1 })
     await page.getByLabel('Item 1 name').fill('Cement')
-    await page.getByLabel('Item 1 weight').fill('12')
+    await page.getByLabel('Item 1 total weight').fill('12')
     await page.getByLabel('Item 1 packing type').fill('Sacks')
     await page.getByLabel('Item 1 number of packages').fill('240')
     await page.getByRole('button', { name: 'Save trip' }).click()

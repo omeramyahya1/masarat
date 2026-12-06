@@ -13,8 +13,9 @@ import {
   type CargoUnit
 } from '@masarat/shared/fleet'
 import { useFormat } from '@masarat/ui/lib/format'
-import { NumberField } from '@masarat/ui/components/form/fields'
+import { FieldError, NumberField } from '@masarat/ui/components/form/fields'
 import { newItemDraft, type ItemDraft } from './itemDrafts'
+import type { ItemField } from './tripValidation'
 
 interface CargoItemsEditorProps {
   items: ItemDraft[]
@@ -27,25 +28,32 @@ interface CargoItemsEditorProps {
   capacity: number
   // Packing types the owner used before, suggested next to the common ones
   usedPackingTypes: readonly string[]
+  // Translation keys of what's wrong, by item key and field
+  errors?: Record<number, Partial<Record<ItemField, string>>>
   onChange: (items: ItemDraft[]) => void
 }
 
-// A small label directly above one of an item's inputs
+// A small label directly above one of an item's inputs, and what's wrong with it below
 function Labeled({
   htmlFor,
   text,
+  error,
   children
 }: {
   htmlFor: string
   text: string
+  // Translation key of what's wrong with the input, shown under it
+  error?: string
   children: React.ReactNode
 }): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <label htmlFor={htmlFor} className="text-xs font-medium text-stone-500">
         {text}
       </label>
       {children}
+      <FieldError id={`${htmlFor}-error`} message={error ? t(error) : null} />
     </div>
   )
 }
@@ -62,6 +70,7 @@ function CargoItemsEditor({
   total,
   capacity,
   usedPackingTypes,
+  errors = {},
   onChange
 }: CargoItemsEditorProps): React.JSX.Element {
   const { t } = useTranslation()
@@ -89,17 +98,29 @@ function CargoItemsEditor({
         {items.map((item, index) => {
           const n = format.number(index + 1)
           const id = (field: string): string => idOf(item.key, field)
+          const rowErrors = errors[item.key] ?? {}
+          const invalid = (field: ItemField): true | undefined =>
+            rowErrors[field] ? true : undefined
+          // The error under a field, as its description (Labeled gives it this id)
+          const errorOf = (field: ItemField, input: string): string | undefined =>
+            rowErrors[field] ? `${id(input)}-error` : undefined
           return (
             <li
               key={item.key}
               className="flex flex-col gap-2 rounded-lg border border-stone-200 bg-stone-50/60 p-3"
             >
               <div className={ROW}>
-                <Labeled htmlFor={id('type')} text={t('trips.items.type')}>
+                <Labeled
+                  htmlFor={id('type')}
+                  text={t('trips.items.type')}
+                  error={rowErrors.cargoType}
+                >
                   <select
                     id={id('type')}
                     className="input"
                     aria-label={t('trips.items.typeOf', { n })}
+                    aria-invalid={invalid('cargoType')}
+                    aria-describedby={errorOf('cargoType', 'type')}
                     value={item.cargoType}
                     onChange={(e) => update(item.key, { cargoType: e.target.value as CargoType })}
                   >
@@ -113,21 +134,29 @@ function CargoItemsEditor({
                     ))}
                   </select>
                 </Labeled>
-                <Labeled htmlFor={id('name')} text={t('trips.items.name')}>
+                <Labeled htmlFor={id('name')} text={t('trips.items.name')} error={rowErrors.name}>
                   <input
                     id={id('name')}
                     className="input"
                     aria-label={t('trips.items.nameOf', { n })}
+                    aria-invalid={invalid('name')}
+                    aria-describedby={errorOf('name', 'name')}
                     placeholder={t(`trips.items.namePlaceholder.${unit}`)}
                     maxLength={MAX_ITEM_NAME_LENGTH}
                     value={item.name}
                     onChange={(e) => update(item.key, { name: e.target.value })}
                   />
                 </Labeled>
-                <Labeled htmlFor={id('quantity')} text={t('trips.items.quantity')}>
+                <Labeled
+                  htmlFor={id('quantity')}
+                  text={t('trips.items.quantity')}
+                  error={rowErrors.quantity}
+                >
                   <NumberField
                     id={id('quantity')}
                     ariaLabel={t('trips.items.quantityOf', { n })}
+                    invalid={invalid('quantity')}
+                    describedBy={errorOf('quantity', 'quantity')}
                     value={item.quantity}
                     allowDecimal
                     maxDigits={9}
@@ -174,10 +203,16 @@ function CargoItemsEditor({
                     onChange={(e) => update(item.key, { packingType: e.target.value })}
                   />
                 </Labeled>
-                <Labeled htmlFor={id('packages')} text={t('trips.items.packageCount')}>
+                <Labeled
+                  htmlFor={id('packages')}
+                  text={t('trips.items.packageCount')}
+                  error={rowErrors.packageCount}
+                >
                   <NumberField
                     id={id('packages')}
                     ariaLabel={t('trips.items.packageCountOf', { n })}
+                    invalid={invalid('packageCount')}
+                    describedBy={errorOf('packageCount', 'packages')}
                     placeholder={t('trips.items.packageCountPlaceholder')}
                     value={item.packageCount}
                     maxDigits={7}

@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { EllipsisVertical } from 'lucide-react'
+import { POPOVER_CLASS, placeNear } from '../../lib/popover'
 
 export interface MenuItem {
   label: ReactNode
@@ -15,31 +16,56 @@ interface MenuProps {
   trigger?: ReactNode
 }
 
-// Button with a small popover menu; closes on outside click, Escape or selection
+// Button with a small popover menu; closes on outside click, Escape, scrolling or selection.
+// The menu is a popover, drawn in the top layer, so a table that scrolls (overflow) or a short
+// card never cuts it off.
 function Menu({ label, items, trigger }: MenuProps): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLUListElement>(null)
   const menuId = useId()
+
+  useLayoutEffect(() => {
+    const menu = menuRef.current
+    const button = buttonRef.current
+    if (!open || !menu || !button) return
+    menu.showPopover?.()
+    placeNear(menu, button)
+    return () => {
+      if (menu.matches?.(':popover-open')) menu.hidePopover()
+    }
+  }, [open])
 
   useEffect(() => {
     if (!open) return
+    const close = (): void => setOpen(false)
     const onPointerDown = (e: PointerEvent): void => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false)
+      if (!rootRef.current?.contains(e.target as Node)) close()
     }
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape') close()
+    }
+    // A fixed menu would stay put while its button moves away
+    const onScroll = (e: Event): void => {
+      if (!menuRef.current?.contains(e.target as Node)) close()
     }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', close)
     return (): void => {
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', close)
     }
   }, [open])
 
   return (
     <div ref={rootRef} className="relative">
       <button
+        ref={buttonRef}
         type="button"
         className={trigger ? 'btn btn-secondary btn-sm' : 'icon-btn'}
         aria-label={trigger ? undefined : label}
@@ -52,10 +78,12 @@ function Menu({ label, items, trigger }: MenuProps): React.JSX.Element {
       </button>
       {open && (
         <ul
+          ref={menuRef}
           id={menuId}
           role="menu"
           aria-label={label}
-          className="card absolute end-0 top-full z-10 mt-1 min-w-48 overflow-hidden py-1 shadow-lg"
+          popover="manual"
+          className={`${POPOVER_CLASS} min-w-48 overflow-x-hidden px-0 py-1 text-stone-900`}
         >
           {items.map((item, index) => (
             <li key={index} role="none">

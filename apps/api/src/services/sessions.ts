@@ -2,7 +2,7 @@
 // its SHA-256, the user and the times. A session ends after IDLE_MS without a request or
 // ABSOLUTE_MS after login, whichever comes first, and right away when the account is disabled.
 import { createHash, randomBytes } from 'crypto'
-import { and, eq, inArray, lt, ne, or } from 'drizzle-orm'
+import { and, eq, inArray, isNull, lt, ne, or } from 'drizzle-orm'
 import { getDb, loginAttempts, sessions, users, type User } from '../db'
 
 export const IDLE_MS = 2 * 60 * 60 * 1000
@@ -40,6 +40,41 @@ export async function createSession(
       userAgent: client.userAgent?.slice(0, 300) ?? null
     })
   return token
+}
+
+// A login's session, made only if the account still has the password the login just verified and
+// is enabled. A password reset that commits between the check and this would otherwise leave a
+// session for the old password, which its "sign out everywhere" ran too early to remove. The user's
+// row is read FOR SHARE: a reset already holding it makes this wait and then see the new hash (no
+// session); one that comes after waits for this, and its session delete then removes the new one.
+export async function createSessionIfCurrent(
+  userId: number,
+  passwordHash: string,
+  client: ClientInfo,
+  now = new Date()
+): Promise<string | null> {
+  const token = randomBytes(32).toString('base64url')
+  const created = await getDb().transaction(async (tx) => {
+    const [current] = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(
+        and(eq(users.id, userId), eq(users.passwordHash, passwordHash), isNull(users.disabledAt))
+      )
+      .for('share')
+    if (!current) return false
+    await tx.insert(sessions).values({
+      id: hashToken(token),
+      userId,
+      createdAt: now,
+      lastSeenAt: now,
+      expiresAt: new Date(now.getTime() + ABSOLUTE_MS),
+      ip: client.ip,
+      userAgent: client.userAgent?.slice(0, 300) ?? null
+    })
+    return true
+  })
+  return created ? token : null
 }
 
 // The signed-in user for a cookie token, or null if the session is unknown, expired or its account

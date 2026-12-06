@@ -12,7 +12,7 @@ this folder. Use bun, not npm. 1.x was the old Electron MVP (SQLite, its own cop
 
 ## How it works
 
-- **Main process** (`src/main`): `index.ts` (app lifecycle, splash, update check), `runtime.ts`
+- **Main process** (`src/main`): `index.ts` (app lifecycle, splash), `updater.ts` (updates), `runtime.ts`
   (imported first: the API's environment and a small `globalThis.Bun` shim), `startup.ts` (what
   `apps/api/src/index.ts` and the export worker do on a server: migrate, seed the demo data,
   schedule the jobs, run the export worker, serve), `windows.ts`, `print.ts`, `ports.ts`.
@@ -94,5 +94,16 @@ this folder. Use bun, not npm. 1.x was the old Electron MVP (SQLite, its own cop
 
 - **If a run fails**: fix the problem, then Actions → _Release_ → _Run workflow_ with the tag. It
   reuses the draft. If the fix needs new code, bump the version instead.
-- electron-updater reads `latest-linux.yml` / `latest.yml` from the latest published release. It
-  downloads in the background and offers a restart.
+- **Updates** (`src/main/updater.ts`): electron-updater reads `latest-linux.yml` / `latest.yml`
+  from the latest published release, at start and whenever the user presses _Check for updates_.
+  It downloads in the background; when it's done the page asks to restart (or it installs when
+  the app closes).
+  - The control is the web apps' own header (`UpdateControl` in `packages/ui`, next to the
+    language switch), through the preload's `masaratDesktop.updater` (`state`, `check`,
+    `install`, `onStatus`). In a browser that bridge doesn't exist and the control renders
+    nothing. The window moves between the web apps, so each page asks the main process for the
+    current state when it loads.
+  - Only the installed Windows app and the AppImage update. The portable `.exe` and an unpacked
+    build answer "Updates work in the installed app only".
+  - The header badge shows the desktop's version: `build-web.ts` builds the web apps with
+    `VITE_APP_VERSION` set to this package's version.

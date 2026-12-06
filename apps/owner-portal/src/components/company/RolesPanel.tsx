@@ -16,11 +16,12 @@ import {
   type CompanyPermission,
   type RoleScope
 } from '@masarat/shared/permissions'
-import { FormAlert, TextField } from '@masarat/ui/components/form/fields'
+import { FieldError, FormAlert, TextField } from '@masarat/ui/components/form/fields'
 import Modal from '@masarat/ui/components/ui/Modal'
 import { useRoleName } from '@masarat/ui/lib/account'
 import { useFormat } from '@masarat/ui/lib/format'
 import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
+import { fieldErrorsOf, isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
 import { api } from '@masarat/api-client'
 
 // A role's name, reach and permissions, ticked group by group. Ticking a "manage" or "edit"
@@ -46,6 +47,26 @@ function RoleDialog({
   )
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<MemberErrorCode | null>(null)
+  const { ref, reveal } = useRevealErrors<HTMLFormElement>()
+  const values = { name, scope, permissions: [...permissions].sort() }
+  // Editing: nothing to save until something changed
+  const [initial] = useState(values)
+  const changed = !role || isDirty(initial, values)
+  const fieldError = fieldErrorsOf(
+    error && t(`members.errors.${error}`),
+    error,
+    { role_name_taken: 'name', invalid_role: 'permissions' },
+    {
+      required: ['name', 'permissions'],
+      empty: (field) => (field === 'name' ? !name.trim() : permissions.length === 0),
+      text: t('common.required')
+    }
+  )
+  const permissionsError = fieldError('permissions')
+  const fail = (code: MemberErrorCode): void => {
+    setError(code)
+    reveal()
+  }
 
   const toggle = (permission: CompanyPermission, on: boolean): void =>
     setPermissions((current) =>
@@ -54,7 +75,7 @@ function RoleDialog({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
-    if (!name.trim() || permissions.length === 0) return setError('missing_fields')
+    if (!name.trim() || permissions.length === 0) return fail('missing_fields')
     setPending(true)
     setError(null)
     try {
@@ -63,9 +84,9 @@ function RoleDialog({
         ? await api.company.updateRole(role.id, input)
         : await api.company.addRole(input)
       if (result.ok) return onSaved()
-      if (mounted.current) setError(result.error)
+      if (mounted.current) fail(result.error)
     } catch {
-      if (mounted.current) setError('unknown')
+      if (mounted.current) fail('unknown')
     }
     if (mounted.current) setPending(false)
   }
@@ -75,13 +96,14 @@ function RoleDialog({
       <h2 id={titleId} className="mb-4 text-lg font-semibold">
         {t(role ? 'roles.form.editTitle' : 'roles.form.title')}
       </h2>
-      <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+      <form ref={ref} className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
         {error && <FormAlert message={t(`members.errors.${error}`)} />}
         <TextField
           label={t('roles.form.name')}
           maxLength={MAX_ROLE_NAME_LENGTH}
           dir="auto"
           autoFocus
+          error={fieldError('name')}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -106,6 +128,7 @@ function RoleDialog({
         </fieldset>
         <fieldset className="flex flex-col gap-3">
           <legend className="label mb-1">{t('roles.form.permissions')}</legend>
+          <FieldError message={permissionsError} />
           {Object.entries(COMPANY_PERMISSION_GROUPS).map(([group, list]) => (
             <div key={group} className="rounded-lg border border-stone-200 p-3">
               <p className="mb-2 text-xs font-semibold text-stone-600">
@@ -120,6 +143,7 @@ function RoleDialog({
                     <input
                       type="checkbox"
                       className="size-4 accent-brand-700"
+                      aria-invalid={permissionsError ? true : undefined}
                       checked={permissions.includes(permission)}
                       onChange={(e) => toggle(permission, e.target.checked)}
                     />
@@ -134,7 +158,7 @@ function RoleDialog({
           <button type="button" className="btn btn-secondary" disabled={pending} onClick={onClose}>
             {t('common.cancel')}
           </button>
-          <button type="submit" className="btn btn-primary" disabled={pending}>
+          <button type="submit" className="btn btn-primary" disabled={pending || !changed}>
             {pending && <LoaderCircle size={16} className="animate-spin" />}
             {t('roles.form.save')}
           </button>

@@ -223,6 +223,12 @@ export const govtSearchQuerySchema = z.object({
   pageSize: optionalQuery(queryInt)
 })
 
+// The Activity section's pages (the latest trips and bills)
+export const activityQuerySchema = z.object({
+  page: optionalQuery(queryInt),
+  pageSize: optionalQuery(queryInt)
+})
+
 // --- Government: dashboard, exports, settings, charges ------------------------------------------
 
 // Longest custom range (about 5 years)
@@ -340,11 +346,19 @@ export const reportSchema = shape<ReportInput>()(
 export const dismissSchema = shape<DismissInput>()(z.object({ note: reviewNote }))
 
 export const decisionSchema = shape<DecisionInput>()(
-  z.object({ reason: z.enum(REPORT_REASONS).optional(), note: reviewNote })
+  z.object({
+    reason: z.enum(REPORT_REASONS).optional(),
+    note: reviewNote,
+    companyNote: reviewNote.optional()
+  })
 )
 
 export const cancelTripSchema = shape<CancelTripInput>()(
-  z.object({ reason: z.enum(REPORT_REASONS), note: reviewNote })
+  z.object({
+    reason: z.enum(REPORT_REASONS),
+    note: reviewNote,
+    companyNote: reviewNote.optional()
+  })
 )
 
 export const reportListQuerySchema = shape<ReportListQuery>()(

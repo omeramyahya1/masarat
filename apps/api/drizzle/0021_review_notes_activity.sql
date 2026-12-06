@@ -1,0 +1,6 @@
+-- A decision's optional message to the company (trip_decisions.company_note; the note stays the
+-- government's), and the government's Activity section permission. The permission CHECK only
+-- widens, so it's added NOT VALID, without reading the table.
+ALTER TABLE "role_permissions" DROP CONSTRAINT "role_permissions_permission_check";--> statement-breakpoint
+ALTER TABLE "trip_decisions" ADD COLUMN "company_note" text;--> statement-breakpoint
+ALTER TABLE "role_permissions" ADD CONSTRAINT "role_permissions_permission_check" CHECK ("role_permissions"."permission" IN ('trips.view', 'trips.edit', 'trips.bill', 'templates.use', 'templates.manage', 'fleet.view', 'fleet.manage', 'drivers.view', 'drivers.manage', 'company.profile', 'branches.manage', 'members.manage', 'roles.manage', 'govt.dashboard', 'govt.search', 'govt.exports', 'govt.charges', 'govt.settings', 'govt.users', 'govt.reports.create', 'govt.reports.review', 'govt.activity', 'ops.business', 'ops.fee', 'ops.statements', 'ops.system')) NOT VALID;

@@ -61,6 +61,8 @@ export const queryKeys = {
   search: (params: unknown) => ['govt', 'search', params] as const,
   charges: ['govt', 'charges'] as const,
   reports: (params: unknown) => ['govt', 'reports', params] as const,
+  // The Activity section's latest trips or bills, a page
+  activity: (tab: string, params: unknown) => ['govt', 'activity', tab, params] as const,
   settings: ['govt', 'settings'] as const,
   // The account's latest data export (queued, being prepared, or done)
   exportJob: ['govt', 'exportJob'] as const,
@@ -87,13 +89,14 @@ export async function tripChanged(id?: number): Promise<void> {
 }
 
 // After a report, a dismissal, a revocation or a cancellation (the government's side): the trip's
-// page takes the answer, and the reports, the search results and the dashboard (pending bills,
+// page takes the answer, and the reports, the search results, the activity and the dashboard (pending bills,
 // trip counts) refresh. The company's own cache sees the change on its next refresh.
 export async function reviewChanged(details: TripDetails): Promise<void> {
   queryClient.setQueryData(queryKeys.trip('govt', details.trip.id), details)
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: ['govt', 'reports'] }),
     queryClient.invalidateQueries({ queryKey: ['govt', 'search'] }),
+    queryClient.invalidateQueries({ queryKey: ['govt', 'activity'] }),
     queryClient.invalidateQueries({ queryKey: ['govt', 'dashboard'] })
   ])
 }

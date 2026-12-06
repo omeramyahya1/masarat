@@ -11,6 +11,7 @@ import {
   TextField
 } from '@masarat/ui/components/auth/fields'
 import { useAuthSubmit } from '@masarat/ui/components/auth/useAuthSubmit'
+import { fieldErrorsOf, useRevealErrors } from '@masarat/ui/lib/formErrors'
 import { api } from '@masarat/api-client'
 
 interface LoginFormProps {
@@ -24,31 +25,46 @@ function LoginForm({ demoMode, onAuthenticated }: LoginFormProps): React.JSX.Ele
   const { t } = useTranslation()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const { error, pending, setError, submit } = useAuthSubmit(onAuthenticated)
+  const { ref, reveal } = useRevealErrors<HTMLFormElement>()
+  const { error, pending, setError, submit } = useAuthSubmit(onAuthenticated, reveal)
+  // A wrong username or password isn't pinned on either field: which one is wrong isn't told
+  const fieldError = fieldErrorsOf(
+    error && t(`auth.errors.${error}`),
+    error,
+    {},
+    {
+      required: ['username', 'password'],
+      empty: (field) => (field === 'username' ? !username.trim() : !password),
+      text: t('common.required')
+    }
+  )
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
     if (!username.trim() || !password) {
       setError('missing_fields')
+      reveal()
       return
     }
     submit(() => api.auth.logIn({ username, password }))
   }
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+    <form ref={ref} className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
       {error && <FormError code={error} />}
       <TextField
         label={t('auth.fields.username')}
         autoComplete="username"
         ltr
         autoFocus
+        error={fieldError('username')}
         value={username}
         onChange={(e) => setUsername(e.target.value)}
       />
       <PasswordField
         label={t('auth.fields.password')}
         autoComplete="current-password"
+        error={fieldError('password')}
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />

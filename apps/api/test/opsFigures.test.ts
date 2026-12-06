@@ -1,6 +1,8 @@
 // The platform operators' figures and tools: the platform admin's overview and trips, the monthly
 // revenue statement (built by the export worker), and the developer's status page; and who may see
 // which.
+import { publishWorkerConfig, whereTo, withoutCredentials } from '../src/services/configSummary'
+import { config } from '../src/config'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import ExcelJS from 'exceljs'
 import { STATEMENT_LABEL_KEYS } from '@masarat/shared/ops'
@@ -267,5 +269,32 @@ describe('the system', () => {
       'logs.cleanup',
       'exports.sweep'
     ])
+  })
+
+  test('the settings each process runs with, never a password or key', async () => {
+    await publishWorkerConfig()
+    const { api, workers } = (await opsDev.call('GET', '/ops/system')).body.data.config
+    expect(api.role).toBe('api')
+    const setting = (name: string): string | undefined =>
+      api.settings.find((s: { name: string }) => s.name === name)?.value
+    expect(setting('MAX_IN_FLIGHT')).toBe(String(config.maxInFlight))
+    // Where the database is, without who connects or with what
+    expect(setting('DATABASE_URL')).toBe(whereTo(config.databaseUrl))
+    // No credentials in any connection setting, no key settings at all
+    const values: string[] = api.settings.map((s: { value: string }) => s.value)
+    expect(values.some((v) => v.includes('@'))).toBe(false)
+    // A web address given with a user and password shows without them
+    expect(withoutCredentials('https://user:secret@ops.example.com')).toBe(
+      'https://ops.example.com'
+    )
+    const db = new URL(config.databaseUrl)
+    expect(values.some((v) => v.includes(`${db.username}:${db.password}`))).toBe(false)
+    const names: string[] = api.settings.map((s: { name: string }) => s.name)
+    for (const secret of ['MIGRATION_DATABASE_URL', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY']) {
+      expect(names).not.toContain(secret)
+    }
+    // The export worker's own, published in Redis
+    expect(workers).toHaveLength(1)
+    expect(workers[0]).toMatchObject({ role: 'exports' })
   })
 })

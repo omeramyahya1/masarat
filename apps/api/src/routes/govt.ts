@@ -2,6 +2,7 @@
 // read-only with its attachments, the tax settings, the data export, and the demo regenerate
 import { Hono } from 'hono'
 import {
+  activityQuerySchema,
   cancelTripSchema,
   chargeSchema,
   dashboardRequestSchema,
@@ -31,6 +32,7 @@ import {
 } from '../services/exportQueue'
 import { objectStore } from '../services/storage'
 import { searchTrips } from '../services/govtTrips'
+import { latestBills, latestTrips } from '../services/govtActivity'
 import { createCharge, getChargesView, updateCharge } from '../services/charges'
 import { cancelTrip } from '../services/reviews'
 import { getSettings, updateSettings } from '../services/settings'
@@ -95,11 +97,26 @@ export const govtRoutes = new Hono<AppEnv>()
     query(govtSearchQuerySchema),
     async (c) => send(c, await searchTrips(c.req.valid('query')))
   )
-  // Opened from the search, the dashboard's latest bills and the Reports section
+  // The Activity section: what's being booked and billed, without revenue figures
+  .get(
+    '/activity/trips',
+    doc(G, 'The latest trips booked across every company (paged, capped at 1,000)'),
+    requirePermission('govt.activity'),
+    query(activityQuerySchema),
+    async (c) => send(c, { ok: true, data: await latestTrips(c.req.valid('query')) })
+  )
+  .get(
+    '/activity/bills',
+    doc(G, 'The latest bills issued across every company (paged, capped at 1,000)'),
+    requirePermission('govt.activity'),
+    query(activityQuerySchema),
+    async (c) => send(c, { ok: true, data: await latestBills(c.req.valid('query')) })
+  )
+  // Opened from the search, the dashboard's latest bills, the Activity section and Reports
   .get(
     '/trips/:id',
     doc(G, 'Any trip, read-only'),
-    requirePermission('govt.search', 'govt.dashboard', 'govt.reports.review'),
+    requirePermission('govt.search', 'govt.dashboard', 'govt.activity', 'govt.reports.review'),
     async (c) => {
       const id = idParam(c)
       return id === null ? fail(c, 'manifest_not_found') : send(c, await getTripDetails(null, id))
@@ -108,7 +125,7 @@ export const govtRoutes = new Hono<AppEnv>()
   .get(
     '/documents/:id/file',
     doc(G, 'A trip attachment’s file'),
-    requirePermission('govt.search', 'govt.dashboard', 'govt.reports.review'),
+    requirePermission('govt.search', 'govt.dashboard', 'govt.activity', 'govt.reports.review'),
     async (c) => {
       const id = idParam(c)
       return await sendFile(c, id === null ? undefined : await findOwnedDocumentFile(null, id))

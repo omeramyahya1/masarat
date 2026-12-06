@@ -28,7 +28,6 @@ import {
   calculateTicketPrice,
   estimateRoadKm
 } from '@masarat/shared/tax'
-import { normalizeIdNumber } from '@masarat/shared/passengers'
 import {
   addMinutes,
   sudanInstant,
@@ -41,12 +40,15 @@ import { useAccount, useCan } from '@masarat/ui/lib/account'
 import { useFormat } from '@masarat/ui/lib/format'
 import { plateValueToString, type PlateValue } from '@masarat/ui/lib/plateValue'
 import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
+import { useRevealErrors } from '@masarat/ui/lib/formErrors'
 import {
+  FieldError,
   FieldLabel,
   FormAlert,
   SelectField,
   SubmitButton
 } from '@masarat/ui/components/form/fields'
+import { DateTimeField } from '@masarat/ui/components/form/DateField'
 import PlateBadge from '@masarat/ui/components/fleet/PlateBadge'
 import CargoItemsEditor from './CargoItemsEditor'
 import DocumentsField, { type DocumentDraft } from './DocumentsField'
@@ -55,12 +57,14 @@ import PartyFields from './PartyFields'
 import TrailersField from './TrailersField'
 import { fitItemsTo, newItemDraft, type ItemDraft } from './itemDrafts'
 import PassengersEditor from './PassengersEditor'
+import { newPassengerDraft, type PassengerDraft } from './passengerDrafts'
 import {
-  newPassengerDraft,
-  orphanInfants,
-  seatConflicts,
-  type PassengerDraft
-} from './passengerDrafts'
+  NO_TRIP_ERRORS,
+  fieldOfServerError,
+  hasTripErrors,
+  validateTrip,
+  type TripField
+} from './tripValidation'
 import TaxBreakdown from '@masarat/ui/components/trips/TaxBreakdown'
 import { api } from '@masarat/api-client'
 
@@ -190,6 +194,9 @@ function TripForm({
   const error = saveError ?? errorCode<FleetErrorCode>(vehiclesQuery.error)
   const [pending, setPending] = useState(false)
   const mounted = useMountedRef()
+  // Fields are checked once the member tries to save, then again as they fix them
+  const [attempted, setAttempted] = useState(false)
+  const { ref: formRef, reveal } = useRevealErrors<HTMLFormElement>()
 
   const vehicle = vehicles?.find((v) => String(v.id) === vehicleId)
   // A bus carries passengers; anything else cargo
@@ -216,7 +223,6 @@ function TripForm({
   const quantityValue = totalInVehicleUnit(
     parsedItems.filter((item) => item.quantity > 0 && Number.isFinite(item.quantity))
   )
-  const overCapacity = Boolean(vehicle && quantityValue > vehicle.capacity)
 
   const cityOptions = useMemo(
     () =>
@@ -260,6 +266,49 @@ function TripForm({
   // Previewed with today's percentages and fees; the bill uses the ones current when it's issued
   const taxes = calculateCharges(tripCost ?? 0, reference.charges, category)
 
+  const validate = (): ReturnType<typeof validateTrip> =>
+    validateTrip({
+      needsBranch: !ownBranch,
+      branchId,
+      vehicleId,
+      vehicle: vehicle ?? null,
+      passengerTrip,
+      originId,
+      destinationId,
+      departureAt,
+      arrivalAt,
+      trailers,
+      items,
+      itemsTotal: quantityValue,
+      passengers,
+      shipper,
+      receiver
+    })
+  const errors = attempted ? validate() : NO_TRIP_ERRORS
+  const invalidFields = hasTripErrors(errors)
+  // An error from the API that points at one field marks it too. A branch member has no branch
+  // field (their own branch is fixed), so its error (a closed branch) stays in the banner
+  const pointedAt = saveError ? fieldOfServerError(saveError) : null
+  const serverField = pointedAt === 'branch' && ownBranch ? null : pointedAt
+  const fieldError = (field: TripField): string | null => {
+    const key = errors.fields[field]
+    if (key) return t(key)
+    return serverField === field && saveError ? t(`fleet.errors.${saveError}`) : null
+  }
+  const translated = (map: Record<number, string>): Record<number, string> =>
+    Object.fromEntries(Object.entries(map).map(([k, v]) => [k, t(v)]))
+  // The banner: the API's error, or a pointer to the fields marked below
+  const alert =
+    saveError && !serverField
+      ? t(`fleet.errors.${saveError}`)
+      : invalidFields || serverField
+        ? errors.form && Object.keys(errors.fields).length === 0
+          ? t(`fleet.errors.${errors.form}`)
+          : t('common.fixHighlighted')
+        : error
+          ? t(`fleet.errors.${error}`)
+          : null
+
   const handleVehicleChange = (id: string): void => {
     setVehicleId(id)
     const next = vehicles?.find((v) => String(v.id) === id)
@@ -288,38 +337,17 @@ function TripForm({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
-    if (!ownBranch && !branchId) return setError('branch_required')
-    if (!vehicle || !origin || !destination || !departureAt) {
-      setError('missing_fields')
+    setAttempted(true)
+    if (hasTripErrors(validate()) || !vehicle || !origin || !destination) {
+      setError(null)
+      reveal()
       return
     }
-    if (origin.id === destination.id) return setError('same_route')
-    const arrival = sudanInstant(arrivalAt)
-    if (departure === null || arrival === null) return setError('invalid_date')
-    if (arrival <= departure) return setError('invalid_arrival')
-    if (passengerTrip) {
-      if (seatConflicts(passengers).size > 0) return setError('seat_taken')
-      if (orphanInfants(passengers).size > 0) return setError('invalid_passengers')
-      if (tickets > vehicle.capacity) return setError('over_capacity')
-      const invalid = passengers.some(
-        (p) =>
-          !p.fullName.trim() ||
-          !p.seatNo ||
-          (p.idNumber.trim() !== '' && !normalizeIdNumber(p.idType, p.idNumber))
-      )
-      if (invalid) return setError('invalid_passengers')
-    } else {
-      if (countedItems.length !== parsedItems.length || parsedItems.some((item) => !item.name)) {
-        return setError('invalid_items')
-      }
-      if (overCapacity) return setError('over_capacity')
-    }
-    // Trailer rows left completely empty are dropped; any other row has to be a valid plate
-    const trailerPlates = trailers
-      .filter((p) => p.code || p.series || p.number)
-      .map(plateValueToString)
-    if (trailerPlates.some((plate) => plate === null)) return setError('invalid_trailer')
-    if (parsedItems.some((item) => item.packageCount === 0)) return setError('invalid_items')
+    // Trailer rows left completely empty are dropped (the others were checked above); a bus has
+    // none, even if rows were typed while a truck was picked
+    const trailerPlates = passengerTrip
+      ? []
+      : trailers.filter((p) => p.code || p.series || p.number).map(plateValueToString)
 
     setError(null)
     setPending(true)
@@ -360,9 +388,15 @@ function TripForm({
       // The user may have left this form (and opened a new one) while the request was in flight
       if (!mounted.current) return
       if (result.ok) onSaved(result.data)
-      else setError(result.error)
+      else {
+        setError(result.error)
+        reveal()
+      }
     } catch {
-      if (mounted.current) setError('unknown')
+      if (mounted.current) {
+        setError('unknown')
+        reveal()
+      }
     } finally {
       if (mounted.current) setPending(false)
     }
@@ -405,11 +439,12 @@ function TripForm({
   return (
     <form
       className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]"
+      ref={formRef}
       onSubmit={handleSubmit}
       noValidate
     >
       <div className="card flex flex-col gap-5 p-6">
-        {error && <FormAlert message={t(`fleet.errors.${error}`)} />}
+        {alert && <FormAlert message={alert} />}
 
         <fieldset className="flex flex-col gap-4">
           <legend className="mb-3 text-sm font-semibold text-stone-800">
@@ -424,6 +459,7 @@ function TripForm({
               label={t('trips.fields.branch')}
               placeholder={t('trips.fields.branchPlaceholder')}
               value={branchId}
+              error={fieldError('branch')}
               options={branches
                 // A closed branch stays listed only for a trip already booked there
                 .filter((b) => b.active || String(b.id) === branchId)
@@ -435,6 +471,7 @@ function TripForm({
             label={t('trips.fields.vehicle')}
             placeholder={t('trips.fields.vehiclePlaceholder')}
             value={vehicleId}
+            error={fieldError('vehicle')}
             options={vehicles.map((v) => ({
               value: String(v.id),
               label: `${format.plate(v.plateNumber)} · ${t(`vehicleTypes.${v.vehicleType}`)}`
@@ -454,7 +491,11 @@ function TripForm({
           {!passengerTrip && (
             <div className="flex flex-col gap-2">
               <span className="label">{t('trips.trailers.title')}</span>
-              <TrailersField value={trailers} onChange={setTrailers} />
+              <TrailersField
+                value={trailers}
+                errors={translated(errors.trailers)}
+                onChange={setTrailers}
+              />
             </div>
           )}
           <DriverField
@@ -509,6 +550,7 @@ function TripForm({
               label={t('trips.fields.origin')}
               placeholder={t('trips.fields.cityPlaceholder')}
               value={originId}
+              error={fieldError('origin')}
               options={cityOptions}
               onChange={(e) => {
                 setOriginId(e.target.value)
@@ -519,6 +561,7 @@ function TripForm({
               label={t('trips.fields.destination')}
               placeholder={t('trips.fields.cityPlaceholder')}
               value={destinationId}
+              error={fieldError('destination')}
               options={cityOptions.filter((c) => c.value !== originId)}
               onChange={(e) => setDestinationId(e.target.value)}
             />
@@ -529,23 +572,25 @@ function TripForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <FieldLabel htmlFor={departureId} label={t('trips.fields.departureAt')} />
-              <input
+              <DateTimeField
                 id={departureId}
-                type="datetime-local"
-                className="input"
+                timeLabel={t('common.timeOf', { field: t('trips.fields.departureAt') })}
+                invalid={Boolean(fieldError('departure'))}
                 value={departureAt}
-                onChange={(e) => setDepartureAt(e.target.value)}
+                onChange={setDepartureAt}
               />
+              <FieldError message={fieldError('departure')} />
             </div>
             <div className="flex flex-col gap-1.5">
               <FieldLabel htmlFor={arrivalId} label={t('trips.fields.arrivalAt')} />
-              <input
+              <DateTimeField
                 id={arrivalId}
-                type="datetime-local"
-                className="input"
+                timeLabel={t('common.timeOf', { field: t('trips.fields.arrivalAt') })}
+                invalid={Boolean(fieldError('arrival'))}
                 value={arrivalAt}
-                onChange={(e) => setArrivalEdited(e.target.value)}
+                onChange={setArrivalEdited}
               />
+              <FieldError message={fieldError('arrival')} />
               {suggested && arrivalEdited !== null && arrivalEdited !== suggested ? (
                 <button
                   type="button"
@@ -594,12 +639,14 @@ function TripForm({
                 <PartyFields
                   legend={t('trips.party.shipper')}
                   value={shipper}
+                  errors={errors.shipper}
                   suggestions={suggestions.parties}
                   onChange={setShipper}
                 />
                 <PartyFields
                   legend={t('trips.party.receiver')}
                   value={receiver}
+                  errors={errors.receiver}
                   suggestions={suggestions.parties}
                   onChange={setReceiver}
                 />
@@ -616,6 +663,7 @@ function TripForm({
             <PassengersEditor
               passengers={passengers}
               seats={vehicle.capacity}
+              errors={errors.passengers}
               onChange={setPassengers}
             />
           </fieldset>
@@ -634,6 +682,7 @@ function TripForm({
                   total={quantityValue}
                   capacity={vehicle.capacity}
                   usedPackingTypes={suggestions.packingTypes}
+                  errors={errors.items}
                   onChange={setItems}
                 />
               ) : (
@@ -643,7 +692,13 @@ function TripForm({
           </fieldset>
         )}
 
-        <div className="flex justify-end gap-2 border-t border-stone-200 pt-5">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 pt-5">
+          {/* Said again next to the button, which is where the member is when they submit */}
+          {alert && (
+            <div className="me-auto">
+              <FieldError message={alert} />
+            </div>
+          )}
           <button type="button" className="btn btn-secondary" onClick={onCancel}>
             {t('common.cancel')}
           </button>

@@ -60,6 +60,17 @@ export function localTime(days: number, hour = 8): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(hour)}:00`
 }
 
+// "YYYY-MM-DD…" as the date fields take it, DD/MM/YYYY
+export const dayText = (iso: string): string =>
+  `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
+
+// A date and time field of the trip form (DateTimeField): the date typed as DD/MM/YYYY, the time
+// as HH:MM in the input named "<label>: time"
+export async function fillDateTime(page: Page, label: string, value: string): Promise<void> {
+  await page.getByLabel(label, { exact: true }).fill(dayText(value))
+  await page.getByLabel(`${label}: time`).fill(value.slice(11, 16))
+}
+
 // A complete cargo trip for the API, on the company's first non-bus vehicle and first driver
 export async function cargoTrip(
   api: APIRequestContext,

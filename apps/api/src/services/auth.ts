@@ -18,7 +18,12 @@ import {
 import { normalizeSudanPhone } from '@masarat/shared/phone'
 import { accountOf } from './access'
 import { checkCarrierDetails, createCompany } from './companies'
-import { createSession, deleteUserSessions, type ClientInfo } from './sessions'
+import {
+  createSession,
+  createSessionIfCurrent,
+  deleteUserSessions,
+  type ClientInfo
+} from './sessions'
 
 // Argon2id with Bun's defaults (OWASP's first choice for password storage)
 export const hashPassword = (password: string): Promise<string> =>
@@ -121,13 +126,31 @@ export async function logIn(
   // Only reported after the password checks out, so it doesn't reveal which usernames exist
   if (found.disabledAt !== null) return { ok: false, error: 'account_disabled' }
 
-  if (found.passwordHash.startsWith('scrypt$')) {
-    await db
+  let passwordHash = found.passwordHash
+  if (passwordHash.startsWith('scrypt$')) {
+    const rehashed = await hashPassword(password)
+    const saved = await db
       .update(users)
-      .set({ passwordHash: await hashPassword(password) })
-      .where(eq(users.id, found.id))
+      .set({ passwordHash: rehashed })
+      .where(and(eq(users.id, found.id), eq(users.passwordHash, found.passwordHash)))
+      .returning({ id: users.id })
+    if (saved.length > 0) passwordHash = rehashed
+    else {
+      // Changed meanwhile: by another login of the same password rehashing it (still valid), or by
+      // a reset (refused below)
+      const [current] = await db
+        .select({ passwordHash: users.passwordHash })
+        .from(users)
+        .where(eq(users.id, found.id))
+      if (!current || !(await verifyPassword(password, current.passwordHash))) {
+        return { ok: false, error: 'invalid_credentials' }
+      }
+      passwordHash = current.passwordHash
+    }
   }
-  const token = await createSession(found.id, client, now)
+  // Only while the password just checked is still the account's: a reset that lands meanwhile wins
+  const token = await createSessionIfCurrent(found.id, passwordHash, client, now)
+  if (!token) return { ok: false, error: 'invalid_credentials' }
   return { ok: true, user: await accountOf(found), token }
 }
 

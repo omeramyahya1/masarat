@@ -41,6 +41,9 @@ import type { Page } from '@masarat/shared/paging'
 import type {
   GovtSearchInput,
   GovtSearchResult,
+  ActivityBill,
+  ActivityQuery,
+  ActivityTrip,
   ManifestVerification,
   TripDetails
 } from '@masarat/shared/billing'
@@ -174,6 +177,11 @@ export interface GovtAPI {
   // Trips of every company by bill ID, receipt/manifest number, trip number, plate, name or route
   // One page of the matches (input.page, input.pageSize)
   search: (input: GovtSearchInput) => Promise<FleetResult<Page<GovtSearchResult>>>
+  // The Activity section: the latest trips booked and bills issued, a page at a time
+  activity: {
+    trips: (query: ActivityQuery) => Promise<FleetResult<Page<ActivityTrip>>>
+    bills: (query: ActivityQuery) => Promise<FleetResult<Page<ActivityBill>>>
+  }
   // Any company's trip, read-only
   getTrip: (manifestId: number) => Promise<FleetResult<TripDetails>>
   // Any trip's attachment, for the preview
@@ -446,6 +454,10 @@ const govt: GovtAPI = {
   dashboardToday: (filters, view) => request('POST', '/govt/dashboard/today', { filters, view }),
   listCompanies: () => request('GET', '/govt/companies'),
   search: (input) => request('GET', `/govt/search${queryString(input)}`),
+  activity: {
+    trips: (query) => request('GET', `/govt/activity/trips${queryString(query)}`),
+    bills: (query) => request('GET', `/govt/activity/bills${queryString(query)}`)
+  },
   getTrip: (id) => request('GET', `/govt/trips/${id}`),
   documentFile: (id) => file(`/govt/documents/${id}/file`),
   exports: {

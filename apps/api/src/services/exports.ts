@@ -476,10 +476,12 @@ function addSheet(
     header: input.labels.columns[dataset]?.[column] ?? column,
     key: column,
     width: DATE_TIME_COLUMNS.has(column) ? 18 : DATE_COLUMNS.has(column) ? 12 : 16,
+    // Shown DD/MM/YYYY like every date in the system; the cells stay dates Excel can sort and
+    // filter (the CSV keeps ISO dates, which any program reads unambiguously)
     style: DATE_TIME_COLUMNS.has(column)
-      ? { numFmt: 'yyyy-mm-dd hh:mm' }
+      ? { numFmt: 'dd/mm/yyyy hh:mm' }
       : DATE_COLUMNS.has(column)
-        ? { numFmt: 'yyyy-mm-dd' }
+        ? { numFmt: 'dd/mm/yyyy' }
         : undefined
   }))
   const header = sheet.getRow(1)

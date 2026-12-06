@@ -13,7 +13,7 @@ import {
   type BucketSize,
   type DashboardView
 } from './analytics'
-import { MANIFEST_STATUSES, type CargoType, type ManifestStatus } from './fleet'
+import { MANIFEST_STATUSES, type CargoType, type ManifestStatus, type PaymentStatus } from './fleet'
 
 export type { BucketSize }
 
@@ -76,7 +76,9 @@ export interface RecentBill {
   // When the bill was issued (ms)
   createdAt: number
   paidAt: number | null
-  status: 'pending' | 'paid'
+  // The payment's own status: waiting, paid, or cancelled by a supervisor (expired and failed
+  // aren't used yet)
+  status: PaymentStatus
   amount: number
   companyName: string
   plateNumber: string

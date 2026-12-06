@@ -1,5 +1,5 @@
 // Before each end-to-end run: a fresh masarat_e2e database, migrated as the owner, with the API's
-// role allowed to log in. The API then seeds the demo data at startup (demo mode), the platform's
+// role allowed to log in, and an empty Redis database (no export queue or rate limits left over). The API then seeds the demo data at startup (demo mode), the platform's
 // two ops accounts among it, so every run starts from the same data.
 import postgres from 'postgres'
 import { E2E } from '../env'
@@ -12,6 +12,10 @@ const admin = postgres({ ...parse(owner), database: 'postgres', onnotice: () => 
 await admin.unsafe(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`)
 await admin.unsafe(`CREATE DATABASE "${database}"`)
 await admin.end()
+
+const redis = new Bun.RedisClient(E2E.redisUrl)
+await redis.send('FLUSHDB', [])
+redis.close()
 
 // The API's migrations, run the way `bun run db:migrate` does
 const proc = Bun.spawn(['bun', 'src/db/migrate.ts'], {

@@ -1,23 +1,23 @@
 // An account of a role only one person may hold, made from the server's shell: the government admin
-// (user:create-admin) and the platform's two operators (ops:create-user). Each role has a unique
-// index that keeps it to one user (migrations 0010 and 0020).
+// and the platform's two operators (user:create, and its older forms user:create-admin and
+// ops:create-user). Each role has a unique index that keeps it to one user (migrations 0010 and
+// 0020).
 //
 // The account gets a temporary password, which its owner replaces at their first login.
-// In production (APP_ENV=production) it is only created when nobody holds the role: replacing that
-// person means taking the role from them by hand first (docs/deployment). In development it
-// upserts: the holder gets the given username, phone and name, a new temporary password, is
-// enabled again and is signed out everywhere.
-import { and, eq, isNull, ne } from 'drizzle-orm'
+// In production (APP_ENV=production) it is only created when nobody holds the role, and refused
+// otherwise: replacing that person means taking the role from them by hand first (CLAUDE.md). In
+// development it only updates: the holder gets the given username, phone and name, a new temporary
+// password, is enabled again and is signed out everywhere. A development database gets its accounts
+// from the demo data (DEMO_MODE=true), or accounts:restore-trial.
+import { and, eq, isNull } from 'drizzle-orm'
 import { USERNAME_PATTERN } from '@masarat/shared/auth'
 import type { BuiltinRoleKey } from '@masarat/shared/permissions'
-import { getDb, isUniqueViolation, roles, sessions, users } from '../db'
+import { getDb, isUniqueViolation, roles, users } from '../db'
 import { accountPhone, hashPassword, isPhoneConflict, phoneTaken } from '../services/auth'
 import { temporaryPassword } from '../services/members'
+import { updateAccount, type Outcome } from './accounts'
 
-export type Outcome =
-  | { ok: true; action: 'created' | 'updated'; username: string; password: string }
-  | { ok: false; message: string }
-
+export type { Outcome } from './accounts'
 export interface SingleAccount {
   kind: 'govt' | 'ops'
   roleKey: BuiltinRoleKey
@@ -55,10 +55,18 @@ export async function createOrUpdateSingleAccount(
     .where(eq(users.roleId, role.id))
     .limit(1)
 
-  const password = temporaryPassword()
-  const passwordHash = await hashPassword(password)
-
   if (!existing) {
+    if (!production) {
+      return {
+        ok: false,
+        message:
+          `No ${account.label} to update. In development this only updates the existing ` +
+          'accounts: start the API with DEMO_MODE=true, or run accounts:restore-trial, to make the ' +
+          'trial ones.'
+      }
+    }
+    const password = temporaryPassword()
+    const passwordHash = await hashPassword(password)
     if (await phoneTaken(phone)) return { ok: false, message: 'Not created: phone_taken' }
     try {
       const [created] = await db
@@ -95,52 +103,5 @@ export async function createOrUpdateSingleAccount(
   }
 
   // Development: the existing holder takes the given details
-  const [clash] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(and(ne(users.id, existing.id), eq(users.username, username)))
-    .limit(1)
-  if (clash) return { ok: false, message: 'Not updated: username_taken' }
-  const [phoneClash] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(and(ne(users.id, existing.id), eq(users.phone, phone)))
-    .limit(1)
-  if (phoneClash) return { ok: false, message: 'Not updated: phone_taken' }
-
-  // The new password and the sign-out everywhere together: a failure leaves neither, so the
-  // command can simply be run again. The holder is locked first: one removed meanwhile is reported,
-  // not given a password that was never saved.
-  try {
-    const updated = await db.transaction(async (tx) => {
-      const [holder] = await tx
-        .select({ id: users.id })
-        .from(users)
-        .where(and(eq(users.id, existing.id), eq(users.roleId, role.id)))
-        .for('update')
-      if (!holder) return false
-      await tx
-        .update(users)
-        .set({
-          username,
-          phone,
-          fullName,
-          passwordHash,
-          mustChangePassword: true,
-          disabledAt: null
-        })
-        .where(eq(users.id, holder.id))
-      await tx.delete(sessions).where(eq(sessions.userId, holder.id))
-      return true
-    })
-    if (!updated)
-      return { ok: false, message: `Not updated: the ${account.label} changed meanwhile` }
-  } catch (error) {
-    // Taken by another account since the checks above
-    if (isPhoneConflict(error)) return { ok: false, message: 'Not updated: phone_taken' }
-    if (isUniqueViolation(error, 'users_username_unique'))
-      return { ok: false, message: 'Not updated: username_taken' }
-    throw error
-  }
-  return { ok: true, action: 'updated', username, password }
+  return updateAccount(existing.id, { username, phone, fullName }, role.id)
 }

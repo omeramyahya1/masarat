@@ -707,7 +707,7 @@ export async function getDashboard(
       destinationCityId: bill.destinationCityId,
       createdAt: bill.createdAt.getTime(),
       paidAt: bill.paidAt?.getTime() ?? null,
-      status: bill.status === 'paid' ? 'paid' : 'pending'
+      status: bill.status
     }))
   }
 }
@@ -851,7 +851,7 @@ export async function currentFigures(
       destinationCityId: bill.destinationCityId,
       createdAt: bill.createdAt.getTime(),
       paidAt: bill.paidAt?.getTime() ?? null,
-      status: bill.status === 'paid' ? 'paid' : 'pending'
+      status: bill.status
     }))
   }
 }

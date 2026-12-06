@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Search, X } from 'lucide-react'
 import type { ListViewState } from '../../lib/useListView'
+import { DateField } from '../form/DateField'
 
 export interface ToolbarOption {
   value: string
@@ -142,12 +143,11 @@ function ListToolbar({
             <Field key={filter.key} label={filter.label}>
               {(id) =>
                 filter.type === 'date' ? (
-                  <input
+                  <DateField
                     id={id}
-                    type="date"
-                    className="input py-1.5 text-sm"
+                    compact
                     value={state.filters[filter.key] ?? ''}
-                    onChange={(e) => setFilter(filter.key, e.target.value)}
+                    onChange={(value) => setFilter(filter.key, value)}
                   />
                 ) : (
                   <select

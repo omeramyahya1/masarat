@@ -9,6 +9,7 @@ import {
 import { FormAlert, SubmitButton, TextField } from '@masarat/ui/components/form/fields'
 import Modal from '@masarat/ui/components/ui/Modal'
 import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
+import { fieldErrorsOf, isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
 import { api } from '@masarat/api-client'
 
 interface DriverDialogProps {
@@ -26,16 +27,32 @@ function DriverDialog({ driver, onClose, onSaved }: DriverDialogProps): React.JS
   const [error, setError] = useState<FleetErrorCode | null>(null)
   const [pending, setPending] = useState(false)
   const mounted = useMountedRef()
+  const { ref, reveal } = useRevealErrors<HTMLFormElement>()
+  const values = { name, phone }
+  // Editing: nothing to save until something changed
+  const [initial] = useState(values)
+  const changed = !driver || isDirty(initial, values)
+  const fieldError = fieldErrorsOf(
+    error && t(`fleet.errors.${error}`),
+    error,
+    { invalid_phone: 'phone', phone_taken: 'phone' },
+    {
+      required: ['name', 'phone'],
+      empty: (field) => !values[field].trim(),
+      text: t('common.required')
+    }
+  )
+  const fail = (code: FleetErrorCode): void => {
+    setError(code)
+    reveal()
+  }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     // The trip form opens this dialog through a portal, and React still bubbles events through
     // portals: without this the trip form would submit (and save the trip) too
     event.stopPropagation()
-    if (!name.trim() || !phone.trim()) {
-      setError('missing_fields')
-      return
-    }
+    if (!name.trim() || !phone.trim()) return fail('missing_fields')
 
     const input = { name: name.trim(), phone: phone.trim() }
     setError(null)
@@ -46,9 +63,9 @@ function DriverDialog({ driver, onClose, onSaved }: DriverDialogProps): React.JS
         : await api.fleet.addDriver(input)
       if (!mounted.current) return
       if (result.ok) onSaved(result.data)
-      else setError(result.error)
+      else fail(result.error)
     } catch {
-      if (mounted.current) setError('unknown')
+      if (mounted.current) fail('unknown')
     } finally {
       if (mounted.current) setPending(false)
     }
@@ -56,7 +73,7 @@ function DriverDialog({ driver, onClose, onSaved }: DriverDialogProps): React.JS
 
   return (
     <Modal labelledBy={titleId} onClose={onClose} className="max-w-md">
-      <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
+      <form ref={ref} className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
         <div className="flex items-center gap-3">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
             <UserRound size={20} />
@@ -74,6 +91,7 @@ function DriverDialog({ driver, onClose, onSaved }: DriverDialogProps): React.JS
         <TextField
           label={t('drivers.fields.name')}
           value={name}
+          error={fieldError('name')}
           maxLength={MAX_DRIVER_NAME_LENGTH}
           autoComplete="off"
           autoFocus
@@ -84,6 +102,7 @@ function DriverDialog({ driver, onClose, onSaved }: DriverDialogProps): React.JS
           hint={t('drivers.fields.phoneHint')}
           type="tel"
           value={phone}
+          error={fieldError('phone')}
           maxLength={20}
           autoComplete="off"
           ltr
@@ -96,6 +115,7 @@ function DriverDialog({ driver, onClose, onSaved }: DriverDialogProps): React.JS
           </button>
           <SubmitButton
             pending={pending}
+            disabled={!changed}
             className=""
             label={driver ? t('drivers.dialog.save') : t('drivers.dialog.add')}
           />

@@ -13,6 +13,7 @@ import {
 import { TRIP_CATEGORIES, type TripCategory } from '@masarat/shared/tax'
 import { FormAlert, NumberField, SubmitButton } from '@masarat/ui/components/form/fields'
 import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
+import { isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
 import { api } from '@masarat/api-client'
 
 type Drafts = Record<'margin' | 'speed', Record<TripCategory, string>>
@@ -48,6 +49,11 @@ function SettingsPanel(): React.JSX.Element {
   const error = actionError ?? errorCode<FleetErrorCode>(settingsQuery.error)
   const [saved, setSaved] = useState(false)
   const [pending, setPending] = useState(false)
+  const { ref, reveal } = useRevealErrors<HTMLFormElement>()
+  const fail = (code: FleetErrorCode): void => {
+    setError(code)
+    reveal()
+  }
 
   if (!drafts) {
     return error ? (
@@ -63,6 +69,8 @@ function SettingsPanel(): React.JSX.Element {
     inRange(drafts.margin[c], 0, MAX_VALIDITY_MARGIN_HOURS)
   const speed = (c: TripCategory): number | null =>
     inRange(drafts.speed[c], MIN_SPEED_KMH, MAX_SPEED_KMH)
+  // Nothing to save until a value differs from the stored settings
+  const changed = !settingsQuery.data || isDirty(draftsFrom(settingsQuery.data), drafts)
   const edit = (field: keyof Drafts, c: TripCategory, value: string): void => {
     setSaved(false)
     setDrafts({ ...drafts, [field]: { ...drafts[field], [c]: value } })
@@ -71,7 +79,7 @@ function SettingsPanel(): React.JSX.Element {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     if (TRIP_CATEGORIES.some((c) => margin(c) === null || speed(c) === null)) {
-      return setError('invalid_settings')
+      return fail('invalid_settings')
     }
     const input = {
       validityMarginHours: { cargo: margin('cargo')!, passenger: margin('passenger')! },
@@ -82,12 +90,12 @@ function SettingsPanel(): React.JSX.Element {
     try {
       const result = await api.govt.updateSettings(input)
       if (!mounted.current) return
-      if (!result.ok) return setError(result.error)
+      if (!result.ok) return fail(result.error)
       queryClient.setQueryData(queryKeys.settings, result.data)
       setDrafts(draftsFrom(result.data))
       setSaved(true)
     } catch {
-      if (mounted.current) setError('unknown')
+      if (mounted.current) fail('unknown')
     } finally {
       if (mounted.current) setPending(false)
     }
@@ -99,7 +107,12 @@ function SettingsPanel(): React.JSX.Element {
         <h2 className="text-lg font-semibold text-stone-900">{t('govt.settings.title')}</h2>
         <p className="max-w-2xl text-sm text-stone-500">{t('govt.settings.subtitle')}</p>
       </div>
-      <form className="card flex max-w-2xl flex-col gap-5 p-6" onSubmit={handleSubmit} noValidate>
+      <form
+        ref={ref}
+        className="card flex max-w-2xl flex-col gap-5 p-6"
+        onSubmit={handleSubmit}
+        noValidate
+      >
         {error && <FormAlert message={t(`fleet.errors.${error}`)} />}
         {saved && <FormAlert tone="success" message={t('govt.settings.saved')} />}
         {TRIP_CATEGORIES.map((c) => (
@@ -132,7 +145,12 @@ function SettingsPanel(): React.JSX.Element {
           {t('govt.settings.appliesTo')}
         </p>
         <div className="flex justify-end border-t border-stone-200 pt-5">
-          <SubmitButton pending={pending} className="" label={t('govt.taxes.save')} />
+          <SubmitButton
+            pending={pending}
+            disabled={!changed}
+            className=""
+            label={t('govt.taxes.save')}
+          />
         </div>
       </form>
     </section>

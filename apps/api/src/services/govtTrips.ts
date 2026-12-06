@@ -99,7 +99,8 @@ async function textConditions(raw: string): Promise<SQL[] | undefined> {
   if (tripNo) return present(eq(manifests.id, Number(tripNo[0])), plate)
   // A receipt or manifest number, whole or in part (MNF-2026-000123, psg 2026 123, …), through
   // the numbers' prefix indexes
-  const docNo = /^(MNF|PSG|MSR)[\s-]*(\d{4})?[\s-]*(\d{0,6})$/i.exec(western)
+  // The separators after the year belong to it, so no two runs of them meet (no backtracking)
+  const docNo = /^(MNF|PSG|MSR)[\s-]*(?:(\d{4})[\s-]*)?(\d{0,6})$/i.exec(western)
   if (docNo) {
     const [, prefix, year, digits] = docNo
     const column =

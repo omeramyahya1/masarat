@@ -66,7 +66,7 @@ export function applyAccountLanguage(lng: Language | undefined): void {
 
 i18n.on('languageChanged', syncDocument)
 
-i18n.use(initReactI18next).init({
+void i18n.use(initReactI18next).init({
   resources: {
     en: { translation: en },
     ar: { translation: ar }

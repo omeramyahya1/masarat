@@ -54,7 +54,7 @@ function ChangePasswordForm({
       reveal()
       return
     }
-    submit(() => api.auth.changePassword({ currentPassword: current, newPassword: next }))
+    void submit(() => api.auth.changePassword({ currentPassword: current, newPassword: next }))
   }
 
   return (

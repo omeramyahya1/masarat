@@ -75,7 +75,7 @@ export function usePagedRows(
 
   useLayoutEffect(() => {
     let cancelled = false
-    document.fonts.ready.then(() => !cancelled && setFontsReady(true))
+    void document.fonts.ready.then(() => !cancelled && setFontsReady(true))
     return (): void => {
       cancelled = true
     }

@@ -110,7 +110,7 @@ function SignUpForm({ onAuthenticated }: SignUpFormProps): React.JSX.Element {
       return
     }
     const { fullName, username, phone, companyName, address, tin, password } = form
-    submit(() =>
+    void submit(() =>
       api.auth.signUp({
         fullName,
         username,

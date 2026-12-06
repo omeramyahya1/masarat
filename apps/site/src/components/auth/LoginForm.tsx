@@ -46,7 +46,7 @@ function LoginForm({ demoMode, onAuthenticated }: LoginFormProps): React.JSX.Ele
       reveal()
       return
     }
-    submit(() => api.auth.logIn({ username, password }))
+    void submit(() => api.auth.logIn({ username, password }))
   }
 
   return (

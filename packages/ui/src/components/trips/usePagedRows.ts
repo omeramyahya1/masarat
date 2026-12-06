@@ -87,7 +87,7 @@ export function usePagedRows(
     const part = (name: string): Element | null => root.querySelector(`[data-measure="${name}"]`)
     const body = part('body')
     if (!body) return
-    const gap = parseFloat(getComputedStyle(body).rowGap) || 0
+    const gap = Number.parseFloat(getComputedStyle(body).rowGap) || 0
     const rows = [...root.querySelectorAll('[data-measure="row"]')]
     const cargo = part('cargo')
     const head =

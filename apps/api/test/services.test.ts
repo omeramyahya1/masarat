@@ -2,7 +2,15 @@
 // government sees of it (dashboard, search, taxes and fees), and the pricing guard
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { eq, sql } from 'drizzle-orm'
-import { branches, getDb, isQueryTimeout, manifests, openUnlimitedDb, users } from '../src/db'
+import {
+  branches,
+  certificates,
+  getDb,
+  isQueryTimeout,
+  manifests,
+  openUnlimitedDb,
+  users
+} from '../src/db'
 import type { CompanyScope } from '../src/services/access'
 import { addVehicle } from '../src/services/fleet'
 import { addDriver } from '../src/services/drivers'
@@ -215,6 +223,29 @@ describe('government', () => {
     expect(byCompany.ok && byCompany.data.rows.length).toBeGreaterThan(0)
     const byPlate = await searchTrips({ query: '٣٤٥٦٧' })
     expect(byPlate.ok && byPlate.data.rows.length).toBeGreaterThan(0)
+  })
+
+  test('search finds a paid trip by its manifest or receipt number, whole or in part', async () => {
+    const [issued] = await getDb()
+      .select({
+        manifestId: certificates.manifestId,
+        manifestNo: certificates.manifestNo,
+        certificateNo: certificates.certificateNo
+      })
+      .from(certificates)
+      .limit(1)
+    if (!issued) throw new Error('no certificate issued')
+    const [, year, digits] = issued.manifestNo.split('-')
+    const queries = [
+      issued.manifestNo, // MNF-2026-000123
+      `mnf ${year} ${Number(digits)}`, // other case, spaces, no leading zeros
+      `MNF-${year}`, // a prefix
+      issued.certificateNo // the receipt's MSR number
+    ]
+    for (const query of queries) {
+      const found = await searchTrips({ query })
+      expect(found.ok && found.data.rows.map((row) => row.manifestId)).toContain(issued.manifestId)
+    }
   })
 })
 

@@ -81,7 +81,7 @@ function OwnDetails({
       reveal()
       return
     }
-    submit(() => api.auth.updateProfile(form))
+    void submit(() => api.auth.updateProfile(form))
   }
 
   return (

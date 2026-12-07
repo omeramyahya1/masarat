@@ -18,9 +18,8 @@ function SiteHeader({
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link to="landing" navigate={navigate} className="flex items-center gap-3 rounded-lg">
           <BrandMark />
-          <span className="leading-tight">
-            <span className="block text-base font-semibold text-stone-900">{t('app.name')}</span>
-            <span className="hidden text-xs text-stone-500 sm:block">{t('app.tagline')}</span>
+          <span className="hidden text-xs leading-tight text-stone-500 sm:block">
+            {t('app.tagline')}
           </span>
         </Link>
         <nav className="flex items-center gap-2">

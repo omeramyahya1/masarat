@@ -5,8 +5,8 @@ import { MAP_HEIGHT, MAP_WIDTH, STATE_SHAPES, project } from './sudanStates'
 
 export type MapDirection = 'both' | 'outgoing' | 'incoming'
 
-// The brand greens from light to dark (brand-50 … brand-900), for shading the states
-const SHADES = ['#ebf7f1', '#c9ead9', '#93d4b4', '#4fb385', '#03814c', '#036a40', '#01392e']
+// The brand blues from light to dark (brand-50 … brand-900), for shading the states
+const SHADES = ['#edf4f9', '#d7e5f0', '#aecce2', '#7bacd0', '#2374b0', '#025fa4', '#013068']
 
 // Sudan's states, shaded by their trips (by state), or with a dot per city sized by its trips (by
 // city). Drawn from the bundled borders (sudanStates.ts), so it needs no map service.
@@ -95,9 +95,9 @@ function TripsMap({
                 cx={x}
                 cy={y}
                 r={4 + 22 * Math.sqrt(value / max)}
-                fill="#03814c"
+                fill="#025fa4"
                 fillOpacity={0.55}
-                stroke="#01392e"
+                stroke="#013068"
                 strokeWidth={1.5}
               >
                 <title>{title(format.city(city), city.id)}</title>

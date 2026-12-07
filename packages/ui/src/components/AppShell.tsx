@@ -82,8 +82,8 @@ function AppShell({ kind, version, children }: AppShellProps): React.JSX.Element
         <div className="flex items-center gap-3">
           <BrandMark />
           <div className="leading-tight">
-            <div className="flex items-center gap-2 text-base font-semibold text-stone-900">
-              {t('app.name')}
+            <div className="flex items-center gap-2 text-sm font-semibold text-stone-900">
+              {t(`panels.${kind}.title`)}
               <span
                 dir="ltr"
                 className="rounded border border-stone-200 bg-stone-100 px-1.5 text-[10px] font-semibold text-stone-600 tabular-nums"
@@ -91,7 +91,6 @@ function AppShell({ kind, version, children }: AppShellProps): React.JSX.Element
                 {t('app.version', { version })}
               </span>
             </div>
-            <div className="text-xs text-stone-500">{t(`panels.${kind}.title`)}</div>
           </div>
         </div>
         <div className="flex items-center gap-2">

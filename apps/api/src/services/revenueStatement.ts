@@ -132,7 +132,7 @@ async function build(
   const header = (sheet: ExcelJS.Worksheet, cells: string[]): void => {
     const row = sheet.addRow(cells)
     row.font = { bold: true }
-    row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEBF7F1' } } // brand-50
+    row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEDF4F9' } } // brand-50
     row.commit()
   }
 

@@ -2,7 +2,7 @@
 // the site (landing page and login) and then moves between the four web apps as the web does.
 import { BrowserWindow, Menu, shell, type WebContents } from 'electron'
 import { join } from 'node:path'
-import logoSvg from '../../../../brand/svg/masarat-logo-horizontal.svg?raw'
+import logoSvg from '../../../../brand/svg/amd-logo-horizontal.svg?raw'
 import fontUrl from '../../../../packages/ui/node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-500-normal.woff2?inline'
 import iconPath from '../../build/icon.png?asset'
 import { URLS } from './ports'
@@ -32,11 +32,11 @@ const splashHtml = `<!doctype html>
 @font-face { font-family: 'Plex'; src: url('${fontUrl}') format('woff2'); }
 html, body { margin: 0; height: 100%; background: #ffffff; font-family: 'Plex', system-ui, sans-serif; }
 body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
-  border-top: 6px solid #03814C; box-sizing: border-box; user-select: none; }
+  border-top: 6px solid #025FA4; box-sizing: border-box; user-select: none; }
 .logo svg { width: 300px; height: auto; display: block; }
-.step { color: #01392E; font-size: 15px; min-height: 1.5em; text-align: center; padding: 0 24px; }
-.bar { width: 220px; height: 4px; border-radius: 2px; background: #e6f2ec; overflow: hidden; }
-.bar::after { content: ''; display: block; width: 40%; height: 100%; background: #036a40;
+.step { color: #013068; font-size: 15px; min-height: 1.5em; text-align: center; padding: 0 24px; }
+.bar { width: 220px; height: 4px; border-radius: 2px; background: #edf4f9; overflow: hidden; }
+.bar::after { content: ''; display: block; width: 40%; height: 100%; background: #024c90;
   border-radius: 2px; animation: slide 1.4s ease-in-out infinite; }
 @keyframes slide { 0% { transform: translateX(160%); } 100% { transform: translateX(-260%); } }
 </style></head>

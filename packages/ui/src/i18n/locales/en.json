@@ -1,7 +1,7 @@
 {
   "app": {
-    "windowTitle": "Masarat — Transport & Tax Portal",
-    "name": "Masarat",
+    "windowTitle": "AMD — Transport & Tax Portal",
+    "name": "AMD",
     "badge": "MVP",
     "version": "v{{version}}",
     "tagline": "Electronic manifest and transport tax system",
@@ -25,7 +25,7 @@
     "ops": {
       "tab": "Platform",
       "title": "Operations",
-      "subtitle": "Masarat's own dashboard: revenue, the manifest fee and the system's health."
+      "subtitle": "AMD's own dashboard: revenue, the manifest fee and the system's health."
     }
   },
   "auth": {
@@ -114,8 +114,8 @@
     },
     "dialog": {
       "title": "Update ready",
-      "body": "Version {{version}} has been downloaded. Restart Masarat to finish installing it.",
-      "bodyNoVersion": "A new version has been downloaded. Restart Masarat to finish installing it.",
+      "body": "Version {{version}} has been downloaded. Restart AMD to finish installing it.",
+      "bodyNoVersion": "A new version has been downloaded. Restart AMD to finish installing it.",
       "restart": "Restart now",
       "later": "Later"
     }
@@ -343,7 +343,7 @@
       "branch_inactive": "This branch is closed and takes no new trips.",
       "invalid_charge": "Give it a name in both languages (up to 60 characters), and a value for at least one kind of trip.",
       "charge_not_found": "This tax or fee could not be found.",
-      "charge_locked": "The manifest fee is set by the Masarat platform and can't be changed here.",
+      "charge_locked": "The manifest fee is set by the AMD platform and can't be changed here.",
       "seat_taken": "Two passengers have the same seat. Each seat is sold once (an infant shares their parent's seat).",
       "invalid_passengers": "Check the passengers: a name for each, a seat on the bus, and a valid ID (11 digits for a national ID, 6 to 20 letters and digits for a passport). An infant goes on a passenger's seat.",
       "invalid_arrival": "The estimated arrival has to be after the departure.",
@@ -775,7 +775,7 @@
     },
     "paid": "Paid",
     "scanToVerify": "Scan the code to verify",
-    "footer": "This receipt was issued electronically by the Masarat system and needs no signature or stamp.",
+    "footer": "This receipt was issued electronically by the AMD system and needs no signature or stamp.",
     "cargo": {
       "title": "Cargo manifest",
       "item": "Item",
@@ -814,7 +814,7 @@
         "date": "Date",
         "stamp": "Stamp"
       },
-      "footer": "Issued electronically by the Masarat system after the fees were paid with receipt {{receiptNo}}. Valid only with that receipt.",
+      "footer": "Issued electronically by the AMD system after the fees were paid with receipt {{receiptNo}}. Valid only with that receipt.",
       "vehicleAndTrip": "Vehicle and trip",
       "parties": "Carrier, driver, sender and receiver",
       "continued": "(continued)"
@@ -962,7 +962,7 @@
         "user": "Changed by",
         "tax": "Tax or fee",
         "change": "Change",
-        "platform": "Masarat platform"
+        "platform": "AMD platform"
       },
       "add": "Add a tax or fee",
       "added": "Added",
@@ -1006,7 +1006,7 @@
         "active": "On or off"
       },
       "fixed": "Fixed fee",
-      "fixedHint": "Set by the Masarat platform. It appears on every bill and can’t be changed here.",
+      "fixedHint": "Set by the AMD platform. It appears on every bill and can’t be changed here.",
       "search": "Search the taxes and fees",
       "noMatches": "No tax or fee matches this search."
     },
@@ -1168,7 +1168,7 @@
     "generatedAt": "Prepared on",
     "parameters": "Report parameters",
     "kpis": "Key figures",
-    "footer": "Prepared by the Masarat system from the records available when it was issued."
+    "footer": "Prepared by the AMD system from the records available when it was issued."
   },
   "export": {
     "columns": {
@@ -1281,7 +1281,7 @@
   },
   "shell": {
     "loading": "Loading…",
-    "offline": "Masarat can't be reached right now. Check your connection and try again.",
+    "offline": "AMD can't be reached right now. Check your connection and try again.",
     "retry": "Try again",
     "crash": {
       "title": "Something went wrong",
@@ -1294,12 +1294,12 @@
     "nav": {
       "login": "Log in",
       "signup": "Register your fleet",
-      "home": "Masarat home"
+      "home": "AMD home"
     },
     "hero": {
       "eyebrow": "Electronic manifests and transport tax",
       "title": "Pay transport tax and get your manifest in minutes",
-      "subtitle": "Masarat prices a trip's taxes and fees, issues an E-Sali bill you can pay from any bank, and then gives you the payment receipt and the authorized manifest, each with a QR code checkpoint officers can scan.",
+      "subtitle": "AMD prices a trip's taxes and fees, issues an E-Sali bill you can pay from any bank, and then gives you the payment receipt and the authorized manifest, each with a QR code checkpoint officers can scan.",
       "login": "Log in",
       "signup": "Register your fleet"
     },
@@ -1321,7 +1321,7 @@
       "title": "How it works",
       "s1": {
         "title": "Create the trip",
-        "body": "Enter the vehicle, route and cargo. Masarat calculates the trip cost, taxes and fees."
+        "body": "Enter the vehicle, route and cargo. AMD calculates the trip cost, taxes and fees."
       },
       "s2": {
         "title": "Pay the bill",
@@ -1334,7 +1334,7 @@
     },
     "footer": {
       "tagline": "Electronic manifest and transport tax system",
-      "rights": "© {{year}} Masarat"
+      "rights": "© {{year}} AMD"
     },
     "verify": {
       "valid": "Valid manifest",
@@ -1361,7 +1361,7 @@
       },
       "failed": {
         "title": "Couldn't check this manifest",
-        "body": "Masarat can't be reached right now. Check your connection and try again."
+        "body": "AMD can't be reached right now. Check your connection and try again."
       },
       "passengerCount": "{{seated}} passengers, {{infants}} infants",
       "revoked": "Revoked manifest",
@@ -1736,10 +1736,10 @@
     "range": "{{from}} to {{to}}",
     "overview": {
       "title": "Platform overview",
-      "subtitle": "What was paid through Masarat, and Masarat's own cut: the manifest fee.",
+      "subtitle": "What was paid through AMD, and AMD's own cut: the manifest fee.",
       "stale": "The revenue summary is being rebuilt, so revenue may be incomplete for a few minutes.",
       "kpis": {
-        "platformFee": "Masarat's revenue",
+        "platformFee": "AMD's revenue",
         "platformFeeHint": "Manifest fees on {{value}} paid bills",
         "revenue": "Total paid through the system",
         "revenueHint": "Taxes and fees on {{value}} bills",
@@ -1754,7 +1754,7 @@
         "hint": "Collected for the government on the same bills."
       },
       "monthly": {
-        "title": "Masarat's revenue by month ({{year}})",
+        "title": "AMD's revenue by month ({{year}})",
         "hint": "What to ask the Ministry of Finance to transfer for each month.",
         "month": "Month",
         "bills": "Bills",
@@ -1796,7 +1796,7 @@
     },
     "fee": {
       "title": "Manifest fee",
-      "subtitle": "Masarat's fee on every bill. The government sees it as a fixed fee and can't change it.",
+      "subtitle": "AMD's fee on every bill. The government sees it as a fixed fee and can't change it.",
       "cargo": "Cargo trips",
       "passenger": "Passenger trips",
       "notCharged": "Not charged",
@@ -1836,7 +1836,7 @@
     },
     "statements": {
       "title": "Revenue statements",
-      "subtitle": "A month of Masarat's manifest fees as an Excel workbook, to ask the Ministry of Finance to transfer them.",
+      "subtitle": "A month of AMD's manifest fees as an Excel workbook, to ask the Ministry of Finance to transfer them.",
       "month": "Month",
       "includeBills": "Include every bill (a row per bill, so the ministry can check them)",
       "prepare": "Prepare the statement",
@@ -1852,7 +1852,7 @@
       "tooLarge": "Too many bills for one Excel sheet: prepare it without every bill.",
       "note": "A bill counts in the month E-Sali reported it paid, in Sudan time.",
       "file": {
-        "title": "Manifest fees due to the Masarat platform",
+        "title": "Manifest fees due to the AMD platform",
         "sheetSummary": "Summary",
         "sheetDays": "By day",
         "sheetBills": "Bills",

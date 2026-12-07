@@ -27,7 +27,7 @@ const STEPS: Record<StartupStep, string> = {
 }
 
 const splashHtml = `<!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>مسارات</title>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>AMD</title>
 <style>
 @font-face { font-family: 'Plex'; src: url('${fontUrl}') format('woff2'); }
 html, body { margin: 0; height: 100%; background: #ffffff; font-family: 'Plex', system-ui, sans-serif; }
@@ -99,7 +99,7 @@ export function createMainWindow(devTools: boolean): BrowserWindow {
     show: false,
     autoHideMenuBar: true,
     backgroundColor: '#ffffff',
-    title: 'مسارات',
+    title: 'AMD',
     icon: iconPath,
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),

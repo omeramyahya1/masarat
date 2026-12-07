@@ -11,9 +11,9 @@ const DEFAULT_LANGUAGE: Language = 'ar'
 const FALLBACK_LANGUAGE: Language = 'en'
 const RTL_LANGUAGES: readonly Language[] = ['ar']
 
-// The choice is a cookie so the three sites share it: on COOKIE_DOMAIN (`.masarat.com`) in
+// The choice is a cookie so the three sites share it: on COOKIE_DOMAIN (`.amd.gov.sd`) in
 // production, and host-only on localhost (shared across ports) in development
-const COOKIE_NAME = 'masarat_lang'
+const COOKIE_NAME = 'amd_lang'
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 const COOKIE_DOMAIN = import.meta.env.VITE_COOKIE_DOMAIN
 

@@ -45,7 +45,7 @@ The A and M blues are close, so where the A overlaps the M (and the M overlaps t
 - `AMD/Logo — Horizontal`: an instance of the mark, the divider and the name
 - `AMD/App icon` and `AMD/Favicon`: the tile with an instance of the mark or the A
 
-The lockup and the icons use instances, so editing `AMD/Mark` updates them. Each run draws a new board. The plugin needs no network access.
+The lockup and the app icon use instances of `AMD/Mark`, so editing it updates them; the favicon is an instance of `AMD/Mark — A`, a component of its own, so a change to the A there is made in `AMD/Mark — A` too. Each run draws a new board. The plugin needs no network access.
 
 ## Use
 

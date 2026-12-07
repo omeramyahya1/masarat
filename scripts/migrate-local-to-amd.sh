@@ -31,14 +31,40 @@ WITH_LOAD=false
 step() { printf '\n== %s\n' "$*"; }
 has_volume() { $RT volume inspect "$1" >/dev/null 2>&1; }
 
+# A volume this script creates carries the label amd-migrate, and a marker file once its copy is
+# complete. A labelled volume without the marker is a copy that was interrupted: it is made again.
+# A volume without the label is someone else's (a stack already started under the new names) and
+# is never touched.
+COPY_MARKER=.amd-migrate-complete
 copy_volume() {
   local from=$1 to=$2
   if ! has_volume "$from"; then echo "No volume $from: nothing to copy"; return; fi
-  if has_volume "$to"; then echo "$to already exists: kept as it is"; return; fi
-  $RT volume create "$to" >/dev/null
+  if has_volume "$to"; then
+    if [[ -z $($RT volume inspect -f '{{index .Labels "amd-migrate"}}' "$to") ]]; then
+      echo "$to already exists: kept as it is"
+      return
+    fi
+    if $RT run --rm -v "$to:/to:ro" --entrypoint test "$PG_IMAGE" -e "/to/$COPY_MARKER"; then
+      echo "$to already copied"
+      return
+    fi
+    echo "$to is an interrupted copy: copying again"
+    $RT volume rm "$to" >/dev/null
+  fi
+  $RT volume create --label amd-migrate=1 "$to" >/dev/null
   # The Postgres image is already here, and has cp
-  $RT run --rm -v "$from:/from:ro" -v "$to:/to" --entrypoint cp "$PG_IMAGE" -a /from/. /to/
+  $RT run --rm -v "$from:/from:ro" -v "$to:/to" --entrypoint sh "$PG_IMAGE" -c \
+    "cp -a /from/. /to/ && touch /to/$COPY_MARKER"
   echo "Copied $from → $to"
+}
+
+# Stops a compose project's containers, or exits: a volume is only copied while nothing writes to it
+stop_containers() {
+  local pattern=$1
+  if [[ -n $($RT ps -q --filter "name=$pattern") ]]; then
+    echo "Containers matching $pattern still run; stop them, then run this again" >&2
+    exit 1
+  fi
 }
 
 # Renames the owner role and the databases in a Postgres container whose data still has the old
@@ -48,11 +74,14 @@ rename_postgres() {
   shift 2
   local renames=("$@")
   if ! $RT exec "$container" psql -U "$old_user" -d postgres -tAc 'SELECT 1' >/dev/null 2>&1; then
+    # An earlier run may have stopped before dropping its temporary role
+    $RT exec "$container" psql -U amd -d postgres -qc "DROP ROLE IF EXISTS amd_rename" \
+      >/dev/null 2>&1 || true
     echo "No role $old_user in $container: already renamed"
     return
   fi
   $RT exec "$container" psql -v ON_ERROR_STOP=1 -U "$old_user" -d postgres -qc \
-    "CREATE ROLE amd_rename SUPERUSER LOGIN"
+    "DROP ROLE IF EXISTS amd_rename; CREATE ROLE amd_rename SUPERUSER LOGIN"
   local sql=""
   for pair in "${renames[@]}"; do
     local from=${pair%%:*} to=${pair##*:}
@@ -81,7 +110,9 @@ wait_for_postgres() {
 }
 
 step "Stopping the old stack and copying its volumes"
+# An absent or stopped stack is fine; one that still runs isn't
 $RT compose -p masarat down >/dev/null 2>&1 || true
+stop_containers '^masarat_(postgres|minio|redis)'
 copy_volume masarat_masarat-pg amd_amd-pg
 copy_volume masarat_masarat-minio amd_amd-minio
 
@@ -94,16 +125,34 @@ step "Renaming in Postgres"
 rename_postgres "$PG" masarat masarat:amd masarat_test:amd_test masarat_e2e:amd_e2e
 
 step "Copying the MinIO buckets"
-for _ in $(seq 30); do curl -sf http://localhost:9000/minio/health/live >/dev/null && break; sleep 1; done
-for bucket in documents test load; do
-  if $RT run --rm --network host -e MC_HOST_local=http://amd:amd-dev-secret@localhost:9000 \
-    "$MC_IMAGE" ls "local/masarat-$bucket" >/dev/null 2>&1; then
-    $RT run --rm --network host -e MC_HOST_local=http://amd:amd-dev-secret@localhost:9000 \
-      "$MC_IMAGE" mb --ignore-existing "local/amd-$bucket" >/dev/null
-    $RT run --rm --network host -e MC_HOST_local=http://amd:amd-dev-secret@localhost:9000 \
-      "$MC_IMAGE" mirror --overwrite --quiet "local/masarat-$bucket" "local/amd-$bucket" >/dev/null
-    echo "Copied masarat-$bucket → amd-$bucket"
+minio_up=false
+for _ in $(seq 30); do
+  if curl -sf http://localhost:9000/minio/health/live >/dev/null; then
+    minio_up=true
+    break
   fi
+  sleep 1
+done
+if ! $minio_up; then
+  echo "MinIO didn't answer on localhost:9000; start it, then run this again" >&2
+  exit 1
+fi
+for bucket in documents test load; do
+  # A bucket that doesn't exist is skipped; any other error (connection, credentials) stops
+  if ! out=$($RT run --rm --network host -e MC_HOST_local=http://amd:amd-dev-secret@localhost:9000 \
+    "$MC_IMAGE" ls "local/masarat-$bucket" 2>&1); then
+    if grep -qiE 'does not exist|NoSuchBucket' <<<"$out"; then
+      echo "No bucket masarat-$bucket: nothing to copy"
+      continue
+    fi
+    echo "Couldn't read the bucket masarat-$bucket: $out" >&2
+    exit 1
+  fi
+  $RT run --rm --network host -e MC_HOST_local=http://amd:amd-dev-secret@localhost:9000 \
+    "$MC_IMAGE" mb --ignore-existing "local/amd-$bucket" >/dev/null
+  $RT run --rm --network host -e MC_HOST_local=http://amd:amd-dev-secret@localhost:9000 \
+    "$MC_IMAGE" mirror --overwrite --quiet "local/masarat-$bucket" "local/amd-$bucket" >/dev/null
+  echo "Copied masarat-$bucket → amd-$bucket"
 done
 
 step "Rewriting apps/api/.env"
@@ -134,6 +183,7 @@ echo "masarat.admin / masarat.dev are now amd.admin / amd.dev (amd2026)"
 if $WITH_LOAD; then
   step "Load-test database"
   $RT rm -f masarat_load_db >/dev/null 2>&1 || true
+  stop_containers '^masarat_load_db$'
   copy_volume masarat-load-pg amd-load-pg
   $RT run -d --name amd_load_migrate -v amd-load-pg:/var/lib/postgresql "$PG_IMAGE" >/dev/null
   wait_for_postgres amd_load_migrate

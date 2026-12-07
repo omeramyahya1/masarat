@@ -1,6 +1,6 @@
 # Load test
 
-Finds the hardware Masarat needs in production. The test loads the API and Postgres with the national workload, at several server sizes and with production-sized tables, and records where each size stops meeting the SLOs.
+Finds the hardware AMD needs in production. The test loads the API and Postgres with the national workload, at several server sizes and with production-sized tables, and records where each size stops meeting the SLOs.
 
 ## The workload (SCALE=1)
 
@@ -39,7 +39,7 @@ On top of that, errors must stay under 0.1% and checks above 99.9%.
 
 ## How the stack runs
 
-`stack.sh` runs a Postgres 18 container named `masarat_load_db`, on port 5434 with the volume `masarat-load-pg`. It is separate from the dev database. Its settings are sized to its memory, and `pg_stat_statements` is on. The API runs natively on port 3100, and the **export worker** (`apps/api/src/exportWorker.ts`) as its own process on CPUs 2–3 (`WORKER_CPUS`), as it would be its own server; `run.sh` starts both and samples both. It has demo mode on, for the simulated payment, and `TRUST_PROXY=true`, so k6 can give every virtual user its own IP and the per-IP limits behave as they would with many real clients.
+`stack.sh` runs a Postgres 18 container named `amd_load_db`, on port 5434 with the volume `amd-load-pg`. It is separate from the dev database. Its settings are sized to its memory, and `pg_stat_statements` is on. The API runs natively on port 3100, and the **export worker** (`apps/api/src/exportWorker.ts`) as its own process on CPUs 2–3 (`WORKER_CPUS`), as it would be its own server; `run.sh` starts both and samples both. It has demo mode on, for the simulated payment, and `TRUST_PROXY=true`, so k6 can give every virtual user its own IP and the per-IP limits behave as they would with many real clients.
 
 **Server size = pinned CPUs.** Rootless podman on this machine can't limit CPU time; only memory and pids are delegated to the user's cgroup. So a server's size is the set of CPUs it is pinned to with `taskset`; memory is a real cgroup limit. The layout on this machine (i7-12800H):
 
@@ -50,7 +50,7 @@ On top of that, errors must stay under 0.1% and checks above 99.9%.
 
 **Laptop cores aren't cloud cores.** They run at up to 4.7 GHz, while a cloud vCPU is typically 2.5–3.5 GHz. A size that passes here needs about **1.5×** the vCPUs in the cloud. Confirm the chosen size once on a real VM before ordering hardware.
 
-**Run as production runs.** The load API connects as the least-privileged `masarat_app` role (the seeder and migrations as the owner), keeps upload staging and rate limits in Redis (`redis://localhost:6380/1`), attachments in MinIO (`masarat-load` bucket), and writes its JSON logs (info level) to `loadtest/.state/logs`, so the measured cost includes logging. Cargo trips are seeded with 1–3 attachment rows pointing at one shared sample object: the storage itself (2–6 TB a month at these volumes) is sized by arithmetic in `docs/deployment/sizing.md` and tested on the real server.
+**Run as production runs.** The load API connects as the least-privileged `amd_app` role (the seeder and migrations as the owner), keeps upload staging and rate limits in Redis (`redis://localhost:6380/1`), attachments in MinIO (`amd-load` bucket), and writes its JSON logs (info level) to `loadtest/.state/logs`, so the measured cost includes logging. Cargo trips are seeded with 1–3 attachment rows pointing at one shared sample object: the storage itself (2–6 TB a month at these volumes) is sized by arithmetic in `docs/deployment/sizing.md` and tested on the real server.
 
 ## Running it
 
@@ -58,7 +58,7 @@ k6 is a single binary, from https://github.com/grafana/k6/releases. Put it on th
 
 ```sh
 # 1. Services, database and data (a month at 20,000 trips a day: ~5 minutes, ~3 GB)
-loadtest/stack.sh services-up          # Redis and MinIO (compose.yaml) and the masarat-load bucket
+loadtest/stack.sh services-up          # Redis and MinIO (compose.yaml) and the amd-load bucket
 loadtest/stack.sh db-up 4-11 4g
 loadtest/stack.sh migrate
 taskset -c 12-19 loadtest/stack.sh seed --trips-per-day 20000 --days 30 --bus-share 0.1

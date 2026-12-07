@@ -1,6 +1,6 @@
-# Masarat desktop demo
+# AMD desktop demo
 
-The whole Masarat system in one app, for demonstrations: the landing page and login, the Company
+The whole AMD system in one app, for demonstrations: the landing page and login, the Company
 portal, the Government portal and the API. It runs on one machine with no server, database or
 internet connection (an embedded Postgres, PGlite, keeps the data). It's built from the current
 code: the real API and the real web apps.

@@ -1,4 +1,4 @@
-# Masarat desktop demo
+# AMD desktop demo
 
 The whole current system in one Electron app, for demonstrations: the site (landing page, login,
 sign-up, verify page), the Company portal, the Government portal, the Ops portal and the API, all running on one
@@ -50,12 +50,12 @@ this folder. Use bun, not npm. 1.x was the old Electron MVP (SQLite, its own cop
 - **Printing**: Electron has no print preview. So the preload (`src/preload`) replaces
   `window.print()`, and `print.ts` offers _Save as PDF_ (`printToPDF` with the page's A4 print
   styles, named after the title `printDocument` set) or _Print_.
-  - In development, `MASARAT_PRINT_TO=<file.pdf>` saves without the dialogs, to check the output.
+  - In development, `AMD_PRINT_TO=<file.pdf>` saves without the dialogs, to check the output.
 - **Downloads** (exports, attachments) open a save dialog with the page's file name.
 - **Navigation**: only the four web apps open in the window; other links go to the system
   browser.
-- **The ops portal** is the real one. Its two accounts are demo accounts (`masarat.admin` and
-  `masarat.dev`, `masarat2026`, from `DEMO_OPS_ACCOUNTS`), listed on the login page with the others,
+- **The ops portal** is the real one. Its two accounts are demo accounts (`amd.admin` and
+  `amd.dev`, `amd2026`, from `DEMO_OPS_ACCOUNTS`), listed on the login page with the others,
   so no `ops:create-user` is needed. The platform admin's figures, map, fee and statements run on the
   demo's data; only the developer's System page is simulated (the override above).
 - **QR codes** point to `http://localhost:47301/verify/<token>`. The page opens in the app, but a
@@ -76,6 +76,9 @@ this folder. Use bun, not npm. 1.x was the old Electron MVP (SQLite, its own cop
   `package.json`: electron-builder would read that instead and silently ignore the yml.
   - It packages `out/**` only. Nothing comes from `node_modules`, and there are no native modules
     to rebuild.
+- Since the rename to AMD the app shows AMD (`productName: AMD MVP`), but what installed demos need to
+  update in place keeps the Masarat names: the `appId` `com.masarat.alpha`, the executable `masarat`,
+  the update repo `omeramyahya1/masarat` and the package name (so `<userData>` stays `masarat-mvp`).
 - The package name stays `masarat-mvp`, because the release file names (and the release workflow's
   checks) use it.
 - **To release**: commit everything, run `bun pm version patch` here and `git push`, then
@@ -99,7 +102,7 @@ this folder. Use bun, not npm. 1.x was the old Electron MVP (SQLite, its own cop
   It downloads in the background; when it's done the page asks to restart (or it installs when
   the app closes).
   - The control is the web apps' own header (`UpdateControl` in `packages/ui`, next to the
-    language switch), through the preload's `masaratDesktop.updater` (`state`, `check`,
+    language switch), through the preload's `amdDesktop.updater` (`state`, `check`,
     `install`, `onStatus`). In a browser that bridge doesn't exist and the control renders
     nothing. The window moves between the web apps, so each page asks the main process for the
     current state when it loads.

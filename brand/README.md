@@ -1,6 +1,6 @@
 # AMD brand
 
-The logo of **Advanced Manifest Declaration (AMD)**, إعلان المانفيست المُسبق: the flat version of the approved artwork (`WhatsApp Image 2026-12-06 at 5.45.53 PM.jpeg`, shaded, on black), traced into vectors. It replaced the Masarat logo, which is archived in `masarat/`. The flat version keeps the shapes and gives each part one colour. Its Figma components come from the plugin in `figma-plugin/`, which draws the same vectors as the SVG files.
+The logo of **Advanced Manifest Declaration (AMD)**, إعلان المانفيست المُسبق: the flat version of the approved artwork (`WhatsApp Image 2026-12-06 at 5.45.53 PM.jpeg`, shaded, on black), traced into vectors. It replaced the AMD logo, which is archived in `amd/`. The flat version keeps the shapes and gives each part one colour. Its Figma components come from the plugin in `figma-plugin/`, which draws the same vectors as the SVG files.
 
 ## Files
 

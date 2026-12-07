@@ -5,7 +5,7 @@ import {
   type CargoType,
   type ItemUnit,
   type CargoUnit
-} from '@masarat/shared/fleet'
+} from '@amd/shared/fleet'
 
 // An item row as typed; numbers stay strings until the form is submitted
 export interface ItemDraft {

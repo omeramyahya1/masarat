@@ -10,21 +10,21 @@ import {
   type QuantityUnit,
   type VehicleRecord,
   type VehicleType
-} from '@masarat/shared/fleet'
-import { parsePlate } from '@masarat/shared/plate'
+} from '@amd/shared/fleet'
+import { parsePlate } from '@amd/shared/plate'
 import {
   FormAlert,
   NumberField,
   SelectField,
   SubmitButton,
   TextField
-} from '@masarat/ui/components/form/fields'
-import Modal from '@masarat/ui/components/ui/Modal'
-import { plateValueToString, type PlateValue } from '@masarat/ui/lib/plateValue'
-import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
-import { fieldErrorsOf, isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
+} from '@amd/ui/components/form/fields'
+import Modal from '@amd/ui/components/ui/Modal'
+import { plateValueToString, type PlateValue } from '@amd/ui/lib/plateValue'
+import { useMountedRef } from '@amd/ui/lib/useMountedRef'
+import { fieldErrorsOf, isDirty, useRevealErrors } from '@amd/ui/lib/formErrors'
 import PlateInput from './PlateInput'
-import { api } from '@masarat/api-client'
+import { api } from '@amd/api-client'
 
 interface VehicleDialogProps {
   // Editing an existing vehicle, or adding a new one when omitted

@@ -1,4 +1,4 @@
-// What the scenarios share: signing in through masarat.com, the English interface, and an API
+// What the scenarios share: signing in through amd.gov.sd, the English interface, and an API
 // session for setting up data the way a member's browser would
 import { expect, request, type APIRequestContext, type Page } from '@playwright/test'
 import { URLS } from '../env'
@@ -13,8 +13,8 @@ export const ACCOUNTS = {
   supervisor: { username: 'ministry.supervisor', password: 'govt2026' },
   agent: { username: 'ministry.agent', password: 'govt2026' },
   // The platform's two accounts (demo accounts: DEMO_OPS_ACCOUNTS)
-  opsAdmin: { username: 'masarat.admin', password: 'masarat2026' },
-  opsDev: { username: 'masarat.dev', password: 'masarat2026' }
+  opsAdmin: { username: 'amd.admin', password: 'amd2026' },
+  opsDev: { username: 'amd.dev', password: 'amd2026' }
 } as const
 type Account = { username: string; password: string }
 
@@ -22,10 +22,10 @@ type Account = { username: string; password: string }
 export async function english(page: Page): Promise<void> {
   await page
     .context()
-    .addCookies([{ name: 'masarat_lang', value: 'en', domain: 'localhost', path: '/' }])
+    .addCookies([{ name: 'amd_lang', value: 'en', domain: 'localhost', path: '/' }])
 }
 
-// Logs in on masarat.com and waits for the portal the account belongs to
+// Logs in on amd.gov.sd and waits for the portal the account belongs to
 export async function logIn(page: Page, account: Account, portal: string): Promise<void> {
   await english(page)
   await page.goto(`${URLS.site}/login`)

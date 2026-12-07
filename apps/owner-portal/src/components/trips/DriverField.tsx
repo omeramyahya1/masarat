@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { UserPlus } from 'lucide-react'
-import type { DriverRecord } from '@masarat/shared/fleet'
-import { formatSudanPhone } from '@masarat/shared/phone'
-import { SelectField } from '@masarat/ui/components/form/fields'
+import type { DriverRecord } from '@amd/shared/fleet'
+import { formatSudanPhone } from '@amd/shared/phone'
+import { SelectField } from '@amd/ui/components/form/fields'
 import DriverDialog from '../fleet/DriverDialog'
 
 // Picks one of the company's drivers, or (with drivers.manage) adds a new one without leaving the

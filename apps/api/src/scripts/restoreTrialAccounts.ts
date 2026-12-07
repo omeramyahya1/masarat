@@ -1,7 +1,7 @@
 // Development only: puts the government's and the platform's accounts back to exactly the trial
-// ones the login page lists (ministry.demo, ministry.supervisor, ministry.agent, masarat.admin,
-// masarat.dev), with their roles, names, phones and passwords, enabled:
-//   bun run --filter @masarat/api accounts:restore-trial
+// ones the login page lists (ministry.demo, ministry.supervisor, ministry.agent, amd.admin,
+// amd.dev), with their roles, names, phones and passwords, enabled:
+//   bun run --filter @amd/api accounts:restore-trial
 // Every other government or platform account is removed. What they did (reports, decisions, tax
 // and fee changes) moves to the trial account of the same rank, so no history is lost.
 // Company accounts aren't touched. Refused with APP_ENV=production or without DEMO_MODE=true.
@@ -23,7 +23,7 @@ if (import.meta.main) {
     process.exit(1)
   }
   if (!yes) {
-    intro('Masarat: restore the trial accounts')
+    intro('AMD: restore the trial accounts')
     const sure = await confirm({
       message:
         others.length > 0

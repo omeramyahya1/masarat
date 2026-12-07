@@ -8,8 +8,8 @@ import type {
   MemberRecord,
   MemberResult,
   RoleRecord
-} from '@masarat/shared/members'
-import type { MembersAPI } from '@masarat/api-client'
+} from '@amd/shared/members'
+import type { MembersAPI } from '@amd/api-client'
 import Modal from '../ui/Modal'
 import { FormAlert } from '../form/fields'
 import { useMountedRef } from '../../lib/useMountedRef'

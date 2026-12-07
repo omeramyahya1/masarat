@@ -2,9 +2,9 @@
 // user:reset-password, accounts:restore-trial). Company accounts are their admins' business, in
 // the Company portal.
 import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm'
-import { USERNAME_PATTERN } from '@masarat/shared/auth'
-import { DEMO_GOVT_ACCOUNTS, DEMO_OPS_ACCOUNTS } from '@masarat/shared/demo'
-import type { BuiltinRoleKey } from '@masarat/shared/permissions'
+import { USERNAME_PATTERN } from '@amd/shared/auth'
+import { DEMO_GOVT_ACCOUNTS, DEMO_OPS_ACCOUNTS } from '@amd/shared/demo'
+import type { BuiltinRoleKey } from '@amd/shared/permissions'
 import {
   chargeChanges,
   getDb,
@@ -239,8 +239,8 @@ const HISTORY_HEIR: Record<string, string> = {
   govt_admin: 'ministry.demo',
   govt_supervisor: 'ministry.supervisor',
   govt_agent: 'ministry.supervisor',
-  ops_admin: 'masarat.admin',
-  ops_dev: 'masarat.dev'
+  ops_admin: 'amd.admin',
+  ops_dev: 'amd.dev'
 }
 
 // Development only: the government's and the platform's accounts become exactly the trial ones,

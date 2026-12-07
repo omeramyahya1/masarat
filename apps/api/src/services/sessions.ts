@@ -12,7 +12,7 @@ const TOUCH_MS = 60 * 1000
 // Login attempts are only needed for the rate limit's window
 const ATTEMPTS_KEPT_MS = 24 * 60 * 60 * 1000
 
-export const SESSION_COOKIE = 'masarat_session'
+export const SESSION_COOKIE = 'amd_session'
 
 export interface ClientInfo {
   ip: string | null

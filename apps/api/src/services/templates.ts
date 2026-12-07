@@ -3,14 +3,14 @@
 // with templates.use sees them (a branch member only their branch's); templates.manage keeps them.
 import { and, asc, eq, inArray, type SQL } from 'drizzle-orm'
 import { branches, cities, getDb, tripTemplates, type TripTemplate } from '../db'
-import type { FleetResult } from '@masarat/shared/fleet'
+import type { FleetResult } from '@amd/shared/fleet'
 import {
   MAX_TEMPLATE_MINUTES,
   MAX_TEMPLATE_NAME_LENGTH,
   TIME_OF_DAY,
   type TemplateInput,
   type TemplateRecord
-} from '@masarat/shared/templates'
+} from '@amd/shared/templates'
 import type { CompanyScope } from './access'
 import { findOwnedDriver } from './drivers'
 import { findOwnedVehicle } from './fleet'

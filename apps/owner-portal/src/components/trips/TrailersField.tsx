@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { Plus, Trash2 } from 'lucide-react'
-import { MAX_TRAILERS } from '@masarat/shared/fleet'
-import type { PlateValue } from '@masarat/ui/lib/plateValue'
-import { useFormat } from '@masarat/ui/lib/format'
+import { MAX_TRAILERS } from '@amd/shared/fleet'
+import type { PlateValue } from '@amd/ui/lib/plateValue'
+import { useFormat } from '@amd/ui/lib/format'
 import PlateInput from '../fleet/PlateInput'
 
 const EMPTY_PLATE: PlateValue = { code: '', series: '', number: '' }

@@ -7,9 +7,9 @@ import {
   MAX_PASSENGER_NAME_LENGTH,
   MAX_PASSENGER_NOTES_LENGTH,
   type IdType
-} from '@masarat/shared/passengers'
-import { useFormat } from '@masarat/ui/lib/format'
-import { FieldError, NumberField } from '@masarat/ui/components/form/fields'
+} from '@amd/shared/passengers'
+import { useFormat } from '@amd/ui/lib/format'
+import { FieldError, NumberField } from '@amd/ui/components/form/fields'
 import {
   newPassengerDraft,
   orphanInfants,

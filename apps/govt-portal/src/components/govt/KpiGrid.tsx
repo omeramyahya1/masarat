@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { BadgeCheck, Banknote, Clock, Percent, Route, Truck } from 'lucide-react'
-import type { DashboardKpis } from '@masarat/shared/dashboard'
-import { useFormat } from '@masarat/ui/lib/format'
+import type { DashboardKpis } from '@amd/shared/dashboard'
+import { useFormat } from '@amd/ui/lib/format'
 import KpiCard from './KpiCard'
 
 function KpiGrid({

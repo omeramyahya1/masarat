@@ -23,8 +23,8 @@ import {
   vehicles,
   type TripReport
 } from '../db'
-import type { FleetResult, ManifestStatus } from '@masarat/shared/fleet'
-import { DEFAULT_PAGE_SIZE, isPageSize, type Page } from '@masarat/shared/paging'
+import type { FleetResult, ManifestStatus } from '@amd/shared/fleet'
+import { DEFAULT_PAGE_SIZE, isPageSize, type Page } from '@amd/shared/paging'
 import {
   cleanCompanyNote,
   cleanNote,
@@ -37,7 +37,7 @@ import {
   type ReportListRow,
   type ReportRecord,
   type TripDecision
-} from '@masarat/shared/reviews'
+} from '@amd/shared/reviews'
 import type { Tx } from './companies'
 
 const reporter = alias(users, 'reporter')

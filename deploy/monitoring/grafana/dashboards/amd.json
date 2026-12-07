@@ -1,7 +1,7 @@
 {
-  "uid": "masarat-overview",
-  "title": "Masarat",
-  "tags": ["masarat"],
+  "uid": "amd-overview",
+  "title": "AMD",
+  "tags": ["amd"],
   "timezone": "Africa/Khartoum",
   "schemaVersion": 39,
   "version": 1,
@@ -75,7 +75,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(masarat_http_requests_total[5m]))",
+          "expr": "sum(rate(amd_http_requests_total[5m]))",
           "legendFormat": "{{job}}{{instance}}"
         }
       ]
@@ -128,7 +128,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(masarat_http_requests_total{status=~\"5..\"}[5m])) / clamp_min(sum(rate(masarat_http_requests_total[5m])), 1e-9)",
+          "expr": "sum(rate(amd_http_requests_total{status=~\"5..\"}[5m])) / clamp_min(sum(rate(amd_http_requests_total[5m])), 1e-9)",
           "legendFormat": "{{job}}{{instance}}"
         }
       ]
@@ -181,7 +181,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(masarat_load_shed_total[5m]))",
+          "expr": "sum(rate(amd_load_shed_total[5m]))",
           "legendFormat": "{{job}}{{instance}}"
         }
       ]
@@ -230,7 +230,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(masarat_http_in_flight)",
+          "expr": "sum(amd_http_in_flight)",
           "legendFormat": "{{job}}{{instance}}"
         }
       ]
@@ -279,7 +279,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(probe_success{job=\"masarat-ready\"})",
+          "expr": "sum(probe_success{job=\"amd-ready\"})",
           "legendFormat": "{{job}}{{instance}}"
         }
       ]
@@ -328,7 +328,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(up{job=~\"masarat-api|masarat-exports\"})",
+          "expr": "sum(up{job=~\"amd-api|amd-exports\"})",
           "legendFormat": "{{job}}{{instance}}"
         }
       ]
@@ -370,7 +370,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "topk(10, sum by (route) (rate(masarat_http_requests_total[5m])))",
+          "expr": "topk(10, sum by (route) (rate(amd_http_requests_total[5m])))",
           "legendFormat": "{{route}}"
         }
       ]
@@ -412,7 +412,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "topk(10, histogram_quantile(0.95, sum by (le, route) (rate(masarat_http_request_duration_seconds_bucket[5m]))))",
+          "expr": "topk(10, histogram_quantile(0.95, sum by (le, route) (rate(amd_http_request_duration_seconds_bucket[5m]))))",
           "legendFormat": "{{route}}"
         }
       ]
@@ -454,7 +454,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (status) (rate(masarat_http_requests_total[5m]))",
+          "expr": "sum by (status) (rate(amd_http_requests_total[5m]))",
           "legendFormat": "{{status}}"
         }
       ]
@@ -496,7 +496,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (instance) (masarat_process_resident_memory_bytes)",
+          "expr": "sum by (instance) (amd_process_resident_memory_bytes)",
           "legendFormat": "memory {{instance}}"
         }
       ]
@@ -557,7 +557,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "time() - max by (task) (masarat_job_last_success_timestamp_seconds)",
+          "expr": "time() - max by (task) (amd_job_last_success_timestamp_seconds)",
           "format": "table",
           "instant": true
         }
@@ -601,7 +601,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (task) (increase(masarat_job_failures_total[1h]))",
+          "expr": "sum by (task) (increase(amd_job_failures_total[1h]))",
           "legendFormat": "{{task}}"
         }
       ]
@@ -643,7 +643,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(masarat_export_queue_depth)",
+          "expr": "max(amd_export_queue_depth)",
           "legendFormat": "waiting"
         },
         {
@@ -652,7 +652,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(masarat_exports_running)",
+          "expr": "max(amd_exports_running)",
           "legendFormat": "being prepared"
         }
       ]
@@ -694,7 +694,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (type, outcome) (increase(masarat_exports_total[1h]))",
+          "expr": "sum by (type, outcome) (increase(amd_exports_total[1h]))",
           "legendFormat": "{{type}} {{outcome}}"
         }
       ]
@@ -736,7 +736,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, type) (rate(masarat_export_duration_seconds_bucket[1h])))",
+          "expr": "histogram_quantile(0.95, sum by (le, type) (rate(amd_export_duration_seconds_bucket[1h])))",
           "legendFormat": "{{type}}"
         }
       ]
@@ -904,7 +904,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (datname) (pg_database_size_bytes{datname=\"masarat\", role=\"primary\"})",
+          "expr": "sum by (datname) (pg_database_size_bytes{datname=\"amd\", role=\"primary\"})",
           "legendFormat": "{{job}}{{instance}}"
         }
       ]
@@ -953,7 +953,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(pg_stat_activity_count{datname=\"masarat\", role=\"primary\"})",
+          "expr": "sum(pg_stat_activity_count{datname=\"amd\", role=\"primary\"})",
           "legendFormat": "{{job}}{{instance}}"
         }
       ]
@@ -995,7 +995,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (state) (pg_stat_activity_count{datname=\"masarat\"})",
+          "expr": "sum by (state) (pg_stat_activity_count{datname=\"amd\"})",
           "legendFormat": "{{state}}"
         }
       ]
@@ -1037,7 +1037,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(pg_stat_database_xact_commit{datname=\"masarat\"}[5m]))",
+          "expr": "sum(rate(pg_stat_database_xact_commit{datname=\"amd\"}[5m]))",
           "legendFormat": "commits"
         },
         {
@@ -1046,7 +1046,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(pg_stat_database_xact_rollback{datname=\"masarat\"}[5m]))",
+          "expr": "sum(rate(pg_stat_database_xact_rollback{datname=\"amd\"}[5m]))",
           "legendFormat": "rollbacks"
         }
       ]
@@ -1440,7 +1440,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(probe_ssl_earliest_cert_expiry{job=\"masarat-tls\"} - time()) / 86400",
+          "expr": "(probe_ssl_earliest_cert_expiry{job=\"amd-tls\"} - time()) / 86400",
           "legendFormat": "{{instance}}"
         }
       ]

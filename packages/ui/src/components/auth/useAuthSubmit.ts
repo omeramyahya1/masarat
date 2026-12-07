@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { AuthResult, AuthUser } from '@masarat/shared/auth'
+import type { AuthResult, AuthUser } from '@amd/shared/auth'
 import type { AuthFormError } from './fields'
 
 interface AuthSubmit {

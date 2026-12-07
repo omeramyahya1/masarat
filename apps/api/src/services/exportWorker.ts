@@ -16,8 +16,8 @@ import {
 } from './exportQueue'
 import { exportContentType, exportData } from './exports'
 import { revenueStatement } from './revenueStatement'
-import type { ExportInput } from '@masarat/shared/exports'
-import type { RevenueStatementInput } from '@masarat/shared/ops'
+import type { ExportInput } from '@amd/shared/exports'
+import type { RevenueStatementInput } from '@amd/shared/ops'
 import { objectStore } from './storage'
 
 // A lease outlives a few missed renewals; a worker that died loses its exports after this long

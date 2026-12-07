@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy } from 'lucide-react'
-import type { IssuedPassword } from '@masarat/shared/members'
+import type { IssuedPassword } from '@amd/shared/members'
 import Modal from '../ui/Modal'
 
 // Shows a new temporary password once, for the admin to pass on to the user

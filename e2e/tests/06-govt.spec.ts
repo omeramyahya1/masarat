@@ -64,7 +64,7 @@ test.describe('Government', () => {
     await page.getByRole('radio', { name: 'Data (Excel / CSV)' }).click()
     const download = page.waitForEvent('download', { timeout: 60_000 })
     await page.getByRole('button', { name: 'Export data' }).click()
-    expect((await download).suggestedFilename()).toMatch(/^masarat-data-.*\.xlsx$/)
+    expect((await download).suggestedFilename()).toMatch(/^amd-data-.*\.xlsx$/)
     await expect(page.getByText(/^Downloaded:/)).toBeVisible()
   })
 

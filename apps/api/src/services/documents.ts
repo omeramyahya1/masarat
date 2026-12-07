@@ -21,7 +21,7 @@ import {
   type DocumentType,
   type FleetResult,
   type StagedDocument
-} from '@masarat/shared/fleet'
+} from '@amd/shared/fleet'
 
 // Reads live and archived trips alike (the all_* views)
 const { manifests, tripDocuments } = tripViews

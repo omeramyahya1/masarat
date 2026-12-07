@@ -2,9 +2,9 @@
 // trip's estimated arrival and the average speeds the trip form suggests the arrival from, each
 // per kind of trip. Edited by government admins (govt.settings); read when billing and by the form.
 import { getDb, systemSettings } from '../db'
-import type { FleetResult } from '@masarat/shared/fleet'
-import { DEFAULT_SETTINGS, isValidSettings, type SystemSettings } from '@masarat/shared/settings'
-import { TRIP_CATEGORIES } from '@masarat/shared/tax'
+import type { FleetResult } from '@amd/shared/fleet'
+import { DEFAULT_SETTINGS, isValidSettings, type SystemSettings } from '@amd/shared/settings'
+import { TRIP_CATEGORIES } from '@amd/shared/tax'
 import type { Tx } from './companies'
 
 type Db = ReturnType<typeof getDb> | Tx

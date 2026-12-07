@@ -14,8 +14,8 @@ import {
   type LogInInput,
   type ProfileInput,
   type SignUpInput
-} from '@masarat/shared/auth'
-import { normalizeSudanPhone } from '@masarat/shared/phone'
+} from '@amd/shared/auth'
+import { normalizeSudanPhone } from '@amd/shared/phone'
 import { accountOf } from './access'
 import { checkCarrierDetails, createCompany } from './companies'
 import {

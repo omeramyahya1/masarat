@@ -5,7 +5,7 @@
 # preload, PGlite (out/pglite), the migrations (out/drizzle) and the four web apps (out/web).
 # Nothing comes from node_modules, so no dependency is collected or rebuilt.
 appId: com.masarat.alpha
-productName: Masarat MVP
+productName: AMD MVP
 directories:
   buildResources: build
 files:

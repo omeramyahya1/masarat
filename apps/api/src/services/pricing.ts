@@ -10,8 +10,8 @@ import {
   type CargoItem,
   type CargoRateRecord,
   type CargoType
-} from '@masarat/shared/fleet'
-import { calculateItemsCost, calculateTicketPrice } from '@masarat/shared/tax'
+} from '@amd/shared/fleet'
+import { calculateItemsCost, calculateTicketPrice } from '@amd/shared/tax'
 
 type Db =
   Parameters<Parameters<ReturnType<typeof getDb>['transaction']>[0]>[0] | ReturnType<typeof getDb>

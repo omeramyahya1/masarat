@@ -1,10 +1,10 @@
 // What the trip form checks before saving, field by field, so each field that needs fixing can
 // be marked where it is. The values are translation keys (trips.errors.*). The API checks the same
 // rules again (services/trips.ts); its error codes are mapped onto the fields in fieldOfServerError.
-import { normalizePhone, type FleetErrorCode, type Party } from '@masarat/shared/fleet'
-import { normalizeIdNumber } from '@masarat/shared/passengers'
-import { sudanInstant } from '@masarat/shared/settings'
-import { plateValueToString, type PlateValue } from '@masarat/ui/lib/plateValue'
+import { normalizePhone, type FleetErrorCode, type Party } from '@amd/shared/fleet'
+import { normalizeIdNumber } from '@amd/shared/passengers'
+import { sudanInstant } from '@amd/shared/settings'
+import { plateValueToString, type PlateValue } from '@amd/ui/lib/plateValue'
 import type { ItemDraft } from './itemDrafts'
 import { orphanInfants, seatConflicts, type PassengerDraft } from './passengerDrafts'
 

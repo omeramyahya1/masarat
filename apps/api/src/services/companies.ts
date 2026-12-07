@@ -8,8 +8,8 @@ import {
   type AuthErrorCode,
   type CompanyInput,
   type CompanyProfile
-} from '@masarat/shared/auth'
-import { BUILTIN_ROLES, COMPANY_ROLE_KEYS } from '@masarat/shared/permissions'
+} from '@amd/shared/auth'
+import { BUILTIN_ROLES, COMPANY_ROLE_KEYS } from '@amd/shared/permissions'
 import { toCompanyProfile } from './access'
 
 export type Tx = Parameters<Parameters<ReturnType<typeof getDb>['transaction']>[0]>[0]

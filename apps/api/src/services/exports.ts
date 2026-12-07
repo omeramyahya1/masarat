@@ -50,8 +50,8 @@ import {
   type AppDatabase
 } from '../db'
 import { config } from '../config'
-import { formatDay, resolveRange } from '@masarat/shared/analytics'
-import { toSudanDateTime } from '@masarat/shared/settings'
+import { formatDay, resolveRange } from '@amd/shared/analytics'
+import { toSudanDateTime } from '@amd/shared/settings'
 import {
   EXCEL_MAX_ROWS,
   EXPORT_COLUMNS,
@@ -59,7 +59,7 @@ import {
   type ExportDataset,
   type ExportInput,
   type ExportRows
-} from '@masarat/shared/exports'
+} from '@amd/shared/exports'
 import { inFilteredTrips } from './analyticsQuery'
 
 // Reads live and archived trips alike (the all_* views)
@@ -586,7 +586,7 @@ export async function exportData(input: ExportInput): Promise<ExportResult> {
         try {
           for (const dataset of input.datasets) {
             const file = {
-              name: `masarat-${dataset}-${span}.csv`,
+              name: `amd-${dataset}-${span}.csv`,
               path: join(folder, `${dataset}.csv`)
             }
             csv.push({ dataset, file, fd: openSync(file.path, 'w') })
@@ -605,7 +605,7 @@ export async function exportData(input: ExportInput): Promise<ExportResult> {
       // Excel: one sheet after the other (a streamed workbook writes its sheets in order), each a
       // pass over the trips
       if (input.formats.includes('xlsx')) {
-        const file = { name: `masarat-data-${span}.xlsx`, path: join(folder, 'data.xlsx') }
+        const file = { name: `amd-data-${span}.xlsx`, path: join(folder, 'data.xlsx') }
         // The workbook writes into a stream this export owns, so a failure can close it
         const out = createWriteStream(file.path)
         const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({
@@ -613,7 +613,7 @@ export async function exportData(input: ExportInput): Promise<ExportResult> {
           useStyles: true,
           useSharedStrings: false
         })
-        workbook.creator = 'Masarat'
+        workbook.creator = 'AMD'
         workbook.created = new Date()
         try {
           for (const dataset of input.datasets) {
@@ -648,7 +648,7 @@ export async function exportData(input: ExportInput): Promise<ExportResult> {
         cleanup()
         return { ok: false as const, error: 'export_too_large' as const, rows }
       }
-      const zip = { name: `masarat-export-${span}.zip`, path: join(folder, 'export.zip') }
+      const zip = { name: `amd-export-${span}.zip`, path: join(folder, 'export.zip') }
       await writeZip(zip.path, files)
       return { ok: true as const, data: { download: zip, files, rows, cleanup } }
     } catch (err) {

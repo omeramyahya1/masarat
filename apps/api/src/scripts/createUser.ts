@@ -1,5 +1,5 @@
 // The government's and the platform's accounts from the server's shell:
-//   bun run --filter @masarat/api user:create
+//   bun run --filter @amd/api user:create
 //
 // It asks with choices to pick (arrow keys and Enter):
 // - In development, which existing government or platform account to update (the trial accounts
@@ -16,8 +16,8 @@
 // Prints the temporary password, which the account's owner replaces at their first login.
 import { parseArgs } from 'node:util'
 import { cancel, intro, isCancel, log, outro, select, text } from '@clack/prompts'
-import { normalizeSudanPhone } from '@masarat/shared/phone'
-import { USERNAME_PATTERN } from '@masarat/shared/auth'
+import { normalizeSudanPhone } from '@amd/shared/phone'
+import { USERNAME_PATTERN } from '@amd/shared/auth'
 import { config } from '../config'
 import { closeDb } from '../db'
 import { listManagedAccounts, updateAccount, type ManagedAccount, type Outcome } from './accounts'
@@ -79,15 +79,15 @@ const describe = (a: ManagedAccount): string =>
   `${a.username} · ${a.fullName} · ${a.roleKey ?? '?'}${a.trial ? ' · trial' : ''}${a.disabled ? ' · disabled' : ''}`
 
 async function interactive(): Promise<Outcome> {
-  intro(config.production ? 'Masarat: create an account' : 'Masarat: update an account')
+  intro(config.production ? 'AMD: create an account' : 'AMD: update an account')
   if (config.production) {
     const role = answer(
       await select({
         message: 'Which account?',
         options: [
           { value: 'govt_admin', label: 'Government admin' },
-          { value: 'ops_admin', label: 'Platform admin (ops.masarat.com)' },
-          { value: 'ops_dev', label: 'Developer (ops.masarat.com)' }
+          { value: 'ops_admin', label: 'Platform admin (ops.amd.gov.sd)' },
+          { value: 'ops_dev', label: 'Developer (ops.amd.gov.sd)' }
         ]
       })
     )

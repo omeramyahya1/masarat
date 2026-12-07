@@ -1,4 +1,4 @@
-import AppShell from '@masarat/ui/components/AppShell'
+import AppShell from '@amd/ui/components/AppShell'
 import GovtWorkspace from './components/govt/GovtWorkspace'
 
 function App(): React.JSX.Element {

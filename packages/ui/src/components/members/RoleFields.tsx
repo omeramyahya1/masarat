@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { BranchRecord, RoleRecord } from '@masarat/shared/members'
+import type { BranchRecord, RoleRecord } from '@amd/shared/members'
 import { useRoleName } from '../../lib/account'
 import { SelectField } from '../form/fields'
 

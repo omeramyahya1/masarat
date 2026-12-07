@@ -2,8 +2,8 @@ import { lazy, Suspense, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { FileDown, LoaderCircle, RefreshCw } from 'lucide-react'
-import type { FleetErrorCode } from '@masarat/shared/fleet'
-import { mergeDashboard, type DashboardData } from '@masarat/shared/dashboard'
+import type { FleetErrorCode } from '@amd/shared/fleet'
+import { mergeDashboard, type DashboardData } from '@amd/shared/dashboard'
 import {
   DEFAULT_FILTERS,
   DEFAULT_VIEW,
@@ -11,15 +11,15 @@ import {
   formatDay,
   type AnalyticsFilters,
   type DashboardView
-} from '@masarat/shared/analytics'
-import { useFormat } from '@masarat/ui/lib/format'
-import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
-import { useGovtReference } from '@masarat/ui/lib/queries'
+} from '@amd/shared/analytics'
+import { useFormat } from '@amd/ui/lib/format'
+import { useMountedRef } from '@amd/ui/lib/useMountedRef'
+import { useGovtReference } from '@amd/ui/lib/queries'
 import { msUntilNextAggregation } from './dashboardData'
-import { errorCode, queryClient, queryKeys, unwrap } from '@masarat/ui/lib/query'
-import { useSessionState } from '@masarat/ui/lib/useSessionState'
-import { FormAlert } from '@masarat/ui/components/form/fields'
-import Menu from '@masarat/ui/components/ui/Menu'
+import { errorCode, queryClient, queryKeys, unwrap } from '@amd/ui/lib/query'
+import { useSessionState } from '@amd/ui/lib/useSessionState'
+import { FormAlert } from '@amd/ui/components/form/fields'
+import Menu from '@amd/ui/components/ui/Menu'
 import AnalyticsFilterFields from './AnalyticsFilterFields'
 import BarList from './BarList'
 import BreakdownCard from './BreakdownCard'
@@ -29,7 +29,7 @@ import RecentBills from './RecentBills'
 import RegenerateDialog from './RegenerateDialog'
 import TripProgress from './TripProgress'
 import { Card, Empty, Segmented } from './parts'
-import { api } from '@masarat/api-client'
+import { api } from '@amd/api-client'
 
 // Recharts is large; load it only when the government panel opens
 const RevenueChart = lazy(() => import('./RevenueChart'))
@@ -45,13 +45,10 @@ function GovtDashboard({
   const mounted = useMountedRef()
   // Kept for the session, so leaving the dashboard and coming back finds the same view
   const [filters, setFilters] = useSessionState<AnalyticsFilters>(
-    'masarat.govt.dashboard.filters',
+    'amd.govt.dashboard.filters',
     DEFAULT_FILTERS
   )
-  const [view, setView] = useSessionState<DashboardView>(
-    'masarat.govt.dashboard.view',
-    DEFAULT_VIEW
-  )
+  const [view, setView] = useSessionState<DashboardView>('amd.govt.dashboard.view', DEFAULT_VIEW)
   // The company breakdown comes from a rollup without routes or cargo (the nightly aggregates):
   // with a route or cargo filter it isn't offered, and the breakdown shows routes instead
   const companyBreakdown =

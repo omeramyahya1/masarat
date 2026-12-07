@@ -1,4 +1,4 @@
-// Masarat API: one Hono app (app.ts) serving masarat.com, owner.masarat.com and govt.masarat.com.
+// AMD API: one Hono app (app.ts) serving amd.gov.sd, owner.amd.gov.sd and govt.amd.gov.sd.
 // This file runs the startup checks and tasks, serves the app, schedules the background jobs, and
 // shuts down cleanly on SIGTERM / SIGINT (a deploy or a restart): it stops taking requests, lets
 // the ones in flight finish (up to SHUTDOWN_GRACE_MS), then closes its connections.
@@ -36,7 +36,7 @@ try {
 // The API must not connect as the owner or a superuser in production
 const role = await checkDbRole().catch((err) => fatal('Cannot reach Postgres', err))
 if (role.problems.length) {
-  const message = `Database role ${role.role} ${role.problems.join(', ')}; connect as masarat_app`
+  const message = `Database role ${role.role} ${role.problems.join(', ')}; connect as amd_app`
   if (config.production) await fatal(message)
   log.warn(message)
 }

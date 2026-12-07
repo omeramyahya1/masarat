@@ -53,7 +53,7 @@ export interface TripDetails {
 }
 
 // What the documents' QR code encodes: the public verify page for this certificate, e.g.
-// https://masarat.com/verify/<qr_token>. Anyone who scans it sees whether the manifest is valid.
+// https://amd.gov.sd/verify/<qr_token>. Anyone who scans it sees whether the manifest is valid.
 export const verifyUrl = (siteUrl: string, qrToken: string): string =>
   `${siteUrl.replace(/\/+$/, '')}/verify/${qrToken}`
 

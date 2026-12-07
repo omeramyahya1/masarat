@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { PASSWORD_MIN_LENGTH, type AuthUser } from '@masarat/shared/auth'
-import { FormError, PasswordField, SubmitButton } from '@masarat/ui/components/auth/fields'
-import { useAuthSubmit } from '@masarat/ui/components/auth/useAuthSubmit'
-import { fieldErrorsOf, useRevealErrors } from '@masarat/ui/lib/formErrors'
-import { api } from '@masarat/api-client'
+import { PASSWORD_MIN_LENGTH, type AuthUser } from '@amd/shared/auth'
+import { FormError, PasswordField, SubmitButton } from '@amd/ui/components/auth/fields'
+import { useAuthSubmit } from '@amd/ui/components/auth/useAuthSubmit'
+import { fieldErrorsOf, useRevealErrors } from '@amd/ui/lib/formErrors'
+import { api } from '@amd/api-client'
 
 // Replaces the user's password; required before anything else when it's a temporary one
 function ChangePasswordForm({

@@ -28,7 +28,7 @@ interface DesktopUpdater {
 
 // Only the desktop demo's preload defines it; in a browser the control renders nothing
 function desktopUpdater(): DesktopUpdater | undefined {
-  return (window as { masaratDesktop?: { updater?: DesktopUpdater } }).masaratDesktop?.updater
+  return (window as { amdDesktop?: { updater?: DesktopUpdater } }).amdDesktop?.updater
 }
 
 type Status = UpdateState['status']

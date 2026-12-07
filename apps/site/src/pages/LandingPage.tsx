@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { CheckCircle2, FileCheck2, QrCode } from 'lucide-react'
-import { BrandLockup } from '@masarat/ui/components/BrandMark'
-import { PANEL_ICONS } from '@masarat/ui/panels'
-import type { UserKind } from '@masarat/shared/permissions'
+import { BrandLockup } from '@amd/ui/components/BrandMark'
+import { PANEL_ICONS } from '@amd/ui/panels'
+import type { UserKind } from '@amd/shared/permissions'
 import type { Page } from '../router'
 import Link from '../components/Link'
 

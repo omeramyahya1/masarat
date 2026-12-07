@@ -1,5 +1,5 @@
-// The manifest fee (رسوم المنفيست), Masarat's own fee, as the platform admin sees and sets it
-// (ops.masarat.com, `ops.fee`). It's the built-in charge `manifest_fee`: a fixed amount per kind
+// The manifest fee (رسوم المنفيست), AMD's own fee, as the platform admin sees and sets it
+// (ops.amd.gov.sd, `ops.fee`). It's the built-in charge `manifest_fee`: a fixed amount per kind
 // of trip. The government sees it on every bill and in Taxes and fees, read-only
 // (services/charges.ts refuses its changes with `charge_locked`).
 //
@@ -12,9 +12,9 @@
 // switched it off before the fee became the platform's (logged as a change of `active`).
 import { desc, eq } from 'drizzle-orm'
 import { chargeChanges, charges, getDb, users } from '../db'
-import type { FleetResult } from '@masarat/shared/fleet'
-import type { ManifestFeeInput, ManifestFeeView } from '@masarat/shared/ops'
-import { MANIFEST_FEE_CODE, isChargeValue } from '@masarat/shared/tax'
+import type { FleetResult } from '@amd/shared/fleet'
+import type { ManifestFeeInput, ManifestFeeView } from '@amd/shared/ops'
+import { MANIFEST_FEE_CODE, isChargeValue } from '@amd/shared/tax'
 import { toChargeRecord } from './charges'
 import type { Tx } from './companies'
 

@@ -1,8 +1,8 @@
 {
-  "name": "@masarat/api-client",
+  "name": "@amd/api-client",
   "version": "0.0.0",
   "private": true,
-  "description": "Typed client the owner and government portals use to call the Masarat API",
+  "description": "Typed client the owner and government portals use to call the AMD API",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
@@ -11,6 +11,6 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@masarat/shared": "workspace:*"
+    "@amd/shared": "workspace:*"
   }
 }

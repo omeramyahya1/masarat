@@ -1,9 +1,9 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
-import type { GovtSearchInput } from '@masarat/shared/billing'
-import type { CityRecord } from '@masarat/shared/fleet'
-import { useFormat } from '@masarat/ui/lib/format'
+import type { GovtSearchInput } from '@amd/shared/billing'
+import type { CityRecord } from '@amd/shared/fleet'
+import { useFormat } from '@amd/ui/lib/format'
 
 // The government's search box: bill ID, receipt / manifest number, trip number, plate or name,
 // and optionally a route

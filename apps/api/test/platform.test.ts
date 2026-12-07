@@ -12,13 +12,13 @@ import { resetData, signedIn, type Browser } from './helpers'
 
 const PRODUCTION = {
   APP_ENV: 'production',
-  DATABASE_URL: 'postgres://masarat_app:secret@db:5432/masarat',
-  MIGRATION_DATABASE_URL: 'postgres://masarat:other@db:5432/masarat',
-  SITE_URL: 'https://masarat.com',
-  OWNER_URL: 'https://owner.masarat.com',
-  GOVT_URL: 'https://govt.masarat.com',
-  OPS_URL: 'https://ops.masarat.com',
-  COOKIE_DOMAIN: '.masarat.com',
+  DATABASE_URL: 'postgres://amd_app:secret@db:5432/amd',
+  MIGRATION_DATABASE_URL: 'postgres://amd:other@db:5432/amd',
+  SITE_URL: 'https://amd.gov.sd',
+  OWNER_URL: 'https://owner.amd.gov.sd',
+  GOVT_URL: 'https://govt.amd.gov.sd',
+  OPS_URL: 'https://ops.amd.gov.sd',
+  COOKIE_DOMAIN: '.amd.gov.sd',
   REDIS_URL: 'redis://redis:6379',
   S3_ENDPOINT: 'https://storage.internal',
   S3_ACCESS_KEY_ID: 'key',
@@ -43,10 +43,10 @@ describe('production configuration', () => {
     expect(config.log.pretty).toBe(false)
     // The four web apps, and nothing else, may call the API with the cookie
     expect(config.allowedOrigins).toEqual([
-      'https://masarat.com',
-      'https://owner.masarat.com',
-      'https://govt.masarat.com',
-      'https://ops.masarat.com'
+      'https://amd.gov.sd',
+      'https://owner.amd.gov.sd',
+      'https://govt.amd.gov.sd',
+      'https://ops.amd.gov.sd'
     ])
   })
 
@@ -58,7 +58,7 @@ describe('production configuration', () => {
 
   test('demo mode, plain http and the owner role are refused', () => {
     expect(productionError({ ...PRODUCTION, DEMO_MODE: 'true' })).toContain('DEMO_MODE')
-    expect(productionError({ ...PRODUCTION, SITE_URL: 'http://masarat.com' })).toContain('https')
+    expect(productionError({ ...PRODUCTION, SITE_URL: 'http://amd.gov.sd' })).toContain('https')
     expect(
       productionError({ ...PRODUCTION, DATABASE_URL: PRODUCTION.MIGRATION_DATABASE_URL })
     ).toContain('app role')
@@ -67,7 +67,7 @@ describe('production configuration', () => {
   test('development keeps its local defaults', () => {
     const config = buildConfig({})
     expect(config.production).toBe(false)
-    expect(config.databaseUrl).toContain('masarat_app')
+    expect(config.databaseUrl).toContain('amd_app')
     expect(config.reusePort).toBe(false)
   })
 
@@ -112,9 +112,9 @@ describe('responses', () => {
 })
 
 describe('database role', () => {
-  test('the API connects as masarat_app, which cannot change the schema', async () => {
+  test('the API connects as amd_app, which cannot change the schema', async () => {
     const check = await checkDbRole()
-    expect(check).toEqual({ role: 'masarat_app', problems: [] })
+    expect(check).toEqual({ role: 'amd_app', problems: [] })
     let caught: unknown = null
     try {
       await getDb().execute(sql`create table not_allowed (id int)`)

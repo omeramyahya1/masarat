@@ -3,21 +3,23 @@
 #   Redis     localhost:6380 (upload staging and the public routes' rate limits, shared by every
 #             API instance)
 #   MinIO     localhost:9000 (S3-compatible storage for trip attachments), console on :9001
-#             (masarat / masarat-dev-secret)
+#             (amd / amd-dev-secret)
 # MinIO's own images are no longer published; Chainguard builds it from the same source.
+name: amd
+
 services:
   postgres:
     image: public.ecr.aws/docker/library/postgres:18
     environment:
-      POSTGRES_USER: masarat
-      POSTGRES_PASSWORD: masarat
-      POSTGRES_DB: masarat
+      POSTGRES_USER: amd
+      POSTGRES_PASSWORD: amd
+      POSTGRES_DB: amd
     ports:
       - '5433:5432'
     volumes:
-      - masarat-pg:/var/lib/postgresql
+      - amd-pg:/var/lib/postgresql
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U masarat -d masarat']
+      test: ['CMD-SHELL', 'pg_isready -U amd -d amd']
       interval: 2s
       timeout: 5s
       retries: 15
@@ -38,13 +40,13 @@ services:
     image: cgr.dev/chainguard/minio:latest
     command: ['server', '/data', '--console-address', ':9001']
     environment:
-      MINIO_ROOT_USER: masarat
-      MINIO_ROOT_PASSWORD: masarat-dev-secret
+      MINIO_ROOT_USER: amd
+      MINIO_ROOT_PASSWORD: amd-dev-secret
     ports:
       - '9000:9000'
       - '9001:9001'
     volumes:
-      - masarat-minio:/data
+      - amd-minio:/data
 
   # Creates the buckets (development and tests), then exits; retried until MinIO answers. The
   # image has no shell: the server's address and keys come from MC_HOST_local.
@@ -54,9 +56,9 @@ services:
       - minio
     restart: on-failure
     environment:
-      MC_HOST_local: http://masarat:masarat-dev-secret@minio:9000
-    command: ['mb', '--ignore-existing', 'local/masarat-documents', 'local/masarat-test']
+      MC_HOST_local: http://amd:amd-dev-secret@minio:9000
+    command: ['mb', '--ignore-existing', 'local/amd-documents', 'local/amd-test']
 
 volumes:
-  masarat-pg:
-  masarat-minio:
+  amd-pg:
+  amd-minio:

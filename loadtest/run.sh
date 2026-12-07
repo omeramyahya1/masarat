@@ -24,9 +24,9 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 K6=${K6:-$(command -v k6 || echo "$HOME/.local/bin/k6")}
 STATE=$PWD/loadtest/.state
-DB=masarat_load_db
+DB=amd_load_db
 
-psql_load() { podman exec "$DB" psql -U masarat -d masarat_load -qAt -c "$1"; }
+psql_load() { podman exec "$DB" psql -U amd -d amd_load -qAt -c "$1"; }
 
 K6_CPUS=${K6_CPUS:-12-19}
 TRIPS_PER_DAY=${TRIPS_PER_DAY:-20000}
@@ -43,7 +43,7 @@ rss() {
   echo "$total"
 }
 api_pids() { cat "$STATE/api.pid"; }
-service_pid() { podman inspect -f '{{.State.Pid}}' "masarat_$1_1"; }
+service_pid() { podman inspect -f '{{.State.Pid}}' "amd_$1_1"; }
 # shellcheck disable=SC2046
 api_cpu_us() { cpu_us $(api_pids); }
 # shellcheck disable=SC2046
@@ -118,10 +118,10 @@ run_one() {
   fi
   loadtest/stack.sh api-up "$api_cpus" "$pool" >/dev/null || { startup_failed "the API didn't start"; return 1; }
   # Exports queued by an earlier run (or the warm-up)
-  podman exec masarat_redis_1 redis-cli -n 1 --scan --pattern 'exports:*' 2>/dev/null |
-    xargs -r podman exec masarat_redis_1 redis-cli -n 1 del >/dev/null 2>&1 || true
+  podman exec amd_redis_1 redis-cli -n 1 --scan --pattern 'exports:*' 2>/dev/null |
+    xargs -r podman exec amd_redis_1 redis-cli -n 1 del >/dev/null 2>&1 || true
   # Queries left running by an earlier run (Bun drops a request after 10 s, Postgres carries on)
-  psql_load "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'masarat_load'
+  psql_load "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'amd_load'
              AND pid <> pg_backend_pid() AND state <> 'idle'" >/dev/null
   psql_load 'SELECT pg_stat_statements_reset()' >/dev/null
   sample "$dir/stats.csv" &
@@ -132,7 +132,7 @@ run_one() {
   kill "$sampler" 2>/dev/null
   wait "$sampler" 2>/dev/null
   psql_load "SELECT round(total_exec_time)::text || ' ms total, ' || calls || ' calls, ' || round(mean_exec_time::numeric, 1) || ' ms mean: ' || regexp_replace(left(query, 400), '\s+', ' ', 'g')
-             FROM pg_stat_statements WHERE dbid = (SELECT oid FROM pg_database WHERE datname = 'masarat_load')
+             FROM pg_stat_statements WHERE dbid = (SELECT oid FROM pg_database WHERE datname = 'amd_load')
              ORDER BY total_exec_time DESC LIMIT 25" >"$dir/queries.txt"
   tail -50 "$STATE/api.log" >"$dir/api.log"
   tail -50 "$STATE/worker.log" >"$dir/worker.log"

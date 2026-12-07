@@ -1,5 +1,5 @@
 // Request validation at the boundary: each route declares the schema of its body or query
-// (@masarat/shared/schemas) and reads the checked value with c.req.valid(...). A request that
+// (@amd/shared/schemas) and reads the checked value with c.req.valid(...). A request that
 // doesn't match answers `invalid_request` (or the route's own code) with 400 before any service
 // runs; unknown fields are dropped. The same declarations feed the OpenAPI document (openapi.ts).
 import type { MiddlewareHandler } from 'hono'

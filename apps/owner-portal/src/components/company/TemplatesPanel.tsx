@@ -1,34 +1,34 @@
 import { useId, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useDrivers, useReference, useTemplates, useVehicles } from '@masarat/ui/lib/queries'
-import { errorCode, queryClient, queryKeys } from '@masarat/ui/lib/query'
+import { useDrivers, useReference, useTemplates, useVehicles } from '@amd/ui/lib/queries'
+import { errorCode, queryClient, queryKeys } from '@amd/ui/lib/query'
 import { ArrowRight, Bus, LoaderCircle, Pencil, Plus, Trash2 } from 'lucide-react'
 import type {
   DriverRecord,
   FleetErrorCode,
   TripReferenceData,
   VehicleRecord
-} from '@masarat/shared/fleet'
-import type { BranchRecord } from '@masarat/shared/members'
+} from '@amd/shared/fleet'
+import type { BranchRecord } from '@amd/shared/members'
 import {
   MAX_TEMPLATE_NAME_LENGTH,
   type TemplateInput,
   type TemplateRecord
-} from '@masarat/shared/templates'
+} from '@amd/shared/templates'
 import {
   FieldError,
   FieldLabel,
   FormAlert,
   SelectField,
   TextField
-} from '@masarat/ui/components/form/fields'
-import { TimeField } from '@masarat/ui/components/form/DateField'
-import { fieldErrorsOf, isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
-import Modal from '@masarat/ui/components/ui/Modal'
-import { useAccount } from '@masarat/ui/lib/account'
-import { useFormat } from '@masarat/ui/lib/format'
-import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
-import { api } from '@masarat/api-client'
+} from '@amd/ui/components/form/fields'
+import { TimeField } from '@amd/ui/components/form/DateField'
+import { fieldErrorsOf, isDirty, useRevealErrors } from '@amd/ui/lib/formErrors'
+import Modal from '@amd/ui/components/ui/Modal'
+import { useAccount } from '@amd/ui/lib/account'
+import { useFormat } from '@amd/ui/lib/format'
+import { useMountedRef } from '@amd/ui/lib/useMountedRef'
+import { api } from '@amd/api-client'
 
 interface Lists {
   cities: TripReferenceData['cities']

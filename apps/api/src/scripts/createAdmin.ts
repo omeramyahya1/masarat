@@ -1,5 +1,5 @@
 // The government admin, from the server's shell. There is exactly one (migration 0010):
-//   bun run --filter @masarat/api user:create-admin <username> <phone> "<full name>"
+//   bun run --filter @amd/api user:create-admin <username> <phone> "<full name>"
 // Prints a temporary password, which the admin replaces at their first login. The admin then
 // creates the other government accounts from the Government portal (Users).
 //
@@ -29,7 +29,7 @@ if (import.meta.main) {
   const [username, phone, ...name] = process.argv.slice(2)
   if (!username || !phone || name.length === 0) {
     console.error(
-      'Usage: bun run --filter @masarat/api user:create-admin <username> <phone> "<full name>"'
+      'Usage: bun run --filter @amd/api user:create-admin <username> <phone> "<full name>"'
     )
     process.exit(1)
   }

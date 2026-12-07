@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { PLATE_LETTERS_AR, parsePlate } from '@masarat/shared/plate'
+import { PLATE_LETTERS_AR, parsePlate } from '@amd/shared/plate'
 import { toArabicDigits } from '../../lib/format'
 
 // A stored plate ("KH 12/34567") drawn like a number plate, in the current language

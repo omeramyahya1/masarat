@@ -8,11 +8,11 @@ import {
   hasFilter,
   type AnalyticsFilters,
   type DateRange
-} from '@masarat/shared/analytics'
-import { CARGO_TYPES, TRIP_KINDS, VEHICLE_TYPES, type CityRecord } from '@masarat/shared/fleet'
-import { TRIP_CATEGORIES } from '@masarat/shared/tax'
-import { useFormat } from '@masarat/ui/lib/format'
-import { DateField } from '@masarat/ui/components/form/DateField'
+} from '@amd/shared/analytics'
+import { CARGO_TYPES, TRIP_KINDS, VEHICLE_TYPES, type CityRecord } from '@amd/shared/fleet'
+import { TRIP_CATEGORIES } from '@amd/shared/tax'
+import { useFormat } from '@amd/ui/lib/format'
+import { DateField } from '@amd/ui/components/form/DateField'
 import { Segmented } from './parts'
 
 type RangeChoice = DateRange['preset']

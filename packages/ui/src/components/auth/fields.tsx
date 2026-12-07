@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { AuthErrorCode } from '@masarat/shared/auth'
+import type { AuthErrorCode } from '@amd/shared/auth'
 import { FormAlert } from '../form/fields'
 
 export { PasswordField, SubmitButton, TextField } from '../form/fields'

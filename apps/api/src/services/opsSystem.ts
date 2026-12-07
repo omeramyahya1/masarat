@@ -1,10 +1,10 @@
-// The developer's status page (ops.masarat.com → System): who is signed in now, the health of the
+// The developer's status page (ops.amd.gov.sd → System): who is signed in now, the health of the
 // parts this API instance depends on, the database's size and connections (and a replica's lag),
 // Redis's memory, the export queue, and when each background job last ran. Grafana keeps the
 // history and the alerts; this is a quick look. Small queries only, kept in Redis for 15 s.
 import { sql } from 'drizzle-orm'
-import { USER_KINDS, type UserKind } from '@masarat/shared/permissions'
-import type { OpsSystem } from '@masarat/shared/ops'
+import { USER_KINDS, type UserKind } from '@amd/shared/permissions'
+import type { OpsSystem } from '@amd/shared/ops'
 import { getDb, getReadDb, hasReadReplica } from '../db'
 import { config } from '../config'
 import { cachedValue } from './dashboardCache'

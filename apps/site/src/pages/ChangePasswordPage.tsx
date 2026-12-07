@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { LogOut } from 'lucide-react'
-import type { AuthUser } from '@masarat/shared/auth'
+import type { AuthUser } from '@amd/shared/auth'
 import ChangePasswordForm from '../components/auth/ChangePasswordForm'
 import AuthCard from './AuthCard'
 

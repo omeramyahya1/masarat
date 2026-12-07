@@ -1,4 +1,4 @@
-// The API connects to Postgres as the least-privileged role, masarat_app (migration 0010): it
+// The API connects to Postgres as the least-privileged role, amd_app (migration 0010): it
 // reads and writes rows but can't create, alter or drop anything, so a bug or an injected query
 // can't change the schema. Migrations and seeding connect as the owner (MIGRATION_DATABASE_URL).
 // At startup the API checks what it actually connected as.

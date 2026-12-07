@@ -1,10 +1,10 @@
-// The platform operators' side (ops.masarat.com): what Masarat itself sees and sets, apart from
+// The platform operators' side (ops.amd.gov.sd): what AMD itself sees and sets, apart from
 // the government. Its two accounts are the platform admin and the developer (OPS_ROLE_KEYS).
 import type { ManifestStatus } from './fleet'
 import type { UserKind } from './permissions'
 import type { ChargeField, ChargeRecord } from './tax'
 
-// The manifest fee (رسوم المنفيست): Masarat's own fee, a fixed amount on every bill, one value per
+// The manifest fee (رسوم المنفيست): AMD's own fee, a fixed amount on every bill, one value per
 // kind of trip (null: not charged on that kind). Only the platform admin changes it; every bill
 // generated afterwards carries the new amount, and bills already issued keep theirs.
 export interface ManifestFeeInput {
@@ -49,11 +49,11 @@ export interface OpsOverview {
   range: OpsRange
   // Everything paid through the system in the period (taxes and fees), by the day it was paid
   revenue: { amount: number; bills: number }
-  // Masarat's own cut: the manifest fee lines of those bills
+  // AMD's own cut: the manifest fee lines of those bills
   platformFee: { amount: number; bills: number }
   // The government's taxes and fees of those bills, by charge, largest first
   govtFees: { code: string; name: string; nameAr: string; amount: number }[]
-  // Masarat's cut per month of this year (what to ask MOF to transfer), oldest first
+  // AMD's cut per month of this year (what to ask MOF to transfer), oldest first
   monthly: { month: string; amount: number; bills: number }[]
   // Bills issued in the period, and how many of them are paid by now
   bills: { issued: number; paid: number; issuedAmount: number; paidAmount: number }
@@ -168,7 +168,7 @@ export const STATEMENT_LABEL_KEYS = [
 ] as const
 export type StatementLabelKey = (typeof STATEMENT_LABEL_KEYS)[number]
 
-// A month of Masarat's manifest fees, for settling with the Ministry of Finance: the bills paid that
+// A month of AMD's manifest fees, for settling with the Ministry of Finance: the bills paid that
 // month (by the day E-Sali reported them paid), as an Excel workbook built by the export worker
 export interface RevenueStatementInput {
   // YYYY-MM, a month that has started

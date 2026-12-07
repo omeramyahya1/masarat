@@ -8,11 +8,11 @@ import {
   ShieldAlert,
   ShieldX
 } from 'lucide-react'
-import type { ManifestVerification } from '@masarat/shared/billing'
-import type { FleetErrorCode } from '@masarat/shared/fleet'
-import { useFormat } from '@masarat/ui/lib/format'
-import PlateBadge from '@masarat/ui/components/fleet/PlateBadge'
-import { api } from '@masarat/api-client'
+import type { ManifestVerification } from '@amd/shared/billing'
+import type { FleetErrorCode } from '@amd/shared/fleet'
+import { useFormat } from '@amd/ui/lib/format'
+import PlateBadge from '@amd/ui/components/fleet/PlateBadge'
+import { api } from '@amd/api-client'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }): React.JSX.Element {
   return (

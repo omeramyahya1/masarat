@@ -35,22 +35,22 @@ import {
   type CargoType,
   type QuantityUnit,
   type VehicleType
-} from '@masarat/shared/fleet'
-import type { PassengerRecord } from '@masarat/shared/passengers'
+} from '@amd/shared/fleet'
+import type { PassengerRecord } from '@amd/shared/passengers'
 import {
   DEMO_COMPANIES,
   DEMO_GOVT_ACCOUNTS,
   DEMO_OPS_ACCOUNTS,
   type DemoCompany
-} from '@masarat/shared/demo'
-import { PLATE_CODES, formatPlate } from '@masarat/shared/plate'
-import { DEFAULT_SETTINGS, suggestedArrival } from '@masarat/shared/settings'
+} from '@amd/shared/demo'
+import { PLATE_CODES, formatPlate } from '@amd/shared/plate'
+import { DEFAULT_SETTINGS, suggestedArrival } from '@amd/shared/settings'
 import {
   calculateCharges,
   calculateItemsCost,
   calculateTicketPrice,
   estimateRoadKm
-} from '@masarat/shared/tax'
+} from '@amd/shared/tax'
 import { hashPassword, phoneTaken } from './auth'
 import { listCharges } from './charges'
 import { createCompany } from './companies'

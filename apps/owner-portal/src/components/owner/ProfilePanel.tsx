@@ -9,14 +9,14 @@ import {
   type CompanyInput,
   type CompanyProfile,
   type ProfileInput
-} from '@masarat/shared/auth'
-import { FormError, SubmitButton, TextField } from '@masarat/ui/components/auth/fields'
-import { useAuthSubmit } from '@masarat/ui/components/auth/useAuthSubmit'
-import { FormAlert } from '@masarat/ui/components/form/fields'
-import { useCan } from '@masarat/ui/lib/account'
-import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
-import { fieldErrorsOf, isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
-import { api } from '@masarat/api-client'
+} from '@amd/shared/auth'
+import { FormError, SubmitButton, TextField } from '@amd/ui/components/auth/fields'
+import { useAuthSubmit } from '@amd/ui/components/auth/useAuthSubmit'
+import { FormAlert } from '@amd/ui/components/form/fields'
+import { useCan } from '@amd/ui/lib/account'
+import { useMountedRef } from '@amd/ui/lib/useMountedRef'
+import { fieldErrorsOf, isDirty, useRevealErrors } from '@amd/ui/lib/formErrors'
+import { api } from '@amd/api-client'
 
 const profileFrom = (user: AuthUser): ProfileInput => ({
   fullName: user.fullName,

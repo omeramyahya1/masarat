@@ -18,21 +18,21 @@ export function setProcessRole(role: 'api' | 'exports'): void {
 
 // The process's own: CPU, memory, handles, event loop lag (prom-client's defaults)
 try {
-  collectDefaultMetrics({ register: registry, prefix: 'masarat_' })
+  collectDefaultMetrics({ register: registry, prefix: 'amd_' })
 } catch (err) {
   // Some of them may not exist on every runtime; the others still count
   log.warn('Some default process metrics are unavailable', err)
 }
 
 export const httpRequests = new Counter({
-  name: 'masarat_http_requests_total',
+  name: 'amd_http_requests_total',
   help: 'Requests answered, by route, method and status',
   labelNames: ['route', 'method', 'status'] as const,
   registers: [registry]
 })
 
 export const httpDuration = new Histogram({
-  name: 'masarat_http_request_duration_seconds',
+  name: 'amd_http_request_duration_seconds',
   help: 'How long requests took, by route and method',
   labelNames: ['route', 'method'] as const,
   // From a cached read to a long export download
@@ -41,42 +41,42 @@ export const httpDuration = new Histogram({
 })
 
 export const loadShed = new Counter({
-  name: 'masarat_load_shed_total',
+  name: 'amd_load_shed_total',
   help: 'Requests refused with 503 server_busy because MAX_IN_FLIGHT were already running',
   registers: [registry]
 })
 
 // Set from the load shedder's own count when scraped (http/loadShed.ts registers it)
 export const inFlight = new Gauge({
-  name: 'masarat_http_in_flight',
+  name: 'amd_http_in_flight',
   help: 'Requests being handled right now by this process',
   registers: [registry]
 })
 
 // The background job is `task`: Prometheus keeps `job` for its scrape job, and would rename ours
 export const jobLastSuccess = new Gauge({
-  name: 'masarat_job_last_success_timestamp_seconds',
+  name: 'amd_job_last_success_timestamp_seconds',
   help: 'When each background job last succeeded on this process (Unix time)',
   labelNames: ['task'] as const,
   registers: [registry]
 })
 
 export const jobFailures = new Counter({
-  name: 'masarat_job_failures_total',
+  name: 'amd_job_failures_total',
   help: 'Background job runs that failed on this process',
   labelNames: ['task'] as const,
   registers: [registry]
 })
 
 export const exportsFinished = new Counter({
-  name: 'masarat_exports_total',
+  name: 'amd_exports_total',
   help: 'Exports and statements the worker finished, by type and outcome',
   labelNames: ['type', 'outcome'] as const,
   registers: [registry]
 })
 
 export const exportDuration = new Histogram({
-  name: 'masarat_export_duration_seconds',
+  name: 'amd_export_duration_seconds',
   help: 'How long the worker took to build an export or statement, by type',
   labelNames: ['type'] as const,
   buckets: [1, 5, 15, 30, 60, 120, 180, 300, 600],
@@ -85,12 +85,12 @@ export const exportDuration = new Histogram({
 
 // The export queue as the worker sees it (the worker sets a collector for them)
 export const exportQueueDepth = new Gauge({
-  name: 'masarat_export_queue_depth',
+  name: 'amd_export_queue_depth',
   help: 'Exports and statements waiting in the queue',
   registers: [registry]
 })
 export const exportsRunning = new Gauge({
-  name: 'masarat_exports_running',
+  name: 'amd_exports_running',
   help: 'Exports and statements being prepared, across every worker',
   registers: [registry]
 })

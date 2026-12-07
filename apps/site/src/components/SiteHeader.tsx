@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
-import { BrandMark } from '@masarat/ui/components/BrandMark'
-import LanguageToggle from '@masarat/ui/components/LanguageToggle'
-import UpdateControl from '@masarat/ui/components/UpdateControl'
+import { BrandMark } from '@amd/ui/components/BrandMark'
+import LanguageToggle from '@amd/ui/components/LanguageToggle'
+import UpdateControl from '@amd/ui/components/UpdateControl'
 import type { Page } from '../router'
 import Link from './Link'
 

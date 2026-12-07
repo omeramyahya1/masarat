@@ -1,13 +1,13 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, LoaderCircle, Trash2 } from 'lucide-react'
-import type { FleetErrorCode, TripRecord, TripReferenceData } from '@masarat/shared/fleet'
+import type { FleetErrorCode, TripRecord, TripReferenceData } from '@amd/shared/fleet'
 import { useFormat } from '../../lib/format'
 import { useMountedRef } from '../../lib/useMountedRef'
 import { FormAlert } from '../form/fields'
 import PlateBadge from '../fleet/PlateBadge'
 import Modal from '../ui/Modal'
-import { api } from '@masarat/api-client'
+import { api } from '@amd/api-client'
 
 // Confirms deleting a draft trip; drafts have no bill or certificate, so nothing else refers to it
 function DeleteTripDialog({

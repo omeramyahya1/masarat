@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
-import { toSudanDateTime } from '@masarat/shared/settings'
+import { toSudanDateTime } from '@amd/shared/settings'
 import { toWesternDigits } from '../../lib/format'
 import { POPOVER_CLASS, placeNear } from '../../lib/popover'
 

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import type { OpsReference, OpsTripLevel, OpsTrips } from '@masarat/shared/ops'
-import { useFormat } from '@masarat/ui/lib/format'
+import type { OpsReference, OpsTripLevel, OpsTrips } from '@amd/shared/ops'
+import { useFormat } from '@amd/ui/lib/format'
 import { MAP_HEIGHT, MAP_WIDTH, STATE_SHAPES, project } from './sudanStates'
 
 export type MapDirection = 'both' | 'outgoing' | 'incoming'

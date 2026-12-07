@@ -5,8 +5,8 @@
 // dashboard while it's being computed wait for that one computation (per instance). If Redis
 // can't be reached the dashboard is computed as before.
 import { createHash } from 'crypto'
-import type { AnalyticsFilters, DashboardView } from '@masarat/shared/analytics'
-import type { DashboardData, DashboardHistory, DashboardToday } from '@masarat/shared/dashboard'
+import type { AnalyticsFilters, DashboardView } from '@amd/shared/analytics'
+import type { DashboardData, DashboardHistory, DashboardToday } from '@amd/shared/dashboard'
 import { config } from '../config'
 import { log } from '../log'
 import { dayOf } from './dailyRevenue'

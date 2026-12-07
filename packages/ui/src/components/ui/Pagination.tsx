@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { PAGE_SIZES, pageCount, type PageSize } from '@masarat/shared/paging'
+import { PAGE_SIZES, pageCount, type PageSize } from '@amd/shared/paging'
 import { useFormat } from '../../lib/format'
 
 // The pages to show as buttons: the first, the last, and two either side of the current one, with

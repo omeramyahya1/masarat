@@ -35,7 +35,7 @@
  */
 
 @font-face {
-  font-family: 'Masarat Arabic';
+  font-family: 'AMD Arabic';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
@@ -47,7 +47,7 @@
 }
 
 @font-face {
-  font-family: 'Masarat Arabic';
+  font-family: 'AMD Arabic';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
@@ -59,7 +59,7 @@
 }
 
 @font-face {
-  font-family: 'Masarat Arabic';
+  font-family: 'AMD Arabic';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
@@ -71,7 +71,7 @@
 }
 
 @font-face {
-  font-family: 'Masarat Arabic';
+  font-family: 'AMD Arabic';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
@@ -103,7 +103,7 @@
     color: var(--color-stone-900);
     /* Arabic face first: its unicode-range means only Arabic characters use it */
     font-family:
-      'Masarat Arabic',
+      'AMD Arabic',
       -apple-system,
       BlinkMacSystemFont,
       'Segoe UI',

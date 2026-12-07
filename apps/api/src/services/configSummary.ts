@@ -7,7 +7,7 @@
 // The export workers are other processes: each writes its own list to Redis when it starts and
 // every few minutes (`config:workers`, a field per worker process), so the page can show them
 // beside the API's.
-import type { ConfigSetting, ProcessConfig } from '@masarat/shared/ops'
+import type { ConfigSetting, ProcessConfig } from '@amd/shared/ops'
 import { config } from '../config'
 import { instance } from '../log'
 import { getRedis, withTimeout } from './redis'
@@ -16,7 +16,7 @@ const WORKERS_KEY = 'config:workers'
 // A worker that hasn't written for this long is gone
 const WORKER_STALE_MS = 60 * 60_000
 
-// Where a connection URL points, without its user or password: "db.internal:5432/masarat"
+// Where a connection URL points, without its user or password: "db.internal:5432/amd"
 export function whereTo(url: string | null): string {
   if (!url) return '—'
   try {
@@ -27,7 +27,7 @@ export function whereTo(url: string | null): string {
   }
 }
 
-// A web address without any user or password in it: "https://ops.masarat.com"
+// A web address without any user or password in it: "https://ops.amd.gov.sd"
 export function withoutCredentials(url: string): string {
   try {
     const parsed = new URL(url)

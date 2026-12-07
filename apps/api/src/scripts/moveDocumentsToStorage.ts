@@ -2,7 +2,7 @@
 // disk (<STORAGE_DIR>/documents/<manifest id>/<file>) into the bucket, as
 // documents/legacy/<manifest id>/<file>, and points their rows there. Safe to run again: rows
 // already pointing into the bucket are skipped. The disk folder can be removed afterwards.
-//   bun run --filter @masarat/api storage:migrate
+//   bun run --filter @amd/api storage:migrate
 import { existsSync, readFileSync } from 'fs'
 import { extname, join } from 'path'
 import { eq, not, like } from 'drizzle-orm'

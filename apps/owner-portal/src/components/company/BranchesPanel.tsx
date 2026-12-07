@@ -1,20 +1,20 @@
 import { useId, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useBranches } from '@masarat/ui/lib/queries'
-import { errorCode, queryClient, queryKeys } from '@masarat/ui/lib/query'
+import { useBranches } from '@amd/ui/lib/queries'
+import { errorCode, queryClient, queryKeys } from '@amd/ui/lib/query'
 import { LoaderCircle, Pencil, Plus, Store } from 'lucide-react'
-import type { TripReferenceData } from '@masarat/shared/fleet'
+import type { TripReferenceData } from '@amd/shared/fleet'
 import {
   MAX_BRANCH_NAME_LENGTH,
   type BranchRecord,
   type MemberErrorCode
-} from '@masarat/shared/members'
-import { FormAlert, SelectField, TextField } from '@masarat/ui/components/form/fields'
-import Modal from '@masarat/ui/components/ui/Modal'
-import { useFormat } from '@masarat/ui/lib/format'
-import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
-import { fieldErrorsOf, isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
-import { api } from '@masarat/api-client'
+} from '@amd/shared/members'
+import { FormAlert, SelectField, TextField } from '@amd/ui/components/form/fields'
+import Modal from '@amd/ui/components/ui/Modal'
+import { useFormat } from '@amd/ui/lib/format'
+import { useMountedRef } from '@amd/ui/lib/useMountedRef'
+import { fieldErrorsOf, isDirty, useRevealErrors } from '@amd/ui/lib/formErrors'
+import { api } from '@amd/api-client'
 
 // Adds a branch, or renames, moves, closes or reopens one
 function BranchDialog({

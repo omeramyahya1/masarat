@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoaderCircle, RefreshCw } from 'lucide-react'
-import { OPS_PERIODS, type OpsPeriod, type OpsRange } from '@masarat/shared/ops'
-import { parseDay } from '@masarat/shared/analytics'
-import { FormAlert } from '@masarat/ui/components/form/fields'
-import { Segmented } from '@masarat/ui/components/ui/Segmented'
-import { useFormat } from '@masarat/ui/lib/format'
+import { OPS_PERIODS, type OpsPeriod, type OpsRange } from '@amd/shared/ops'
+import { parseDay } from '@amd/shared/analytics'
+import { FormAlert } from '@amd/ui/components/form/fields'
+import { Segmented } from '@amd/ui/components/ui/Segmented'
+import { useFormat } from '@amd/ui/lib/format'
 
 // A section's title and subtitle, with its controls on the side
 export function PanelHeader({

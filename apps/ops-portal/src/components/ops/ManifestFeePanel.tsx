@@ -2,16 +2,16 @@ import { useId, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight } from 'lucide-react'
-import type { FleetErrorCode } from '@masarat/shared/fleet'
-import type { ManifestFeeChange, ManifestFeeInput } from '@masarat/shared/ops'
-import { MAX_FEE, TRIP_CATEGORIES, type TripCategory } from '@masarat/shared/tax'
-import { api } from '@masarat/api-client'
-import { FormAlert, NumberField } from '@masarat/ui/components/form/fields'
-import { Card } from '@masarat/ui/components/ui/Card'
-import Modal from '@masarat/ui/components/ui/Modal'
-import { useFormat } from '@masarat/ui/lib/format'
-import { queryKeys, unwrap } from '@masarat/ui/lib/query'
-import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
+import type { FleetErrorCode } from '@amd/shared/fleet'
+import type { ManifestFeeChange, ManifestFeeInput } from '@amd/shared/ops'
+import { MAX_FEE, TRIP_CATEGORIES, type TripCategory } from '@amd/shared/tax'
+import { api } from '@amd/api-client'
+import { FormAlert, NumberField } from '@amd/ui/components/form/fields'
+import { Card } from '@amd/ui/components/ui/Card'
+import Modal from '@amd/ui/components/ui/Modal'
+import { useFormat } from '@amd/ui/lib/format'
+import { queryKeys, unwrap } from '@amd/ui/lib/query'
+import { useMountedRef } from '@amd/ui/lib/useMountedRef'
 import { PanelHeader, QueryState } from './parts'
 
 const FIELD: Record<TripCategory, 'cargoValue' | 'passengerValue'> = {
@@ -42,7 +42,7 @@ function inputOf(draft: Draft): ManifestFeeInput | null {
   return { cargoValue, passengerValue }
 }
 
-// The platform admin sets Masarat's manifest fee, per kind of trip, after a confirmation; every
+// The platform admin sets AMD's manifest fee, per kind of trip, after a confirmation; every
 // change is listed below it. The government sees the fee read-only.
 function ManifestFeePanel(): React.JSX.Element {
   const { t } = useTranslation()

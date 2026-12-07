@@ -3,7 +3,7 @@ import type { Context } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import { getConnInfo } from 'hono/bun'
 import { config } from '../config'
-import type { AuthUser } from '@masarat/shared/auth'
+import type { AuthUser } from '@amd/shared/auth'
 import type { ClientInfo } from '../services/sessions'
 
 export interface AppEnv {

@@ -25,7 +25,7 @@ const role = await checkDbRole().catch(async (err) => {
   process.exit(1)
 })
 if (role.problems.length) {
-  const message = `Database role ${role.role} ${role.problems.join(', ')}; connect as masarat_app`
+  const message = `Database role ${role.role} ${role.problems.join(', ')}; connect as amd_app`
   if (config.production) {
     log.error(message)
     await flushLogs()

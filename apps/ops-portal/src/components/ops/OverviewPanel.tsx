@@ -1,19 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Banknote, Building2, Landmark, Percent, Truck } from 'lucide-react'
-import type { OpsPeriod } from '@masarat/shared/ops'
-import { api } from '@masarat/api-client'
-import BarList from '@masarat/ui/components/ui/BarList'
-import { Card } from '@masarat/ui/components/ui/Card'
-import KpiCard from '@masarat/ui/components/ui/KpiCard'
-import { FormAlert } from '@masarat/ui/components/form/fields'
-import { useFormat } from '@masarat/ui/lib/format'
-import { queryKeys, unwrap } from '@masarat/ui/lib/query'
-import { useSessionState } from '@masarat/ui/lib/useSessionState'
+import type { OpsPeriod } from '@amd/shared/ops'
+import { api } from '@amd/api-client'
+import BarList from '@amd/ui/components/ui/BarList'
+import { Card } from '@amd/ui/components/ui/Card'
+import KpiCard from '@amd/ui/components/ui/KpiCard'
+import { FormAlert } from '@amd/ui/components/form/fields'
+import { useFormat } from '@amd/ui/lib/format'
+import { queryKeys, unwrap } from '@amd/ui/lib/query'
+import { useSessionState } from '@amd/ui/lib/useSessionState'
 import { PanelHeader, PeriodToggle, QueryState, RangeLabel, RefreshButton } from './parts'
 
-// The platform admin's overview: what was paid through Masarat, Masarat's cut (the manifest fee),
-// the government's fees by type, how many bills got paid, growth, and Masarat's cut per month
+// The platform admin's overview: what was paid through AMD, AMD's cut (the manifest fee),
+// the government's fees by type, how many bills got paid, growth, and AMD's cut per month
 function OverviewPanel(): React.JSX.Element {
   const { t } = useTranslation()
   const format = useFormat()

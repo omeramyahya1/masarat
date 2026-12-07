@@ -2,13 +2,13 @@ import { lazy, Suspense, useEffect, useId, useMemo, useState, type ReactNode } f
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { LoaderCircle, Printer } from 'lucide-react'
-import { formatDay, type DashboardView } from '@masarat/shared/analytics'
-import type { DashboardData } from '@masarat/shared/dashboard'
-import type { CityRecord } from '@masarat/shared/fleet'
-import { createFormatters } from '@masarat/ui/lib/format'
-import { printDocument } from '@masarat/ui/lib/printDocument'
-import Modal from '@masarat/ui/components/ui/Modal'
-import { DocumentSheet, Field, Section } from '@masarat/ui/components/trips/documentParts'
+import { formatDay, type DashboardView } from '@amd/shared/analytics'
+import type { DashboardData } from '@amd/shared/dashboard'
+import type { CityRecord } from '@amd/shared/fleet'
+import { createFormatters } from '@amd/ui/lib/format'
+import { printDocument } from '@amd/ui/lib/printDocument'
+import Modal from '@amd/ui/components/ui/Modal'
+import { DocumentSheet, Field, Section } from '@amd/ui/components/trips/documentParts'
 import BarList from './BarList'
 import { arrangeBreakdown, breakdownLabel } from './breakdownRows'
 import type { ReportSection } from './reportSections'
@@ -296,7 +296,7 @@ function ReportModal({
   // The browser's print dialog: "Save as PDF" there saves the report under this name
   const printReport = (): void =>
     printDocument(
-      `masarat-report-${formatDay(new Date(data.from))}-${formatDay(new Date(data.to - 1))}`
+      `amd-report-${formatDay(new Date(data.from))}-${formatDay(new Date(data.to - 1))}`
     )
 
   // Rendered into <body> so the print styles can drop the rest of the app from the PDF

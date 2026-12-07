@@ -13,7 +13,7 @@ import {
   users,
   type User
 } from '../db'
-import type { AuthUser, BranchSummary, CompanyProfile } from '@masarat/shared/auth'
+import type { AuthUser, BranchSummary, CompanyProfile } from '@amd/shared/auth'
 import {
   BUILTIN_ROLES,
   KIND_PERMISSIONS,
@@ -22,7 +22,7 @@ import {
   withImplied,
   type Permission,
   type RoleSummary
-} from '@masarat/shared/permissions'
+} from '@amd/shared/permissions'
 import type { Branch, Company, Role } from '../db'
 
 export const toCompanyProfile = (company: Company): CompanyProfile => ({

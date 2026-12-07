@@ -21,8 +21,8 @@ import {
 } from 'drizzle-orm'
 import { alias, type PgSelect } from 'drizzle-orm/pg-core'
 import { cities, getDb, people, tripViews, vehicles } from '../db'
-import { idSearchKey } from '@masarat/shared/passengers'
-import { TRIP_CATEGORIES } from '@masarat/shared/tax'
+import { idSearchKey } from '@amd/shared/passengers'
+import { TRIP_CATEGORIES } from '@amd/shared/tax'
 import {
   CARGO_TYPES,
   MANIFEST_STATUSES,
@@ -33,9 +33,9 @@ import {
   type TripGroup,
   type TripListQuery,
   type TripRecord
-} from '@masarat/shared/fleet'
-import type { GroupSummary, Page } from '@masarat/shared/paging'
-import { plateSearchKey } from '@masarat/shared/plate'
+} from '@amd/shared/fleet'
+import type { GroupSummary, Page } from '@amd/shared/paging'
+import { plateSearchKey } from '@amd/shared/plate'
 import { tripScopeCondition, type CompanyScope } from './access'
 import { escapeLike, plateKeyOf } from './sqlText'
 import { toTripRecords, tripColumns } from './trips'
@@ -133,7 +133,7 @@ const SORT_COLUMNS: Record<TripListQuery['sort'], SQLWrapper> = {
 
 // What the search box matches, within the period: the trip number ("#12" or "12"), the plate
 // (either script and digits, as part of it), or a whole name: a city, the driver, sender or
-// receiver, a passenger, or a cargo item. Names are compared whole, by masarat_name_key (migration
+// receiver, a passenger, or a cargo item. Names are compared whole, by amd_name_key (migration
 // 0008: case, spaces and Arabic spelling variants don't matter), never as part of a name. The
 // trips' names have their key stored (migration 0017), so the key is computed once, for the text;
 // the cities that match are found first (65 rows). A passenger is also found by their exact ID
@@ -144,15 +144,12 @@ function searchCondition(text: string): SQL | undefined {
   const tripNo = /^#?(\d{1,9})$/.exec(
     text.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
   )
-  const key = sql`masarat_name_key(${text})`
+  const key = sql`amd_name_key(${text})`
   const matchingCities = getDb()
     .select({ id: cities.id })
     .from(cities)
     .where(
-      or(
-        sql`masarat_name_key(${cities.name}) = ${key}`,
-        sql`masarat_name_key(${cities.nameAr}) = ${key}`
-      )
+      or(sql`amd_name_key(${cities.name}) = ${key}`, sql`amd_name_key(${cities.nameAr}) = ${key}`)
     )
   return or(
     tripNo ? eq(manifests.id, Number(tripNo[1])) : undefined,

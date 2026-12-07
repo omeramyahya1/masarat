@@ -1,15 +1,14 @@
-// Runs before the tests: creates the masarat_test database next to the dev one (if missing),
+// Runs before the tests: creates the amd_test database next to the dev one (if missing),
 // points the API at it, applies the migrations as the owner, and lets the API's least-privileged
 // role log in, so the tests run with the rights production has. The tests clear it as they need.
 import postgres from 'postgres'
 
-const ownerUrl =
-  process.env.MIGRATION_DATABASE_URL ?? 'postgres://masarat:masarat@localhost:5433/masarat'
-const testOwnerUrl = process.env.TEST_DATABASE_URL ?? ownerUrl.replace(/\/[^/]+$/, '/masarat_test')
+const ownerUrl = process.env.MIGRATION_DATABASE_URL ?? 'postgres://amd:amd@localhost:5433/amd'
+const testOwnerUrl = process.env.TEST_DATABASE_URL ?? ownerUrl.replace(/\/[^/]+$/, '/amd_test')
 const testDb = new URL(testOwnerUrl).pathname.slice(1)
 const appUrl = new URL(testOwnerUrl)
-appUrl.username = 'masarat_app'
-appUrl.password = 'masarat_app'
+appUrl.username = 'amd_app'
+appUrl.password = 'amd_app'
 
 const admin = postgres(ownerUrl, { onnotice: () => {} })
 const [exists] = await admin`select 1 from pg_database where datname = ${testDb}`
@@ -35,7 +34,7 @@ process.env.REDIS_URL = testRedis
   redis.close()
 }
 // Attachments go to the tests' own bucket (compose.yaml creates it)
-process.env.S3_BUCKET = process.env.TEST_S3_BUCKET ?? 'masarat-test'
+process.env.S3_BUCKET = process.env.TEST_S3_BUCKET ?? 'amd-test'
 
 const { migrate } = await import('drizzle-orm/postgres-js/migrator')
 const { openUnlimitedDb } = await import('../src/db')

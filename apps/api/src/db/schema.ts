@@ -26,7 +26,7 @@ import {
   PAYMENT_STATUSES,
   TRIP_KINDS,
   DOCUMENT_TYPES
-} from '@masarat/shared/fleet'
+} from '@amd/shared/fleet'
 import {
   CHARGE_FIELDS,
   CHARGE_KINDS,
@@ -35,15 +35,10 @@ import {
   PRICING_CODES,
   RATE_UNITS,
   TRIP_CATEGORIES
-} from '@masarat/shared/tax'
-import { ID_TYPES } from '@masarat/shared/passengers'
-import { DECISION_ACTIONS, REPORT_REASONS, REPORT_STATUSES } from '@masarat/shared/reviews'
-import {
-  BUILTIN_ROLE_KEYS,
-  PERMISSIONS,
-  ROLE_SCOPES,
-  USER_KINDS
-} from '@masarat/shared/permissions'
+} from '@amd/shared/tax'
+import { ID_TYPES } from '@amd/shared/passengers'
+import { DECISION_ACTIONS, REPORT_REASONS, REPORT_STATUSES } from '@amd/shared/reviews'
+import { BUILTIN_ROLE_KEYS, PERMISSIONS, ROLE_SCOPES, USER_KINDS } from '@amd/shared/permissions'
 
 // Enum values live in packages/shared so the portals can use them too
 export {
@@ -446,15 +441,11 @@ function defineTripTables(table: PgTableFn, id: typeof liveId) {
       carrierAddress: text('carrier_address'),
       carrierTin: text('carrier_tin'),
       ...timestamps,
-      // The names' search keys (masarat_name_key, migration 0008), kept by Postgres: the trips
+      // The names' search keys (amd_name_key, migration 0008), kept by Postgres: the trips
       // search compares whole names by them without computing the key for every trip
-      driverNameKey: text('driver_name_key').generatedAlwaysAs(sql`masarat_name_key(driver_name)`),
-      shipperNameKey: text('shipper_name_key').generatedAlwaysAs(
-        sql`masarat_name_key(shipper_name)`
-      ),
-      receiverNameKey: text('receiver_name_key').generatedAlwaysAs(
-        sql`masarat_name_key(receiver_name)`
-      )
+      driverNameKey: text('driver_name_key').generatedAlwaysAs(sql`amd_name_key(driver_name)`),
+      shipperNameKey: text('shipper_name_key').generatedAlwaysAs(sql`amd_name_key(shipper_name)`),
+      receiverNameKey: text('receiver_name_key').generatedAlwaysAs(sql`amd_name_key(receiver_name)`)
     },
     (t) => [
       index('manifests_vehicle_id_idx').on(t.vehicleId),
@@ -518,7 +509,7 @@ function defineTripTables(table: PgTableFn, id: typeof liveId) {
       notes: text('notes'),
       ...timestamps,
       // The name's search key, kept by Postgres (as the trip's names')
-      nameKey: text('name_key').generatedAlwaysAs(sql`masarat_name_key(name)`)
+      nameKey: text('name_key').generatedAlwaysAs(sql`amd_name_key(name)`)
     },
     (t) => [
       index('manifest_cargo_items_manifest_id_idx').on(t.manifestId),
@@ -570,7 +561,7 @@ function defineTripTables(table: PgTableFn, id: typeof liveId) {
       notes: text('notes'),
       ...timestamps,
       // The booked name's search key, kept by Postgres (as the trip's names')
-      fullNameKey: text('full_name_key').generatedAlwaysAs(sql`masarat_name_key(full_name)`)
+      fullNameKey: text('full_name_key').generatedAlwaysAs(sql`amd_name_key(full_name)`)
     },
     (t) => [
       index('trip_passengers_manifest_id_idx').on(t.manifestId),

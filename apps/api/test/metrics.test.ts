@@ -21,11 +21,11 @@ async function sample(
 describe('metrics', () => {
   test('requests count by declared route, method and status; health checks stay out', async () => {
     const before =
-      (await sample('masarat_http_requests_total', { route: '/config', status: '200' })) ?? 0
+      (await sample('amd_http_requests_total', { route: '/config', status: '200' })) ?? 0
     await app.request('/config', { headers: { Origin: ORIGIN } })
     await app.request('/config', { headers: { Origin: ORIGIN } })
     expect(
-      await sample('masarat_http_requests_total', {
+      await sample('amd_http_requests_total', {
         route: '/config',
         method: 'GET',
         status: '200'
@@ -38,14 +38,14 @@ describe('metrics', () => {
     expect(text).not.toContain('12345')
     // Unknown paths share one label
     await app.request('/no/such/path/42', { headers: { Origin: ORIGIN } })
-    expect(await sample('masarat_http_requests_total', { route: 'unmatched' })).toBeGreaterThan(0)
-    const health = await sample('masarat_http_requests_total', { route: '/health' })
+    expect(await sample('amd_http_requests_total', { route: 'unmatched' })).toBeGreaterThan(0)
+    const health = await sample('amd_http_requests_total', { route: '/health' })
     await app.request('/health')
-    expect(await sample('masarat_http_requests_total', { route: '/health' })).toBe(health)
+    expect(await sample('amd_http_requests_total', { route: '/health' })).toBe(health)
   })
 
   test('refused requests are counted when MAX_IN_FLIGHT are running', async () => {
-    const before = (await sample('masarat_load_shed_total')) ?? 0
+    const before = (await sample('amd_load_shed_total')) ?? 0
     const limit = config.maxInFlight
     config.maxInFlight = 0
     try {
@@ -53,14 +53,14 @@ describe('metrics', () => {
     } finally {
       config.maxInFlight = limit
     }
-    expect(await sample('masarat_load_shed_total')).toBe(before + 1)
+    expect(await sample('amd_load_shed_total')).toBe(before + 1)
   })
 
   test("a job's last success and its failures", async () => {
     const started = Date.now() / 1000
     await runJob({ name: 'metrics.ok', everyMs: 0, exclusive: false, run: async () => {} })
     expect(
-      await sample('masarat_job_last_success_timestamp_seconds', { task: 'metrics.ok' })
+      await sample('amd_job_last_success_timestamp_seconds', { task: 'metrics.ok' })
     ).toBeGreaterThanOrEqual(Math.floor(started))
     await runJob({
       name: 'metrics.bad',
@@ -70,7 +70,7 @@ describe('metrics', () => {
         throw new Error('broken on purpose')
       }
     })
-    expect(await sample('masarat_job_failures_total', { task: 'metrics.bad' })).toBe(1)
+    expect(await sample('amd_job_failures_total', { task: 'metrics.bad' })).toBe(1)
   })
 
   test('served on METRICS_PORT only, at /metrics', async () => {
@@ -83,7 +83,7 @@ describe('metrics', () => {
       const res = await fetch('http://127.0.0.1:39191/metrics')
       expect(res.status).toBe(200)
       expect(res.headers.get('content-type')).toContain('text/plain')
-      expect(await res.text()).toContain('masarat_http_requests_total')
+      expect(await res.text()).toContain('amd_http_requests_total')
       expect((await fetch('http://127.0.0.1:39191/')).status).toBe(404)
     } finally {
       server?.stop()

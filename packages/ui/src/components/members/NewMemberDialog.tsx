@@ -1,13 +1,8 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoaderCircle } from 'lucide-react'
-import type {
-  BranchRecord,
-  IssuedPassword,
-  MemberErrorCode,
-  RoleRecord
-} from '@masarat/shared/members'
-import type { MembersAPI } from '@masarat/api-client'
+import type { BranchRecord, IssuedPassword, MemberErrorCode, RoleRecord } from '@amd/shared/members'
+import type { MembersAPI } from '@amd/api-client'
 import Modal from '../ui/Modal'
 import { FormAlert, TextField } from '../form/fields'
 import { useMountedRef } from '../../lib/useMountedRef'

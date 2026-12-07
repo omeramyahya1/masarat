@@ -25,7 +25,7 @@ import {
 } from '../src/services/exportWorker'
 import { getRedis } from '../src/services/redis'
 import { objectStore } from '../src/services/storage'
-import type { ExportJob } from '@masarat/shared/exports'
+import type { ExportJob } from '@amd/shared/exports'
 import { createUser, resetData, signedIn, type Browser } from './helpers'
 
 const INPUT = {
@@ -66,7 +66,7 @@ describe('queueing and following an export', () => {
     await drainExports()
     const done = (await admin.call('GET', `/govt/exports/${id}`)).body.data
     expect(done.status).toBe('done')
-    expect(done.fileName).toMatch(/^masarat-trips-.*\.csv$/)
+    expect(done.fileName).toMatch(/^amd-trips-.*\.csv$/)
     expect(done.startedAt).toBeGreaterThanOrEqual(done.createdAt)
 
     const file = await admin.call('GET', `/govt/exports/${id}/file`)

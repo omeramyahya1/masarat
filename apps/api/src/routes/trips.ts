@@ -1,7 +1,7 @@
 // The company's trips (a branch member's: their branch's): the list (paged), the form's data,
 // saving drafts, and billing
 import { Hono } from 'hono'
-import { tripListQuerySchema, tripSchema } from '@masarat/shared/schemas'
+import { tripListQuerySchema, tripSchema } from '@amd/shared/schemas'
 import {
   createTrip,
   deleteTrip,

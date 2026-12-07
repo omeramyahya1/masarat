@@ -2,8 +2,8 @@
 // them do. The portals show only what the user can use; the API checks every request itself.
 import { createContext, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { AuthUser } from '@masarat/shared/auth'
-import type { Permission, RoleSummary } from '@masarat/shared/permissions'
+import type { AuthUser } from '@amd/shared/auth'
+import type { Permission, RoleSummary } from '@amd/shared/permissions'
 
 export const AccountContext = createContext<AuthUser | null>(null)
 

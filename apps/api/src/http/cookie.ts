@@ -1,5 +1,5 @@
-// The session cookie: HttpOnly, SameSite=Lax, on the parent domain in production so masarat.com,
-// owner. and govt. all send it to api.masarat.com. No Max-Age: the server decides when it ends.
+// The session cookie: HttpOnly, SameSite=Lax, on the parent domain in production so amd.gov.sd,
+// owner. and govt. all send it to api.amd.gov.sd. No Max-Age: the server decides when it ends.
 import { deleteCookie, setCookie } from 'hono/cookie'
 import { config } from '../config'
 import { SESSION_COOKIE } from '../services/sessions'

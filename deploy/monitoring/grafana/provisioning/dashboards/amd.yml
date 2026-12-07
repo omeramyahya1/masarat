@@ -1,8 +1,8 @@
 # Loads the dashboards in /var/lib/grafana/dashboards (grafana/dashboards here)
 apiVersion: 1
 providers:
-  - name: Masarat
-    folder: Masarat
+  - name: AMD
+    folder: AMD
     type: file
     disableDeletion: true
     options:

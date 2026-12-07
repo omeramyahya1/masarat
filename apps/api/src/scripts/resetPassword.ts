@@ -1,7 +1,7 @@
 // The safety net when the government admin or a platform operator is locked out (a forgotten
 // password, too many attempts on a password they can't recall):
-//   bun run --filter @masarat/api user:reset-password
-//   bun run --filter @masarat/api user:reset-password --role govt_admin|ops_admin|ops_dev --yes
+//   bun run --filter @amd/api user:reset-password
+//   bun run --filter @amd/api user:reset-password --role govt_admin|ops_admin|ops_dev --yes
 // Nobody can reset these accounts from a portal: the government admin resets the other government
 // accounts in Users, and a company admin their members in Team. It works in production too.
 //
@@ -15,8 +15,8 @@ import { SINGLE_HOLDER_ROLES, holderOf, resetPassword, type SingleHolderRole } f
 
 const LABELS: Record<SingleHolderRole, string> = {
   govt_admin: 'Government admin',
-  ops_admin: 'Platform admin (ops.masarat.com)',
-  ops_dev: 'Developer (ops.masarat.com)'
+  ops_admin: 'Platform admin (ops.amd.gov.sd)',
+  ops_dev: 'Developer (ops.amd.gov.sd)'
 }
 
 const isRole = (value: unknown): value is SingleHolderRole =>
@@ -38,7 +38,7 @@ if (import.meta.main) {
 
   let role: SingleHolderRole
   if (interactive) {
-    intro('Masarat: reset a password')
+    intro('AMD: reset a password')
     const picked = await select({
       message: 'Whose password?',
       options: SINGLE_HOLDER_ROLES.map((r) => ({ value: r, label: LABELS[r] }))

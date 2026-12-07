@@ -1,5 +1,5 @@
-// The platform admin's figures (ops.masarat.com → Overview and Trips): what was paid through the
-// system and Masarat's cut of it, the government's fees by type, the bills' collection, growth, and
+// The platform admin's figures (ops.amd.gov.sd → Overview and Trips): what was paid through the
+// system and AMD's cut of it, the government's fees by type, the bills' collection, growth, and
 // the trips booked from and to each city or state; for today, this month or the year to date.
 //
 // They never read the trip tables in bulk, so they can't slow the system: revenue comes from the
@@ -9,8 +9,8 @@
 // minute. Figures to the minute aren't needed (availability over consistency): the aggregates'
 // statuses are as of their last night.
 import { sql, type SQL } from 'drizzle-orm'
-import { formatDay, parseDay } from '@masarat/shared/analytics'
-import { MANIFEST_STATUSES, type ManifestStatus } from '@masarat/shared/fleet'
+import { formatDay, parseDay } from '@amd/shared/analytics'
+import { MANIFEST_STATUSES, type ManifestStatus } from '@amd/shared/fleet'
 import type {
   OpsOverview,
   OpsPeriod,
@@ -18,8 +18,8 @@ import type {
   OpsReference,
   OpsTripLevel,
   OpsTrips
-} from '@masarat/shared/ops'
-import { MANIFEST_FEE_CODE } from '@masarat/shared/tax'
+} from '@amd/shared/ops'
+import { MANIFEST_FEE_CODE } from '@amd/shared/tax'
 import { getReadDb } from '../db'
 import { config } from '../config'
 import { cachedValue } from './dashboardCache'
@@ -97,7 +97,7 @@ export async function opsOverview(period: OpsPeriod): Promise<OpsOverview> {
         FROM daily_revenue
         WHERE day >= ${range.from} AND day <= ${range.to} AND dimension IN ('total', 'charge')
         GROUP BY dimension, key`),
-      // Masarat's cut per month of this year
+      // AMD's cut per month of this year
       db.execute<{ month: string; revenue: number; trips: number }>(sql`
         SELECT to_char(day::date, 'YYYY-MM') AS month, sum(revenue)::float8 AS revenue,
                sum(trips)::int AS trips

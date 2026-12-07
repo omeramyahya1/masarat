@@ -30,7 +30,7 @@ const OVERRIDES = new Map(
 // hono/bun's getConnInfo (the client's IP) becomes the Node server's.
 function apiOverrides(): Plugin {
   return {
-    name: 'masarat-api-overrides',
+    name: 'amd-api-overrides',
     enforce: 'pre',
     async resolveId(source, importer, options) {
       if (source === 'hono/bun') {
@@ -64,7 +64,7 @@ function apiOverrides(): Plugin {
 const PGLITE = '@electric-sql/pglite'
 function copyPglite(): Plugin {
   return {
-    name: 'masarat-copy-pglite',
+    name: 'amd-copy-pglite',
     apply: 'build',
     closeBundle() {
       const from = resolve(import.meta.dirname, 'node_modules', PGLITE, 'dist')

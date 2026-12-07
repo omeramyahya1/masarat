@@ -1,6 +1,6 @@
 // End-to-end tests (docs/testing/e2e-scenarios.md): `bun run e2e` from the repo root. Needs the
 // local services (`bun run db:up`: Postgres, Redis, MinIO). Starts its own stack on separate
-// ports: a fresh masarat_e2e database (reset each run), the API in demo mode (which seeds the demo
+// ports: a fresh amd_e2e database (reset each run), the API in demo mode (which seeds the demo
 // accounts, the two ops accounts among them), and the four web apps, then runs the scenarios in
 // Chromium.
 import { defineConfig, devices, type PlaywrightTestConfig } from '@playwright/test'

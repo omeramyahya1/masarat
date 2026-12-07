@@ -22,8 +22,8 @@ import {
   type ExportJobStatus,
   type ExportJobType,
   type ExportRows
-} from '@masarat/shared/exports'
-import type { RevenueStatementInput } from '@masarat/shared/ops'
+} from '@amd/shared/exports'
+import type { RevenueStatementInput } from '@amd/shared/ops'
 import { getDb, roles, users } from '../db'
 import { getRedis } from './redis'
 

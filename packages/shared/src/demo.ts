@@ -135,15 +135,15 @@ export const DEMO_GOVT_ACCOUNTS: readonly (DemoAccount & { role: GovtRoleKey })[
   }
 ]
 
-// The platform's two operators (ops.masarat.com), seeded in demo mode so the demo needs no command
+// The platform's two operators (ops.amd.gov.sd), seeded in demo mode so the demo needs no command
 // (a deployment makes them with ops:create-user). Kept across "Regenerate demo data" too.
 export const DEMO_OPS_ACCOUNTS: readonly (DemoAccount & { role: OpsRoleKey })[] = [
   {
-    ...member('masarat.admin', 'masarat2026', 'Platform Admin', '+249912301090'),
+    ...member('amd.admin', 'amd2026', 'Platform Admin', '+249912301090'),
     role: 'ops_admin'
   },
   {
-    ...member('masarat.dev', 'masarat2026', 'Platform Developer', '+249912301091'),
+    ...member('amd.dev', 'amd2026', 'Platform Developer', '+249912301091'),
     role: 'ops_dev'
   }
 ]

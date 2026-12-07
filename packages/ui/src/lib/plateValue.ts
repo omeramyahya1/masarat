@@ -1,9 +1,4 @@
-import {
-  PLATE_NUMBER_MAX,
-  PLATE_SERIES_MAX,
-  formatPlate,
-  type PlateCode
-} from '@masarat/shared/plate'
+import { PLATE_NUMBER_MAX, PLATE_SERIES_MAX, formatPlate, type PlateCode } from '@amd/shared/plate'
 
 // Plate as edited in the form, before it's turned into the stored English form
 export interface PlateValue {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The load-test stack: Postgres in its own container (port 5434, volume masarat-load-pg, apart from
+# The load-test stack: Postgres in its own container (port 5434, volume amd-load-pg, apart from
 # the dev database) and the API run natively, each pinned to its own CPUs. Rootless podman here
 # can't limit CPU time (only memory and pids are delegated to the user's cgroup), so the "size" of
 # a server is the number of CPUs it is pinned to with taskset; memory is a real cgroup limit.
@@ -20,13 +20,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-DB_NAME=masarat_load_db
+DB_NAME=amd_load_db
 DB_PORT=5434
 DB_IMAGE=public.ecr.aws/docker/library/postgres:18
 # The owner (migrations, seeding) and the API's least-privileged role
-export LOAD_DATABASE_URL="postgres://masarat:masarat@localhost:${DB_PORT}/masarat_load"
-export LOAD_APP_URL="postgres://masarat_app:masarat_app@localhost:${DB_PORT}/masarat_load"
-LOAD_BUCKET=masarat-load
+export LOAD_DATABASE_URL="postgres://amd:amd@localhost:${DB_PORT}/amd_load"
+export LOAD_APP_URL="postgres://amd_app:amd_app@localhost:${DB_PORT}/amd_load"
+LOAD_BUCKET=amd-load
 API_PORT=3100
 STATE=$PWD/loadtest/.state
 mkdir -p "$STATE"
@@ -56,14 +56,14 @@ db_up() {
   # shellcheck disable=SC2046
   taskset -c "$cpus" podman run -d --name "$DB_NAME" \
     --memory "$mem" --shm-size 1g \
-    -e POSTGRES_USER=masarat -e POSTGRES_PASSWORD=masarat -e POSTGRES_DB=masarat_load \
-    -p "${DB_PORT}:5432" -v masarat-load-pg:/var/lib/postgresql \
+    -e POSTGRES_USER=amd -e POSTGRES_PASSWORD=amd -e POSTGRES_DB=amd_load \
+    -p "${DB_PORT}:5432" -v amd-load-pg:/var/lib/postgresql \
     "$DB_IMAGE" postgres $(pg_flags "$(to_mb "$mem")") >/dev/null
   for _ in $(seq 60); do
-    podman exec "$DB_NAME" pg_isready -U masarat -d masarat_load >/dev/null 2>&1 && break
+    podman exec "$DB_NAME" pg_isready -U amd -d amd_load >/dev/null 2>&1 && break
     sleep 1
   done
-  podman exec "$DB_NAME" psql -U masarat -d masarat_load -qc \
+  podman exec "$DB_NAME" psql -U amd -d amd_load -qc \
     'CREATE EXTENSION IF NOT EXISTS pg_stat_statements' >/dev/null
   echo "Postgres up on CPUs $cpus with $mem ($LOAD_DATABASE_URL)"
 }
@@ -80,7 +80,7 @@ api_env() {
 }
 
 # The main process of a compose service's container (its threads and children get pinned with it)
-service_pid() { podman inspect -f '{{.State.Pid}}' "masarat_$1_1"; }
+service_pid() { podman inspect -f '{{.State.Pid}}' "amd_$1_1"; }
 
 pin_service() {
   local service=$1 cpus=$2 pid
@@ -96,7 +96,7 @@ services_up() {
   for _ in $(seq 30); do curl -sf http://localhost:9000/minio/health/live >/dev/null && break; sleep 1; done
   [[ -n $redis_cpus ]] && pin_service redis "$redis_cpus"
   [[ -n $minio_cpus ]] && pin_service minio "$minio_cpus"
-  podman run --rm --network host -e MC_HOST_local=http://masarat:masarat-dev-secret@localhost:9000 \
+  podman run --rm --network host -e MC_HOST_local=http://amd:amd-dev-secret@localhost:9000 \
     cgr.dev/chainguard/minio-client:latest mb --ignore-existing "local/$LOAD_BUCKET" >/dev/null
   echo "Redis and MinIO up; bucket $LOAD_BUCKET"
 }
@@ -209,13 +209,13 @@ case ${1:-} in
     api_down
     worker_down
     podman rm -f "$DB_NAME" >/dev/null 2>&1 || true
-    echo "Stopped (the data stays in the masarat-load-pg volume)"
+    echo "Stopped (the data stays in the amd-load-pg volume)"
     ;;
   wipe)
     api_down
     worker_down
     podman rm -f "$DB_NAME" >/dev/null 2>&1 || true
-    podman volume rm masarat-load-pg >/dev/null 2>&1 || true
+    podman volume rm amd-load-pg >/dev/null 2>&1 || true
     rm -rf loadtest/.storage
     echo "Load-test database and storage removed"
     ;;

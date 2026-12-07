@@ -11,8 +11,8 @@ import {
   type TooltipContentProps
 } from 'recharts'
 import type { TFunction } from 'i18next'
-import type { BucketSize, RevenuePoint } from '@masarat/shared/dashboard'
-import { useFormat, type Formatters } from '@masarat/ui/lib/format'
+import type { BucketSize, RevenuePoint } from '@amd/shared/dashboard'
+import { useFormat, type Formatters } from '@amd/ui/lib/format'
 
 // Theme tokens from main.css
 const LINE = 'var(--color-brand-600)'

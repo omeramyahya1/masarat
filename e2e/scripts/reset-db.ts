@@ -1,4 +1,4 @@
-// Before each end-to-end run: a fresh masarat_e2e database, migrated as the owner, with the API's
+// Before each end-to-end run: a fresh amd_e2e database, migrated as the owner, with the API's
 // role allowed to log in, and an empty Redis database (no export queue or rate limits left over). The API then seeds the demo data at startup (demo mode), the platform's
 // two ops accounts among it, so every run starts from the same data.
 import postgres from 'postgres'

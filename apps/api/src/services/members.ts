@@ -15,8 +15,8 @@ import {
   type Role,
   type User
 } from '../db'
-import { USERNAME_PATTERN } from '@masarat/shared/auth'
-import { GOVT_ROLE_KEYS } from '@masarat/shared/permissions'
+import { USERNAME_PATTERN } from '@amd/shared/auth'
+import { GOVT_ROLE_KEYS } from '@amd/shared/permissions'
 import type {
   IssuedPassword,
   MemberErrorCode,
@@ -24,7 +24,7 @@ import type {
   MemberResult,
   MemberRoleInput,
   NewMemberInput
-} from '@masarat/shared/members'
+} from '@amd/shared/members'
 import { toBranchSummary, toRoleSummary } from './access'
 import { accountPhone, hashPassword, isPhoneConflict, phoneTaken } from './auth'
 import type { Tx } from './companies'

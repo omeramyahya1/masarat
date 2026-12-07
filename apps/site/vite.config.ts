@@ -13,7 +13,7 @@ const version: string =
 export default defineConfig({
   resolve: {
     alias: {
-      '@masarat/ui': resolve(import.meta.dirname, '../../packages/ui/src')
+      '@amd/ui': resolve(import.meta.dirname, '../../packages/ui/src')
     }
   },
   // The favicons are shared by the three web apps

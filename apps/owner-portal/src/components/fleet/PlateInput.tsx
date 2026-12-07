@@ -6,10 +6,10 @@ import {
   PLATE_NUMBER_MAX_DIGITS,
   PLATE_SERIES_MAX_DIGITS,
   type PlateCode
-} from '@masarat/shared/plate'
-import { plateValueToString, type PlateValue } from '@masarat/ui/lib/plateValue'
-import { FieldError, FieldLabel, NumberField } from '@masarat/ui/components/form/fields'
-import PlateBadge from '@masarat/ui/components/fleet/PlateBadge'
+} from '@amd/shared/plate'
+import { plateValueToString, type PlateValue } from '@amd/ui/lib/plateValue'
+import { FieldError, FieldLabel, NumberField } from '@amd/ui/components/form/fields'
+import PlateBadge from '@amd/ui/components/fleet/PlateBadge'
 
 interface PlateInputProps {
   value: PlateValue

@@ -1,10 +1,10 @@
-# Masarat's alerts (docs/deployment/predeployment-checklist.md, section 6). The latency targets are
+# AMD's alerts (docs/deployment/predeployment-checklist.md, section 6). The latency targets are
 # the load test's SLOs (loadtest/README.md).
 groups:
-  - name: masarat-api
+  - name: amd-api
     rules:
       - alert: InstanceNotReady
-        expr: probe_success{job="masarat-ready"} == 0
+        expr: probe_success{job="amd-ready"} == 0
         for: 2m
         labels: { severity: critical }
         annotations:
@@ -12,7 +12,7 @@ groups:
           description: 'GET /health/ready has failed for 2 minutes: Postgres, Redis or the bucket is unreachable from it, or it is stopping.'
 
       - alert: MetricsTargetDown
-        expr: up{job=~"masarat-api|masarat-exports"} == 0
+        expr: up{job=~"amd-api|amd-exports"} == 0
         for: 2m
         labels: { severity: critical }
         annotations:
@@ -20,15 +20,15 @@ groups:
 
       - alert: HighErrorRate
         expr: |
-          sum(rate(masarat_http_requests_total{status=~"5.."}[5m]))
-            / sum(rate(masarat_http_requests_total[5m])) > 0.01
+          sum(rate(amd_http_requests_total{status=~"5.."}[5m]))
+            / sum(rate(amd_http_requests_total[5m])) > 0.01
         for: 5m
         labels: { severity: critical }
         annotations:
           summary: 'More than 1% of requests are failing (5xx)'
 
       - alert: LoadShedding
-        expr: sum(rate(masarat_load_shed_total[5m])) > 0
+        expr: sum(rate(amd_load_shed_total[5m])) > 0
         for: 5m
         labels: { severity: warning }
         annotations:
@@ -36,7 +36,7 @@ groups:
 
       - alert: SlowReads
         expr: |
-          histogram_quantile(0.95, sum by (le, route) (rate(masarat_http_request_duration_seconds_bucket{method="GET", route!~"/govt/dashboard.*|/govt/exports.*|/ops/statements.*|/documents/.*|/govt/documents/.*"}[10m]))) > 0.5
+          histogram_quantile(0.95, sum by (le, route) (rate(amd_http_request_duration_seconds_bucket{method="GET", route!~"/govt/dashboard.*|/govt/exports.*|/ops/statements.*|/documents/.*|/govt/documents/.*"}[10m]))) > 0.5
         for: 10m
         labels: { severity: warning }
         annotations:
@@ -44,7 +44,7 @@ groups:
 
       - alert: SlowWrites
         expr: |
-          histogram_quantile(0.95, sum by (le, route) (rate(masarat_http_request_duration_seconds_bucket{method=~"POST|PUT|PATCH|DELETE", route!~"/govt/dashboard.*|/govt/exports.*|/ops/statements.*"}[10m]))) > 1
+          histogram_quantile(0.95, sum by (le, route) (rate(amd_http_request_duration_seconds_bucket{method=~"POST|PUT|PATCH|DELETE", route!~"/govt/dashboard.*|/govt/exports.*|/ops/statements.*"}[10m]))) > 1
         for: 10m
         labels: { severity: warning }
         annotations:
@@ -52,7 +52,7 @@ groups:
 
       - alert: SlowVerify
         expr: |
-          histogram_quantile(0.95, sum by (le) (rate(masarat_http_request_duration_seconds_bucket{route="/verify/:token"}[10m]))) > 0.3
+          histogram_quantile(0.95, sum by (le) (rate(amd_http_request_duration_seconds_bucket{route="/verify/:token"}[10m]))) > 0.3
         for: 10m
         labels: { severity: warning }
         annotations:
@@ -60,37 +60,37 @@ groups:
 
       - alert: SlowDashboard
         expr: |
-          histogram_quantile(0.95, sum by (le) (rate(masarat_http_request_duration_seconds_bucket{route=~"/govt/dashboard.*"}[10m]))) > 3
+          histogram_quantile(0.95, sum by (le) (rate(amd_http_request_duration_seconds_bucket{route=~"/govt/dashboard.*"}[10m]))) > 3
         for: 10m
         labels: { severity: warning }
         annotations:
           summary: 'The government dashboard is over 3 s at p95'
 
-  - name: masarat-jobs
+  - name: amd-jobs
     rules:
       # The jobs that must run daily (they run hourly and work at night, or sweep daily)
       - alert: JobNotSucceeding
         expr: |
-          time() - max by (task) (masarat_job_last_success_timestamp_seconds{task=~"trips.archive|uploads.sweep|dashboard.aggregate|sessions.purge"}) > 26 * 3600
+          time() - max by (task) (amd_job_last_success_timestamp_seconds{task=~"trips.archive|uploads.sweep|dashboard.aggregate|sessions.purge"}) > 26 * 3600
         for: 15m
         labels: { severity: critical }
         annotations:
           summary: 'Job {{ $labels.task }} has not succeeded in 26 hours'
 
       - alert: JobFailing
-        expr: sum by (task) (increase(masarat_job_failures_total[1h])) > 2
+        expr: sum by (task) (increase(amd_job_failures_total[1h])) > 2
         labels: { severity: warning }
         annotations:
           summary: 'Job {{ $labels.task }} failed more than twice in the last hour'
 
       - alert: ExportBacklog
-        expr: max(masarat_export_queue_depth) > 5
+        expr: max(amd_export_queue_depth) > 5
         for: 30m
         labels: { severity: warning }
         annotations:
           summary: 'More than 5 exports or statements have been waiting for 30 minutes'
 
-  - name: masarat-data
+  - name: amd-data
     rules:
       - alert: PostgresDown
         expr: pg_up == 0
@@ -122,7 +122,7 @@ groups:
           summary: 'Disk {{ $labels.mountpoint }} on {{ $labels.instance }} is over 80% full'
 
       - alert: TlsCertificateExpiring
-        expr: probe_ssl_earliest_cert_expiry{job="masarat-tls"} - time() < 14 * 86400
+        expr: probe_ssl_earliest_cert_expiry{job="amd-tls"} - time() < 14 * 86400
         for: 1h
         labels: { severity: warning }
         annotations:
@@ -131,14 +131,14 @@ groups:
       # An expired or invalid certificate fails the handshake, so its expiry series disappears:
       # the probe failing is what shows it
       - alert: PublicSiteUnreachable
-        expr: probe_success{job="masarat-tls"} == 0
+        expr: probe_success{job="amd-tls"} == 0
         for: 5m
         labels: { severity: critical }
         annotations:
           summary: '{{ $labels.instance }} cannot be reached over HTTPS (down, or its certificate is invalid or expired)'
 
       - alert: TlsCertificateExpired
-        expr: probe_ssl_earliest_cert_expiry{job="masarat-tls"} - time() <= 0
+        expr: probe_ssl_earliest_cert_expiry{job="amd-tls"} - time() <= 0
         labels: { severity: critical }
         annotations:
           summary: 'The TLS certificate of {{ $labels.instance }} has expired'

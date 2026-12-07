@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Ban, Flag, ShieldAlert, ShieldX } from 'lucide-react'
-import type { TripDetails } from '@masarat/shared/billing'
-import type { ReportRecord } from '@masarat/shared/reviews'
+import type { TripDetails } from '@amd/shared/billing'
+import type { ReportRecord } from '@amd/shared/reviews'
 import { useCan } from '../../lib/account'
 import { useFormat } from '../../lib/format'
 import { reviewChanged } from '../../lib/query'
 import ReviewDialog, { type ReviewDialogKind } from './ReviewDialog'
-import { api } from '@masarat/api-client'
+import { api } from '@amd/api-client'
 
 const REPORT_STATUS_STYLES: Record<ReportRecord['status'], string> = {
   open: 'bg-amber-50 text-amber-800 ring-amber-200',

@@ -1,16 +1,12 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { UserRound } from 'lucide-react'
-import {
-  MAX_DRIVER_NAME_LENGTH,
-  type DriverRecord,
-  type FleetErrorCode
-} from '@masarat/shared/fleet'
-import { FormAlert, SubmitButton, TextField } from '@masarat/ui/components/form/fields'
-import Modal from '@masarat/ui/components/ui/Modal'
-import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
-import { fieldErrorsOf, isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
-import { api } from '@masarat/api-client'
+import { MAX_DRIVER_NAME_LENGTH, type DriverRecord, type FleetErrorCode } from '@amd/shared/fleet'
+import { FormAlert, SubmitButton, TextField } from '@amd/ui/components/form/fields'
+import Modal from '@amd/ui/components/ui/Modal'
+import { useMountedRef } from '@amd/ui/lib/useMountedRef'
+import { fieldErrorsOf, isDirty, useRevealErrors } from '@amd/ui/lib/formErrors'
+import { api } from '@amd/api-client'
 
 interface DriverDialogProps {
   // Editing an existing driver, or adding a new one when omitted

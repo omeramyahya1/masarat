@@ -8,7 +8,7 @@ import { log } from '../log'
 import { jobFailures, jobLastSuccess } from '../metrics'
 import { getRedis, withTimeout } from './redis'
 
-// Each job's last run, for the developer's status page (ops.masarat.com): `jobs:last:<name>` →
+// Each job's last run, for the developer's status page (ops.amd.gov.sd): `jobs:last:<name>` →
 // { ok, at, ms } in Redis, shared by every instance and kept a week. Losing it is harmless.
 const jobRunKey = (name: string): string => `jobs:last:${name}`
 const JOB_RUN_TTL_S = 7 * 24 * 60 * 60

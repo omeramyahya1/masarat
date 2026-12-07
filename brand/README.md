@@ -1,35 +1,54 @@
-# Masarat brand
+# AMD brand
 
-The approved Masarat logo, traced into vectors from the approved artwork. The editable source is the Figma file's _Masarat — Approved logo (vector)_ board, with its components `Masarat/Logo — Horizontal`, `Masarat/Mark`, `Masarat/Wordmark` and `Masarat/App icon`.
+The logo of **Advanced Manifest Declaration (AMD)**, إعلان المانفيست المُسبق: the flat version of the approved artwork (`WhatsApp Image 2026-12-06 at 5.45.53 PM.jpeg`, shaded, on black), traced into vectors. It replaced the Masarat logo, which is archived in `masarat/`. The flat version keeps the shapes and gives each part one colour. Its Figma components come from the plugin in `figma-plugin/`, which draws the same vectors as the SVG files.
 
 ## Files
 
-| File                                      | What it is                                                                             |
-| ----------------------------------------- | -------------------------------------------------------------------------------------- |
-| `svg/masarat-logo-horizontal.svg`         | The full logo: the mark, a divider, and the wordmark (مسارات over MASARAT). 1814 × 418 |
-| `svg/masarat-mark.svg`                    | The two-tone "M" on its own. 734 × 410                                                 |
-| `svg/masarat-wordmark.svg`                | مسارات over MASARAT, as outlines. 908 × 400                                            |
-| `svg/masarat-app-icon.svg`                | The mark on a light green rounded square. 512 × 512                                    |
-| `png/masarat-logo-horizontal.png`, `@2x`  | 1814 and 3628 px wide, transparent                                                     |
-| `png/masarat-mark-512.png`, `-1024`       | 512 and 1024 px wide, transparent                                                      |
-| `png/masarat-app-icon-{192,512,1024}.png` | App icon, transparent corners                                                          |
-| `png/apple-touch-icon.png`                | 180 × 180, opaque and full-bleed (iOS rounds it itself)                                |
-| `png/favicon-{16,32}.png`                 | Browser tab icons                                                                      |
+| File                                  | What it is                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------- |
+| `svg/amd-mark.svg`                    | The mark: A M D with the road through the A. Transparent. 1514 × 464                  |
+| `svg/amd-mark-a.svg`                  | The A with the road on its own (the favicon's glyph). 659 × 464                       |
+| `svg/amd-logo-horizontal.svg`         | The full logo: the mark, a divider and إعلان المانفيست المُسبق on one line. 3571 × 464 |
+| `svg/amd-app-icon.svg`                | The mark on a light blue rounded square. 512 × 512                                    |
+| `svg/amd-favicon.svg`                 | The A with the road on the same tile. 512 × 512                                       |
+| `png/amd-mark-{512,1024}.png`         | The mark, 512 and 1024 px wide, transparent                                           |
+| `png/amd-logo-horizontal.png`, `@2x`  | 1786 and 3572 px wide, transparent                                                    |
+| `png/amd-app-icon-{192,512,1024}.png` | App icon, transparent corners                                                         |
+| `png/apple-touch-icon.png`            | 180 × 180, the full mark, opaque and full-bleed (iOS rounds it itself)                |
+| `png/favicon-{16,32}.png`             | Browser tab icons: the A with the road                                                |
 
-The words are outlines, not live text, so they look the same everywhere.
+The name is outlines (IBM Plex Sans Arabic SemiBold), not live text, so it looks the same everywhere and needs no font.
 
 ## Colours
 
-The logo uses two greens:
+Each letter is one flat blue, the median of that letter in the original artwork:
 
-- **Dark** `#01392E`: the left stroke of the M, the divider, the wordmark
-- **Light** `#03814C`: the route with its stop
+| Part             | Colour    |
+| ---------------- | --------- |
+| A                | `#013068` |
+| M                | `#02397C` |
+| D                | `#025FA4` |
+| Road edge        | `#01449A` |
+| Road             | `#505C68` |
+| Road dashes      | `#FFFFFF` |
+| Name and divider | `#013068` |
+| Icon tile        | `#EDF4F9` |
 
-The apps' `brand` scale (`packages/ui/src/assets/main.css`) is built on them. `brand-600` is the light green and `brand-900` the dark green. `brand-700` (`#036a40`) is the button and link colour, and `brand-50` (`#ebf7f1`) the app icon's tile.
+The A and M blues are close, so where the A overlaps the M (and the M overlaps the D) a thin transparent **seam**, 8 units wide at the mark's 464-unit height, keeps the letters apart.
+
+## Figma
+
+`figma-plugin/` is a development plugin. In Figma desktop: _Plugins → Development → Import plugin from manifest…_, pick `brand/figma-plugin/manifest.json`, then run _AMD flat logo_. It draws the board _AMD — Flat logo (vector)_ with five components:
+
+- `AMD/Mark`: layers `D`, `M`, `A`, `Road edge`, `Road`, `Dashes`
+- `AMD/Mark — A`: the A with the road
+- `AMD/Logo — Horizontal`: an instance of the mark, the divider and the name
+- `AMD/App icon` and `AMD/Favicon`: the tile with an instance of the mark or the A
+
+The lockup and the icons use instances, so editing `AMD/Mark` updates them. Each run draws a new board. The plugin needs no network access.
 
 ## Use
 
-- **In the apps**: the mark (`BrandMark`, `packages/ui/src/components/BrandMark.tsx`) sits next to the translated name `app.name`, so the name follows the language. The landing page shows the full logo (`BrandLockup`).
-- **Favicons** come from `packages/ui/public` (each app's `publicDir`).
-- **Official documents** (the payment receipt, the manifests, the government report) are issued by ديوان الضرائب and carry the Sudan emblem only. Don't put the Masarat logo on them.
-- Don't recolour, stretch or rearrange the logo. On dark backgrounds the dark green is hard to see; a version for dark backgrounds is still to be made.
+- **In the apps** (`packages/ui/src/components/BrandMark.tsx`): `BrandMark` (the mark alone, named `app.name`) in the site and portal headers, `BrandLockup` (the full logo) in the landing hero. The favicons and the `apple-touch-icon` are in `packages/ui/public`, every web app's `publicDir`.
+- **Official documents** (the payment receipt, the manifests, the government report) carry the Sudan emblem only. Don't put the AMD logo on them.
+- Don't recolour, stretch or rearrange the logo. The navy A and M fade on dark backgrounds; a version for dark backgrounds is still to be made.

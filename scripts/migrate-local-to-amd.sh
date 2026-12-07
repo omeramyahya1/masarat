@@ -44,11 +44,21 @@ copy_volume() {
       echo "$to already exists: kept as it is"
       return
     fi
-    if $RT run --rm -v "$to:/to:ro" --entrypoint test "$PG_IMAGE" -e "/to/$COPY_MARKER"; then
-      echo "$to already copied"
-      return
-    fi
-    echo "$to is an interrupted copy: copying again"
+    # test answers 0 (the marker is there) or 1 (it isn't); anything else is the probe failing to
+    # run, and then the volume is left alone
+    local probe=0
+    $RT run --rm -v "$to:/to:ro" --entrypoint test "$PG_IMAGE" -e "/to/$COPY_MARKER" || probe=$?
+    case $probe in
+      0)
+        echo "$to already copied"
+        return
+        ;;
+      1) echo "$to is an interrupted copy: copying again" ;;
+      *)
+        echo "Couldn't check $to (exit $probe); nothing changed" >&2
+        exit 1
+        ;;
+    esac
     $RT volume rm "$to" >/dev/null
   fi
   $RT volume create --label amd-migrate=1 "$to" >/dev/null
@@ -127,7 +137,7 @@ rename_postgres "$PG" masarat masarat:amd masarat_test:amd_test masarat_e2e:amd_
 step "Copying the MinIO buckets"
 minio_up=false
 for _ in $(seq 30); do
-  if curl -sf http://localhost:9000/minio/health/live >/dev/null; then
+  if curl -sf --max-time 2 http://localhost:9000/minio/health/live >/dev/null; then
     minio_up=true
     break
   fi

@@ -2,13 +2,18 @@
 -- new name. Renaming keeps every grant and default privilege (0010, 0012) and the generated
 -- columns that call the function (0017): they point to the role and the function, not their names.
 --
--- The role belongs to the whole cluster, the grants to each database:
--- - masarat_app alone (an existing database, or a new cluster): rename it. That needs CREATEROLE,
---   as creating it in 0010 did. A role renamed with an MD5 password loses it: set it again
---   (`ALTER ROLE amd_app PASSWORD '…'`); `db:migrate` does that in development.
+-- The role belongs to the whole cluster, the grants to each database. So renaming it is
+-- cluster-wide: every database whose API logs in as masarat_app must switch to amd_app at once
+-- (one database per cluster in production; locally scripts/migrate-local-to-amd.sh does it).
+-- - masarat_app alone (an existing database, or a new cluster): rename it. That needs CREATEROLE
+--   and, since Postgres 16, ADMIN OPTION on masarat_app: the owner has it when 0010 created the
+--   role; for a role the DBA created, the DBA renames it first. A role renamed with an MD5
+--   password loses it: set it again (`ALTER ROLE amd_app PASSWORD '…'`); `db:migrate` does that
+--   in development.
 -- - both (a new database in a cluster already renamed, such as the tests' and the e2e database, or
 --   a DBA who created amd_app beforehand): 0010 just made masarat_app again for this database, so
---   amd_app gets the same grants here. masarat_app is left without a login.
+--   amd_app gets the same grants here. masarat_app is left without a login when the owner may
+--   change it (ADMIN OPTION); otherwise it stays as the DBA made it.
 -- - amd_app alone (the DBA renamed it already): nothing to do.
 DO $$
 BEGIN
@@ -24,7 +29,11 @@ BEGIN
       GRANT USAGE ON SCHEMA "archive" TO amd_app;
       GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA "archive" TO amd_app;
       ALTER DEFAULT PRIVILEGES IN SCHEMA "archive" GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO amd_app;
-      ALTER ROLE masarat_app NOLOGIN;
+      IF pg_has_role('masarat_app', 'MEMBER WITH ADMIN OPTION') THEN
+        ALTER ROLE masarat_app NOLOGIN;
+      ELSE
+        RAISE NOTICE 'masarat_app keeps its login: this role may not change it';
+      END IF;
     END IF;
   END IF;
 END $$;--> statement-breakpoint

@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { ACCOUNTS, URLS, apiAs, authorizedTrip, logIn, openSection } from './support'
 
-// The platform operators' portal (ops.masarat.com)
+// The platform operators' portal (ops.amd.gov.sd)
 test.describe('Platform operators', () => {
   test('OPS-01 the platform admin lands on the overview of the ops portal', async ({ page }) => {
     await logIn(page, ACCOUNTS.opsAdmin, URLS.ops)
     await expect(page.getByRole('heading', { name: 'Platform overview' })).toBeVisible()
-    await expect(page.getByText("Masarat's revenue").first()).toBeVisible()
+    await expect(page.getByText("AMD's revenue").first()).toBeVisible()
     const nav = page.locator('nav')
     for (const section of ['Overview', 'Trips', 'Manifest fee', 'Statements'])
       await expect(nav.getByRole('button', { name: section, exact: true })).toBeVisible()
@@ -46,7 +46,7 @@ test.describe('Platform operators', () => {
       const row = govt.locator('main table tbody tr').filter({ hasText: 'Manifest fee' }).first()
       await expect(row.getByText('Fixed fee')).toBeVisible()
       await expect(row.getByRole('button')).toHaveCount(0)
-      await expect(govt.getByText('Masarat platform').first()).toBeVisible()
+      await expect(govt.getByText('AMD platform').first()).toBeVisible()
       await govt.close()
     } finally {
       // Back to 1,500 for the other scenarios, whatever happened above
@@ -62,7 +62,7 @@ test.describe('Platform operators', () => {
     await openSection(page, 'Statements')
     const download = page.waitForEvent('download', { timeout: 60_000 })
     await page.getByRole('button', { name: 'Prepare the statement' }).click()
-    expect((await download).suggestedFilename()).toMatch(/^masarat-statement-\d{4}-\d{2}\.xlsx$/)
+    expect((await download).suggestedFilename()).toMatch(/^amd-statement-\d{4}-\d{2}\.xlsx$/)
     await expect(page.getByText(/^Downloaded:/)).toBeVisible()
   })
 
@@ -77,7 +77,7 @@ test.describe('Platform operators', () => {
     await page.waitForURL(`${URLS.ops}/**`)
     await expect(page.getByRole('heading', { name: 'System status' })).toBeVisible()
     await expect(page.getByText('Background jobs')).toBeVisible()
-    await expect(page.getByText('masarat.dev').first()).toBeVisible()
+    await expect(page.getByText('amd.dev').first()).toBeVisible()
     await expect(page.getByText('Platform overview')).toHaveCount(0)
   })
 

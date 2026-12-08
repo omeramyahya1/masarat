@@ -2,7 +2,7 @@
 // vehicles, drivers, and every trip's items, passengers, tax lines, bill, payment and certificate)
 // so the load test runs against tables the size production will reach. See loadtest/README.md.
 //
-//   DATABASE_URL=postgres://…/masarat_load bun run --filter @masarat/api load:seed \
+//   DATABASE_URL=postgres://…/amd_load bun run --filter @amd/api load:seed \
 //     --trips-per-day 20000 --days 30 --bus-share 0.1 --out ../../loadtest/data
 //
 // --append adds older history to a database already seeded: --days more days at --trips-per-day,
@@ -17,8 +17,8 @@ import { mkdirSync, writeFileSync } from 'fs'
 import { resolve } from 'path'
 import postgres from 'postgres'
 import { parseArgs } from 'util'
-import { BUILTIN_ROLES } from '@masarat/shared/permissions'
-import { PLATE_CODES } from '@masarat/shared/plate'
+import { BUILTIN_ROLES } from '@amd/shared/permissions'
+import { PLATE_CODES } from '@amd/shared/plate'
 import { config } from '../config'
 import { closeDb, openUnlimitedDb } from '../db'
 import { hashPassword } from '../services/auth'
@@ -194,7 +194,7 @@ if (!APPEND) {
   await ensureDemoData()
   await objectStore.put(
     SAMPLE_DOCUMENT,
-    new TextEncoder().encode('%PDF-1.4\n% Masarat load-test sample attachment\n%%EOF\n'),
+    new TextEncoder().encode('%PDF-1.4\n% AMD load-test sample attachment\n%%EOF\n'),
     'application/pdf'
   )
   await closeDb()

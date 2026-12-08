@@ -1,20 +1,20 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import { errorCode, queryClient, queryKeys, unwrap } from '@masarat/ui/lib/query'
+import { errorCode, queryClient, queryKeys, unwrap } from '@amd/ui/lib/query'
 import { Info, LoaderCircle } from 'lucide-react'
-import type { FleetErrorCode } from '@masarat/shared/fleet'
+import type { FleetErrorCode } from '@amd/shared/fleet'
 import {
   MAX_SPEED_KMH,
   MAX_VALIDITY_MARGIN_HOURS,
   MIN_SPEED_KMH,
   type SystemSettings
-} from '@masarat/shared/settings'
-import { TRIP_CATEGORIES, type TripCategory } from '@masarat/shared/tax'
-import { FormAlert, NumberField, SubmitButton } from '@masarat/ui/components/form/fields'
-import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
-import { isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
-import { api } from '@masarat/api-client'
+} from '@amd/shared/settings'
+import { TRIP_CATEGORIES, type TripCategory } from '@amd/shared/tax'
+import { FormAlert, NumberField, SubmitButton } from '@amd/ui/components/form/fields'
+import { useMountedRef } from '@amd/ui/lib/useMountedRef'
+import { isDirty, useRevealErrors } from '@amd/ui/lib/formErrors'
+import { api } from '@amd/api-client'
 
 type Drafts = Record<'margin' | 'speed', Record<TripCategory, string>>
 

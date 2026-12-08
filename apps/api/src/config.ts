@@ -17,12 +17,12 @@ type Env = Record<string, string | undefined>
 
 // Local development's services (compose.yaml)
 const DEV = {
-  databaseUrl: 'postgres://masarat_app:masarat_app@localhost:5433/masarat',
-  migrationDatabaseUrl: 'postgres://masarat:masarat@localhost:5433/masarat',
+  databaseUrl: 'postgres://amd_app:amd_app@localhost:5433/amd',
+  migrationDatabaseUrl: 'postgres://amd:amd@localhost:5433/amd',
   redisUrl: 'redis://localhost:6380',
   s3Endpoint: 'http://localhost:9000',
-  s3AccessKeyId: 'masarat',
-  s3SecretAccessKey: 'masarat-dev-secret'
+  s3AccessKeyId: 'amd',
+  s3SecretAccessKey: 'amd-dev-secret'
 }
 
 export class ConfigError extends Error {}
@@ -65,7 +65,7 @@ export function buildConfig(env: Env) {
     // Several API processes on one server share the port (Linux spreads the connections between
     // them): one process per CPU, since a Bun process runs its JavaScript on one core
     reusePort: env.REUSE_PORT === 'true',
-    // The API connects as the least-privileged role (masarat_app: reads and writes rows, never
+    // The API connects as the least-privileged role (amd_app: reads and writes rows, never
     // changes the schema); migrations, seeding and the tests' setup as the owner
     databaseUrl: required('DATABASE_URL', DEV.databaseUrl),
     migrationDatabaseUrl: required('MIGRATION_DATABASE_URL', DEV.migrationDatabaseUrl),
@@ -96,7 +96,7 @@ export function buildConfig(env: Env) {
     // Trip attachments, in S3-compatible object storage (MinIO)
     s3: {
       endpoint: url('S3_ENDPOINT', DEV.s3Endpoint),
-      bucket: env.S3_BUCKET || 'masarat-documents',
+      bucket: env.S3_BUCKET || 'amd-documents',
       region: env.S3_REGION || 'us-east-1',
       accessKeyId: required('S3_ACCESS_KEY_ID', DEV.s3AccessKeyId),
       secretAccessKey: required('S3_SECRET_ACCESS_KEY', DEV.s3SecretAccessKey)
@@ -123,15 +123,15 @@ export function buildConfig(env: Env) {
     demoMode,
     timeZone,
 
-    // The four web apps: masarat.com (login), owner.masarat.com, govt.masarat.com and
-    // ops.masarat.com (the platform's operators). Only these origins may call the API with the
+    // The four web apps: amd.gov.sd (login), owner.amd.gov.sd, govt.amd.gov.sd and
+    // ops.amd.gov.sd (the platform's operators). Only these origins may call the API with the
     // session cookie.
     siteUrl,
     ownerUrl,
     govtUrl,
     opsUrl,
     allowedOrigins: [siteUrl, ownerUrl, govtUrl, opsUrl].map((u) => new URL(u).origin),
-    // The session cookie's Domain: ".masarat.com" in production, so every subdomain shares it.
+    // The session cookie's Domain: ".amd.gov.sd" in production, so every subdomain shares it.
     // Unset in development: a host-only cookie on localhost is shared across ports.
     cookieDomain: (production ? required('COOKIE_DOMAIN', '') : env.COOKIE_DOMAIN) || undefined,
     // Secure cookies whenever the site is served over HTTPS

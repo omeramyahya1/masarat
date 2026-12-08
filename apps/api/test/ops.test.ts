@@ -1,4 +1,4 @@
-// The platform's operators (ops.masarat.com): their two accounts (made from the shell, one of
+// The platform's operators (ops.amd.gov.sd): their two accounts (made from the shell, one of
 // each), what each may reach, and the manifest fee, which only the platform admin sets while the
 // government sees it read-only.
 import { beforeAll, describe, expect, test } from 'bun:test'

@@ -6,19 +6,19 @@ import {
   VEHICLE_TYPES,
   type FleetErrorCode,
   type VehicleRecord
-} from '@masarat/shared/fleet'
-import { plateSearchKey } from '@masarat/shared/plate'
-import { useListView, type ListViewConfig } from '@masarat/ui/lib/useListView'
-import ListToolbar from '@masarat/ui/components/ui/ListToolbar'
-import { useCan } from '@masarat/ui/lib/account'
-import { useVehicles } from '@masarat/ui/lib/queries'
-import { errorCode, queryClient, queryKeys } from '@masarat/ui/lib/query'
-import { useFormat } from '@masarat/ui/lib/format'
-import { FormAlert } from '@masarat/ui/components/form/fields'
-import Modal from '@masarat/ui/components/ui/Modal'
-import PlateBadge from '@masarat/ui/components/fleet/PlateBadge'
+} from '@amd/shared/fleet'
+import { plateSearchKey } from '@amd/shared/plate'
+import { useListView, type ListViewConfig } from '@amd/ui/lib/useListView'
+import ListToolbar from '@amd/ui/components/ui/ListToolbar'
+import { useCan } from '@amd/ui/lib/account'
+import { useVehicles } from '@amd/ui/lib/queries'
+import { errorCode, queryClient, queryKeys } from '@amd/ui/lib/query'
+import { useFormat } from '@amd/ui/lib/format'
+import { FormAlert } from '@amd/ui/components/form/fields'
+import Modal from '@amd/ui/components/ui/Modal'
+import PlateBadge from '@amd/ui/components/fleet/PlateBadge'
 import VehicleDialog from './VehicleDialog'
-import { api } from '@masarat/api-client'
+import { api } from '@amd/api-client'
 
 function VehiclesPanel(): React.JSX.Element {
   const { t } = useTranslation()
@@ -36,7 +36,7 @@ function VehiclesPanel(): React.JSX.Element {
   // Search, filters, sort and grouping over the loaded vehicles
   const listConfig = useMemo<ListViewConfig<VehicleRecord>>(
     () => ({
-      storageKey: 'masarat.list.vehicles',
+      storageKey: 'amd.list.vehicles',
       defaultSort: 'createdAt',
       defaultDirection: 'asc',
       matches: (vehicle, query) => {

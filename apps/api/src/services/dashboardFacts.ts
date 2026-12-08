@@ -5,7 +5,7 @@
 //     any day the nightly job hasn't covered yet, so a failed night only costs speed)
 //   - today: the same figures computed live for today alone, plus the present (active trips,
 //     pending bills, the latest bills; dashboard.ts currentFigures)
-// The portal adds the two together (mergeDashboard in @masarat/shared/dashboard), keeps the history
+// The portal adds the two together (mergeDashboard in @amd/shared/dashboard), keeps the history
 // until the next night and asks only for today when refreshed. Exact to the minute isn't needed:
 // statuses and payments are as they were when their day was last aggregated.
 //
@@ -18,7 +18,7 @@ import {
   parseDay,
   type AnalyticsFilters,
   type DashboardView
-} from '@masarat/shared/analytics'
+} from '@amd/shared/analytics'
 import {
   PASSENGERS_SLICE,
   emptyPart,
@@ -29,8 +29,8 @@ import {
   type DashboardPart,
   type DashboardToday,
   type TaxSlice
-} from '@masarat/shared/dashboard'
-import { MANIFEST_STATUSES, type ManifestStatus } from '@masarat/shared/fleet'
+} from '@amd/shared/dashboard'
+import { MANIFEST_STATUSES, type ManifestStatus } from '@amd/shared/fleet'
 import { getDb, type AppDatabase } from '../db'
 import { log } from '../log'
 import { currentFigures } from './dashboard'

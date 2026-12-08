@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FileSpreadsheet, LayoutDashboard, Map as MapIcon, Receipt, Server } from 'lucide-react'
-import type { Permission } from '@masarat/shared/permissions'
-import SectionNav from '@masarat/ui/components/ui/SectionNav'
-import ErrorBoundary from '@masarat/ui/components/ErrorBoundary'
-import { useCan } from '@masarat/ui/lib/account'
+import type { Permission } from '@amd/shared/permissions'
+import SectionNav from '@amd/ui/components/ui/SectionNav'
+import ErrorBoundary from '@amd/ui/components/ErrorBoundary'
+import { useCan } from '@amd/ui/lib/account'
 import ManifestFeePanel from './ManifestFeePanel'
 import OverviewPanel from './OverviewPanel'
 import StatementsPanel from './StatementsPanel'
@@ -23,7 +23,7 @@ const SECTIONS: { id: Section; needs: Permission; icon: typeof LayoutDashboard }
   { id: 'system', needs: 'ops.system', icon: Server }
 ]
 
-// The platform operators' home (ops.masarat.com): Masarat's own figures, its manifest fee and the
+// The platform operators' home (ops.amd.gov.sd): AMD's own figures, its manifest fee and the
 // monthly statement for the platform admin; the system's health for the developer
 function OpsWorkspace(): React.JSX.Element {
   const { t } = useTranslation()

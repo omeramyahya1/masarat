@@ -5,16 +5,11 @@ import {
   MAX_TIN_LENGTH,
   PASSWORD_MIN_LENGTH,
   type AuthUser
-} from '@masarat/shared/auth'
-import {
-  FormError,
-  PasswordField,
-  SubmitButton,
-  TextField
-} from '@masarat/ui/components/auth/fields'
-import { useAuthSubmit } from '@masarat/ui/components/auth/useAuthSubmit'
-import { fieldErrorsOf, useRevealErrors } from '@masarat/ui/lib/formErrors'
-import { api } from '@masarat/api-client'
+} from '@amd/shared/auth'
+import { FormError, PasswordField, SubmitButton, TextField } from '@amd/ui/components/auth/fields'
+import { useAuthSubmit } from '@amd/ui/components/auth/useAuthSubmit'
+import { fieldErrorsOf, useRevealErrors } from '@amd/ui/lib/formErrors'
+import { api } from '@amd/api-client'
 
 interface SignUpFormProps {
   onAuthenticated: (user: AuthUser) => void

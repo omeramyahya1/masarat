@@ -1,18 +1,18 @@
 import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoaderCircle, Pencil, Plus, Trash2, UsersRound } from 'lucide-react'
-import type { DriverRecord, FleetErrorCode } from '@masarat/shared/fleet'
-import { formatSudanPhone } from '@masarat/shared/phone'
-import { useCan } from '@masarat/ui/lib/account'
-import { useDrivers } from '@masarat/ui/lib/queries'
-import { errorCode, queryClient, queryKeys } from '@masarat/ui/lib/query'
-import { useFormat } from '@masarat/ui/lib/format'
-import { useListView, type ListViewConfig } from '@masarat/ui/lib/useListView'
-import { FormAlert } from '@masarat/ui/components/form/fields'
-import ListToolbar from '@masarat/ui/components/ui/ListToolbar'
-import Modal from '@masarat/ui/components/ui/Modal'
+import type { DriverRecord, FleetErrorCode } from '@amd/shared/fleet'
+import { formatSudanPhone } from '@amd/shared/phone'
+import { useCan } from '@amd/ui/lib/account'
+import { useDrivers } from '@amd/ui/lib/queries'
+import { errorCode, queryClient, queryKeys } from '@amd/ui/lib/query'
+import { useFormat } from '@amd/ui/lib/format'
+import { useListView, type ListViewConfig } from '@amd/ui/lib/useListView'
+import { FormAlert } from '@amd/ui/components/form/fields'
+import ListToolbar from '@amd/ui/components/ui/ListToolbar'
+import Modal from '@amd/ui/components/ui/Modal'
 import DriverDialog from './DriverDialog'
-import { api } from '@masarat/api-client'
+import { api } from '@amd/api-client'
 
 // The fleet owner's drivers, picked on each trip
 function DriversPanel(): React.JSX.Element {
@@ -31,7 +31,7 @@ function DriversPanel(): React.JSX.Element {
   // Search and sort over the loaded drivers (drivers aren't grouped)
   const listConfig = useMemo<ListViewConfig<DriverRecord>>(
     () => ({
-      storageKey: 'masarat.list.drivers',
+      storageKey: 'amd.list.drivers',
       defaultSort: 'name',
       defaultDirection: 'asc',
       matches: (driver, query) =>

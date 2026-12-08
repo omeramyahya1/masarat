@@ -1,7 +1,7 @@
 import { useId, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useDrivers, useSuggestions, useVehicles } from '@masarat/ui/lib/queries'
-import { errorCode, queryClient, queryKeys } from '@masarat/ui/lib/query'
+import { useDrivers, useSuggestions, useVehicles } from '@amd/ui/lib/queries'
+import { errorCode, queryClient, queryKeys } from '@amd/ui/lib/query'
 import { ArrowRight, Calculator, Info, LoaderCircle, Truck, Wand2 } from 'lucide-react'
 import {
   MAX_DOCUMENT_BYTES,
@@ -19,37 +19,37 @@ import {
   type TripReferenceData,
   type TripSuggestions,
   type VehicleRecord
-} from '@masarat/shared/fleet'
-import { parsePlate } from '@masarat/shared/plate'
+} from '@amd/shared/fleet'
+import { parsePlate } from '@amd/shared/plate'
 import {
   ROAD_FACTOR,
   calculateItemsCost,
   calculateCharges,
   calculateTicketPrice,
   estimateRoadKm
-} from '@masarat/shared/tax'
+} from '@amd/shared/tax'
 import {
   addMinutes,
   sudanInstant,
   suggestedSudanArrival,
   toSudanDateTime
-} from '@masarat/shared/settings'
-import type { TemplateRecord } from '@masarat/shared/templates'
-import type { BranchRecord } from '@masarat/shared/members'
-import { useAccount, useCan } from '@masarat/ui/lib/account'
-import { useFormat } from '@masarat/ui/lib/format'
-import { plateValueToString, type PlateValue } from '@masarat/ui/lib/plateValue'
-import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
-import { useRevealErrors } from '@masarat/ui/lib/formErrors'
+} from '@amd/shared/settings'
+import type { TemplateRecord } from '@amd/shared/templates'
+import type { BranchRecord } from '@amd/shared/members'
+import { useAccount, useCan } from '@amd/ui/lib/account'
+import { useFormat } from '@amd/ui/lib/format'
+import { plateValueToString, type PlateValue } from '@amd/ui/lib/plateValue'
+import { useMountedRef } from '@amd/ui/lib/useMountedRef'
+import { useRevealErrors } from '@amd/ui/lib/formErrors'
 import {
   FieldError,
   FieldLabel,
   FormAlert,
   SelectField,
   SubmitButton
-} from '@masarat/ui/components/form/fields'
-import { DateTimeField } from '@masarat/ui/components/form/DateField'
-import PlateBadge from '@masarat/ui/components/fleet/PlateBadge'
+} from '@amd/ui/components/form/fields'
+import { DateTimeField } from '@amd/ui/components/form/DateField'
+import PlateBadge from '@amd/ui/components/fleet/PlateBadge'
 import CargoItemsEditor from './CargoItemsEditor'
 import DocumentsField, { type DocumentDraft } from './DocumentsField'
 import DriverField from './DriverField'
@@ -65,8 +65,8 @@ import {
   validateTrip,
   type TripField
 } from './tripValidation'
-import TaxBreakdown from '@masarat/ui/components/trips/TaxBreakdown'
-import { api } from '@masarat/api-client'
+import TaxBreakdown from '@amd/ui/components/trips/TaxBreakdown'
+import { api } from '@amd/api-client'
 
 const EMPTY_PARTY: Party = { name: '', address: '', phone: '' }
 

@@ -5,8 +5,8 @@
 // previous one stays on screen.
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import type { FleetErrorCode, FleetResult } from '@masarat/shared/fleet'
-import { DEFAULT_PAGE_SIZE, type Page, type PageSize } from '@masarat/shared/paging'
+import type { FleetErrorCode, FleetResult } from '@amd/shared/fleet'
+import { DEFAULT_PAGE_SIZE, type Page, type PageSize } from '@amd/shared/paging'
 import type { ListViewState } from './useListView'
 import { errorCode, queryClient, unwrap } from './query'
 

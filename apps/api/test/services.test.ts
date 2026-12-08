@@ -33,13 +33,13 @@ import { searchTrips } from '../src/services/govtTrips'
 import { createCharge, getChargesView, listCharges, updateCharge } from '../src/services/charges'
 import { assertPricingAllowed, pricing } from '../src/services/pricing'
 import { config } from '../src/config'
-import { calculateCharges, type ChargeInput, type ChargeRecord } from '@masarat/shared/tax'
+import { calculateCharges, type ChargeInput, type ChargeRecord } from '@amd/shared/tax'
 import { ensureDemoData } from '../src/services/demoData'
-import { DEMO_OPS_ACCOUNTS } from '@masarat/shared/demo'
+import { DEMO_OPS_ACCOUNTS } from '@amd/shared/demo'
 import { exportData } from '../src/services/exports'
-import { DEFAULT_VIEW } from '@masarat/shared/analytics'
-import { PERMISSIONS } from '@masarat/shared/permissions'
-import type { TripInput } from '@masarat/shared/fleet'
+import { DEFAULT_VIEW } from '@amd/shared/analytics'
+import { PERMISSIONS } from '@amd/shared/permissions'
+import type { TripInput } from '@amd/shared/fleet'
 import { createUser, resetData } from './helpers'
 
 // The company admin's view (every branch) and their id
@@ -429,13 +429,13 @@ describe('demo data', () => {
       select u.username, r.key from users u join roles r on r.id = u.role_id
       where u.kind = 'ops' and u.is_demo order by u.username`)
     expect(ops.map((row) => [row.username, row.key])).toEqual([
-      ['masarat.admin', 'ops_admin'],
-      ['masarat.dev', 'ops_dev']
+      ['amd.admin', 'ops_admin'],
+      ['amd.dev', 'ops_dev']
     ])
   }, 60_000)
 
   test("a real account using a demo account's phone keeps it; the demo account is skipped", async () => {
-    await getDb().delete(users).where(eq(users.username, 'masarat.dev'))
+    await getDb().delete(users).where(eq(users.username, 'amd.dev'))
     // A company member took the developer's demo phone meanwhile
     await createUser('phone.owner', 'company_admin')
     await getDb()
@@ -443,7 +443,7 @@ describe('demo data', () => {
       .set({ phone: DEMO_OPS_ACCOUNTS[1].phone })
       .where(eq(users.username, 'phone.owner'))
     await ensureDemoData()
-    const [dev] = await getDb().select().from(users).where(eq(users.username, 'masarat.dev'))
+    const [dev] = await getDb().select().from(users).where(eq(users.username, 'amd.dev'))
     expect(dev).toBeUndefined()
     await getDb().delete(users).where(eq(users.username, 'phone.owner'))
     await ensureDemoData()
@@ -470,7 +470,7 @@ describe('demo data', () => {
 describe('Sudan time', () => {
   test("wall-clock times are Sudan's, whatever the zone", async () => {
     const { addMinutes, sudanInstant, suggestedSudanArrival, toSudanDateTime } =
-      await import('@masarat/shared/settings')
+      await import('@amd/shared/settings')
     // 06:00 UTC is 08:00 in Khartoum (UTC+2)
     const instant = Date.UTC(2026, 10, 20, 6, 0)
     expect(toSudanDateTime(instant)).toBe('2026-11-20T08:00')

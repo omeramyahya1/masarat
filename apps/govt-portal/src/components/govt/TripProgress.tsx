@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import type { ManifestStatus } from '@masarat/shared/fleet'
-import { useFormat } from '@masarat/ui/lib/format'
+import type { ManifestStatus } from '@amd/shared/fleet'
+import { useFormat } from '@amd/ui/lib/format'
 import { Card, Empty } from './parts'
 
 const BAR_COLORS = {

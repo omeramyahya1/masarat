@@ -1,10 +1,10 @@
-// The platform's two operators (ops.masarat.com), from the server's shell. There is at most one of
+// The platform's two operators (ops.amd.gov.sd), from the server's shell. There is at most one of
 // each (migration 0020):
-//   bun run --filter @masarat/api ops:create-user admin <username> <phone> "<full name>"
-//   bun run --filter @masarat/api ops:create-user dev <username> <phone> "<full name>"
+//   bun run --filter @amd/api ops:create-user admin <username> <phone> "<full name>"
+//   bun run --filter @amd/api ops:create-user dev <username> <phone> "<full name>"
 // `admin` is the platform admin (business figures, the manifest fee, the settlement statement),
 // `dev` the developer (the system's health). Prints a temporary password, replaced at the first
-// login on masarat.com, which then opens ops.masarat.com.
+// login on amd.gov.sd, which then opens ops.amd.gov.sd.
 //
 // Like user:create-admin: production only creates an account nobody holds yet; development
 // updates the existing one (see singleAccount.ts).
@@ -40,7 +40,7 @@ if (import.meta.main) {
   const [which, username, phone, ...name] = process.argv.slice(2)
   if (!isOpsAccount(which) || !username || !phone || name.length === 0) {
     console.error(
-      'Usage: bun run --filter @masarat/api ops:create-user <admin|dev> <username> <phone> "<full name>"'
+      'Usage: bun run --filter @amd/api ops:create-user <admin|dev> <username> <phone> "<full name>"'
     )
     process.exit(1)
   }

@@ -12,7 +12,7 @@ import {
 } from '../src/services/dailyRevenue'
 import { exportLimits } from '../src/services/exports'
 import { SEARCH_CAP } from '../src/services/govtTrips'
-import { BREAKDOWNS } from '@masarat/shared/analytics'
+import { BREAKDOWNS } from '@amd/shared/analytics'
 import { certificates, getDb, manifests, payments, tripDocuments, vehicles } from '../src/db'
 import { eq, sql } from 'drizzle-orm'
 import { resetData, signedIn, type Browser, exportThrough } from './helpers'
@@ -393,9 +393,7 @@ describe('export', () => {
     const result = await exportThrough(govt, { ...input, formats: ['xlsx'] })
     expect(result.status).toBe(200)
     expect(result.headers.get('content-type')).toContain('spreadsheetml')
-    expect(result.headers.get('content-disposition')).toMatch(
-      /^attachment; filename="masarat-data-/
-    )
+    expect(result.headers.get('content-disposition')).toMatch(/^attachment; filename="amd-data-/)
     expect(JSON.parse(result.headers.get('x-export-rows') ?? '{}').trips).toBeGreaterThan(0)
     // An xlsx is itself a ZIP: it starts with "PK"
     expect([...new Uint8Array(result.body).slice(0, 2)]).toEqual([0x50, 0x4b])

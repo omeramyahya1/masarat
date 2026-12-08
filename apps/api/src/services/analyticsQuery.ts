@@ -6,8 +6,8 @@ import { cities, companies, getDb, states, tripViews, vehicles } from '../db'
 
 // A set of trip tables: the all_* views (default), the live tables or the archive's
 type TripTables = Pick<typeof tripViews, 'manifests'>
-import type { AnalyticsFilters } from '@masarat/shared/analytics'
-import type { CompanyOption } from '@masarat/shared/analytics'
+import type { AnalyticsFilters } from '@amd/shared/analytics'
+import type { CompanyOption } from '@amd/shared/analytics'
 
 // The trip's cities as the filters refer to them; a query using tripConditions joins these
 export const originCity = alias(cities, 'filter_origin')

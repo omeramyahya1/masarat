@@ -2,11 +2,11 @@
 // plate, company or city name, and by route
 import { and, desc, eq, inArray, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 import { cities, companies, getDb, people, tripViews, vehicles } from '../db'
-import type { GovtSearchInput, GovtSearchResult } from '@masarat/shared/billing'
-import { DEFAULT_PAGE_SIZE, isPageSize, type Page } from '@masarat/shared/paging'
-import type { FleetResult } from '@masarat/shared/fleet'
-import { idSearchKey } from '@masarat/shared/passengers'
-import { plateSearchKey } from '@masarat/shared/plate'
+import type { GovtSearchInput, GovtSearchResult } from '@amd/shared/billing'
+import { DEFAULT_PAGE_SIZE, isPageSize, type Page } from '@amd/shared/paging'
+import type { FleetResult } from '@amd/shared/fleet'
+import { idSearchKey } from '@amd/shared/passengers'
+import { plateSearchKey } from '@amd/shared/plate'
 import { contains, escapeLike, plateKeyOf } from './sqlText'
 
 // Reads live and archived trips alike (the all_* views)

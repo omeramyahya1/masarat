@@ -404,7 +404,7 @@ export type FleetErrorCode =
   // kind of trip
   | 'invalid_charge'
   | 'charge_not_found'
-  // The manifest fee is the platform's: only the platform admin changes it (ops.masarat.com)
+  // The manifest fee is the platform's: only the platform admin changes it (ops.amd.gov.sd)
   | 'charge_locked'
   // A revenue statement's month must have started (YYYY-MM)
   | 'invalid_month'

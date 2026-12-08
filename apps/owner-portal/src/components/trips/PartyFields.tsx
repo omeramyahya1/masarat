@@ -1,7 +1,7 @@
 import { useId, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { MAX_PARTY_ADDRESS_LENGTH, MAX_PARTY_NAME_LENGTH, type Party } from '@masarat/shared/fleet'
-import { TextField } from '@masarat/ui/components/form/fields'
+import { MAX_PARTY_ADDRESS_LENGTH, MAX_PARTY_NAME_LENGTH, type Party } from '@amd/shared/fleet'
+import { TextField } from '@amd/ui/components/form/fields'
 
 interface PartyFieldsProps {
   legend: string

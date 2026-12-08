@@ -1,10 +1,10 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoaderCircle } from 'lucide-react'
-import type { FleetErrorCode } from '@masarat/shared/fleet'
-import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
-import Modal from '@masarat/ui/components/ui/Modal'
-import { api } from '@masarat/api-client'
+import type { FleetErrorCode } from '@amd/shared/fleet'
+import { useMountedRef } from '@amd/ui/lib/useMountedRef'
+import Modal from '@amd/ui/components/ui/Modal'
+import { api } from '@amd/api-client'
 
 // Demo only: confirms and runs "Regenerate demo data"
 function RegenerateDialog({

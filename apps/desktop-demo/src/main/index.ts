@@ -1,4 +1,4 @@
-// The Masarat desktop demo: the whole system on one machine. The real API (apps/api) runs in this
+// The AMD desktop demo: the whole system on one machine. The real API (apps/api) runs in this
 // process on an embedded Postgres (PGlite) and serves the three real web apps (apps/site and both
 // portals) to one window, on localhost. See CLAUDE.md in this folder.
 import './runtime'
@@ -40,11 +40,11 @@ function busyPortsMessage(err: unknown): string {
   if (code === 'EADDRINUSE') {
     const ports = Object.values(PORTS).join(', ')
     return (
-      `لا يمكن تشغيل مسارات: أحد المنافذ (${ports}) مستخدم من برنامج آخر.\n` +
-      `Masarat cannot start: one of the ports ${ports} is used by another program.`
+      `لا يمكن تشغيل نظام إعلان المانفيست المُسبق: أحد المنافذ (${ports}) مستخدم من برنامج آخر.\n` +
+      `AMD cannot start: one of the ports ${ports} is used by another program.`
     )
   }
-  return `تعذر تشغيل مسارات.\nMasarat could not start.\n\n${(err as Error)?.message ?? String(err)}`
+  return `تعذر تشغيل نظام إعلان المانفيست المُسبق.\nAMD could not start.\n\n${(err as Error)?.message ?? String(err)}`
 }
 
 async function start(): Promise<void> {
@@ -56,7 +56,7 @@ async function start(): Promise<void> {
     await startSystem((step) => showStep(splash, step))
   } catch (err) {
     log.error('Startup failed', err)
-    dialog.showErrorBox('Masarat', busyPortsMessage(err))
+    dialog.showErrorBox('AMD', busyPortsMessage(err))
     app.exit(1)
     return
   }

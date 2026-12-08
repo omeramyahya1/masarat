@@ -8,14 +8,14 @@ import {
   type MemberResult,
   type RoleInput,
   type RoleRecord
-} from '@masarat/shared/members'
+} from '@amd/shared/members'
 import {
   ROLE_SCOPES,
   isCompanyPermission,
   withImplied,
   type CompanyPermission,
   type RoleScope
-} from '@masarat/shared/permissions'
+} from '@amd/shared/permissions'
 import { isLockedRole, permissionsOf, toRoleSummary } from './access'
 import { sideRoles, type Side } from './members'
 

@@ -9,8 +9,8 @@ import {
   type VehicleInput,
   type VehicleRecord,
   type VehicleType
-} from '@masarat/shared/fleet'
-import { normalizePlate } from '@masarat/shared/plate'
+} from '@amd/shared/fleet'
+import { normalizePlate } from '@amd/shared/plate'
 
 // Reads live and archived trips alike (the all_* views)
 const { manifests } = tripViews

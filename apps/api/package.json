@@ -1,8 +1,8 @@
 {
-  "name": "@masarat/api",
+  "name": "@amd/api",
   "version": "0.0.0",
   "private": true,
-  "description": "Masarat API (Hono on Bun), used by the owner and government portals",
+  "description": "AMD API (Hono on Bun), used by the owner and government portals",
   "type": "module",
   "scripts": {
     "dev": "bun --watch src/index.ts & bun --watch src/exportWorker.ts & wait",
@@ -25,7 +25,7 @@
     "@clack/prompts": "1.8.1",
     "@hono/standard-validator": "^0.4.1",
     "@hono/zod-validator": "^0.9.1",
-    "@masarat/shared": "workspace:*",
+    "@amd/shared": "workspace:*",
     "bwip-js": "^4.11.4",
     "drizzle-orm": "^0.45.4",
     "exceljs": "^4.4.0",

@@ -1,4 +1,4 @@
-import type { ManifestStatus } from '@masarat/shared/fleet'
+import type { ManifestStatus } from '@amd/shared/fleet'
 
 export const STATUS_STYLES: Record<ManifestStatus, string> = {
   draft: 'bg-stone-100 text-stone-700 ring-stone-200',

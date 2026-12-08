@@ -9,7 +9,7 @@ import {
   exportSchema,
   govtSearchQuerySchema,
   settingsSchema
-} from '@masarat/shared/schemas'
+} from '@amd/shared/schemas'
 import { config } from '../config'
 import { listCompanies } from '../services/analyticsQuery'
 import { getTripDetails } from '../services/billing'

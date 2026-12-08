@@ -4,7 +4,7 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type -- each hook's type is its API
    result's, which only inference spells out */
 import { useQuery } from '@tanstack/react-query'
-import { api, type MembersAPI } from '@masarat/api-client'
+import { api, type MembersAPI } from '@amd/api-client'
 import { queryKeys, unwrap } from './query'
 
 // Reference data (cities, states, rates, charges) changes rarely

@@ -1,5 +1,5 @@
 import { Gauge, Landmark, Truck, type LucideIcon } from 'lucide-react'
-import type { UserKind } from '@masarat/shared/permissions'
+import type { UserKind } from '@amd/shared/permissions'
 
 // Each portal's icon (the landing page's cards)
 export const PANEL_ICONS: Record<UserKind, LucideIcon> = {

@@ -10,18 +10,18 @@ import {
   type BreakdownSort,
   type BucketSize,
   type DashboardView
-} from '@masarat/shared/analytics'
-import type { DashboardData } from '@masarat/shared/dashboard'
-import type { CityRecord, FleetErrorCode } from '@masarat/shared/fleet'
-import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
-import { FormAlert } from '@masarat/ui/components/form/fields'
-import Modal from '@masarat/ui/components/ui/Modal'
+} from '@amd/shared/analytics'
+import type { DashboardData } from '@amd/shared/dashboard'
+import type { CityRecord, FleetErrorCode } from '@amd/shared/fleet'
+import { useMountedRef } from '@amd/ui/lib/useMountedRef'
+import { FormAlert } from '@amd/ui/components/form/fields'
+import Modal from '@amd/ui/components/ui/Modal'
 import AnalyticsFilterFields from './AnalyticsFilterFields'
 import DataExportFields from './DataExportFields'
 import ReportModal from './ReportModal'
 import { REPORT_SECTIONS, type ReportSection } from './reportSections'
 import { Segmented } from './parts'
-import { errorCode } from '@masarat/ui/lib/query'
+import { errorCode } from '@amd/ui/lib/query'
 import { loadDashboard } from './dashboardData'
 
 type Tab = 'report' | 'data'

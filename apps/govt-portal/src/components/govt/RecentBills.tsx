@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
-import type { CityRecord, ManifestStatus, PaymentStatus } from '@masarat/shared/fleet'
-import type { RecentBill } from '@masarat/shared/dashboard'
-import { useFormat } from '@masarat/ui/lib/format'
-import PlateBadge from '@masarat/ui/components/fleet/PlateBadge'
-import { STATUS_STYLES } from '@masarat/ui/components/trips/statusStyles'
+import type { CityRecord, ManifestStatus, PaymentStatus } from '@amd/shared/fleet'
+import type { RecentBill } from '@amd/shared/dashboard'
+import { useFormat } from '@amd/ui/lib/format'
+import PlateBadge from '@amd/ui/components/fleet/PlateBadge'
+import { STATUS_STYLES } from '@amd/ui/components/trips/statusStyles'
 import { Card, Empty, RouteLabel } from './parts'
 
 // A bill's colour: the trip status it goes with

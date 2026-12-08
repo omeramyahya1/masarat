@@ -15,14 +15,14 @@ import {
   vehicles,
   type Payment
 } from '../db'
-import { missingForBilling, type FleetResult } from '@masarat/shared/fleet'
-import { calculateCharges, type TripCategory } from '@masarat/shared/tax'
+import { missingForBilling, type FleetResult } from '@amd/shared/fleet'
+import { calculateCharges, type TripCategory } from '@amd/shared/tax'
 import {
   verifyUrl,
   type CertificateRecord,
   type PaymentRecord,
   type TripDetails
-} from '@masarat/shared/billing'
+} from '@amd/shared/billing'
 import { config } from '../config'
 import { tripScopeCondition, type CompanyScope, type TripScope } from './access'
 import { listCharges } from './charges'

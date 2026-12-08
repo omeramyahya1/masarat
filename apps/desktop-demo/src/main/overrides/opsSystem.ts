@@ -1,11 +1,11 @@
-// Replaces apps/api/src/services/opsSystem.ts: the developer's System page (ops.masarat.com) with
+// Replaces apps/api/src/services/opsSystem.ts: the developer's System page (ops.amd.gov.sd) with
 // simulated figures. The desktop has no real deployment to show (one process, PGlite, memory for
 // Redis), so the page shows what a production system looks like instead: the same fields as the
 // real one, with plausible values that follow the time of day and drift a little from minute to
 // minute (a generator seeded by the minute), so Refresh looks alive without jumping around.
-import type { ConfigSetting, OpsSystem } from '@masarat/shared/ops'
-import { DEMO_OPS_ACCOUNTS } from '@masarat/shared/demo'
-import { formatDay } from '@masarat/shared/analytics'
+import type { ConfigSetting, OpsSystem } from '@amd/shared/ops'
+import { DEMO_OPS_ACCOUNTS } from '@amd/shared/demo'
+import { formatDay } from '@amd/shared/analytics'
 import { JOB_NAMES } from '../../../../api/src/services/jobs'
 
 const MINUTE_MS = 60_000
@@ -17,8 +17,8 @@ const SETTINGS: ConfigSetting[] = [
   ['TZ', 'Africa/Khartoum'],
   ['PORT', '3000'],
   ['REUSE_PORT', 'true'],
-  ['DATABASE_URL', 'db-primary.internal:5432/masarat'],
-  ['REPLICA_DATABASE_URL', 'db-replica.internal:5432/masarat'],
+  ['DATABASE_URL', 'db-primary.internal:5432/amd'],
+  ['REPLICA_DATABASE_URL', 'db-replica.internal:5432/amd'],
   ['DB_POOL_MAX', '10'],
   ['STATEMENT_TIMEOUT_MS', '15000'],
   ['EXPORT_STATEMENT_TIMEOUT_MS', '120000'],
@@ -28,21 +28,21 @@ const SETTINGS: ConfigSetting[] = [
   ['EXPORT_CONCURRENCY', 'one per account that may export'],
   ['REDIS_URL', 'redis.internal:6379'],
   ['S3_ENDPOINT', 'storage.internal:9000'],
-  ['S3_BUCKET', 'masarat-documents'],
+  ['S3_BUCKET', 'amd-documents'],
   ['S3_REGION', 'us-east-1'],
   ['HOT_DAYS', '30'],
   ['DASHBOARD_CACHE_S', '60'],
   ['VERIFY_RATE_LIMIT', '60'],
   ['LOG_LEVEL', 'info'],
-  ['LOG_DIR', '/var/log/masarat'],
+  ['LOG_DIR', '/var/log/amd'],
   ['LOG_RETENTION_DAYS', '7'],
   ['METRICS_PORT', '9101'],
   ['METRICS_HOST', '127.0.0.1'],
-  ['SITE_URL', 'https://masarat.com'],
-  ['OWNER_URL', 'https://owner.masarat.com'],
-  ['GOVT_URL', 'https://govt.masarat.com'],
-  ['OPS_URL', 'https://ops.masarat.com'],
-  ['COOKIE_DOMAIN', '.masarat.com'],
+  ['SITE_URL', 'https://amd.gov.sd'],
+  ['OWNER_URL', 'https://owner.amd.gov.sd'],
+  ['GOVT_URL', 'https://govt.amd.gov.sd'],
+  ['OPS_URL', 'https://ops.amd.gov.sd'],
+  ['COOKIE_DOMAIN', '.amd.gov.sd'],
   ['TRUST_PROXY', 'true']
 ].map(([name, value]) => ({ name, value }))
 const HOUR_MS = 60 * MINUTE_MS

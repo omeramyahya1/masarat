@@ -1,9 +1,9 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CalendarRange, ChevronLeft, ChevronRight } from 'lucide-react'
-import { MAX_PERIOD_DAYS, monthPeriod } from '@masarat/shared/fleet'
-import { useFormat } from '@masarat/ui/lib/format'
-import { DateField } from '@masarat/ui/components/form/DateField'
+import { MAX_PERIOD_DAYS, monthPeriod } from '@amd/shared/fleet'
+import { useFormat } from '@amd/ui/lib/format'
+import { DateField } from '@amd/ui/components/form/DateField'
 
 type Period = { from: string; to: string }
 

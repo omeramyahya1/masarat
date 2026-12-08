@@ -2,15 +2,15 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Download, FileSpreadsheet, LoaderCircle, X } from 'lucide-react'
-import type { ExportJobStatus } from '@masarat/shared/exports'
-import type { FleetErrorCode } from '@masarat/shared/fleet'
-import { STATEMENT_LABEL_KEYS, type StatementLabelKey } from '@masarat/shared/ops'
-import { api } from '@masarat/api-client'
-import { FormAlert } from '@masarat/ui/components/form/fields'
-import { useFormat } from '@masarat/ui/lib/format'
-import { queryKeys, unwrap } from '@masarat/ui/lib/query'
-import { saveFile } from '@masarat/ui/lib/saveFile'
-import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
+import type { ExportJobStatus } from '@amd/shared/exports'
+import type { FleetErrorCode } from '@amd/shared/fleet'
+import { STATEMENT_LABEL_KEYS, type StatementLabelKey } from '@amd/shared/ops'
+import { api } from '@amd/api-client'
+import { FormAlert } from '@amd/ui/components/form/fields'
+import { useFormat } from '@amd/ui/lib/format'
+import { queryKeys, unwrap } from '@amd/ui/lib/query'
+import { saveFile } from '@amd/ui/lib/saveFile'
+import { useMountedRef } from '@amd/ui/lib/useMountedRef'
 import { PanelHeader } from './parts'
 
 const IN_PROGRESS: readonly ExportJobStatus[] = ['queued', 'running']
@@ -34,7 +34,7 @@ const lastMonth = (): string => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
 }
 
-// The platform admin's monthly revenue statement: a month of Masarat's manifest fees as an Excel
+// The platform admin's monthly revenue statement: a month of AMD's manifest fees as an Excel
 // workbook, to ask the Ministry of Finance to transfer them. The export worker prepares it; this
 // follows it (every 2 s while it waits or is prepared) and saves the file once it's ready.
 function StatementsPanel(): React.JSX.Element {

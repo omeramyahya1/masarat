@@ -8,7 +8,7 @@
 // (rebuildDailyRevenue). Migration 0006 filled it from the history with the same SQL.
 import { eq, sql, type SQL } from 'drizzle-orm'
 import { getDb, systemSettings, type AppDatabase } from '../db'
-import { PASSENGERS_SLICE } from '@masarat/shared/dashboard'
+import { PASSENGERS_SLICE } from '@amd/shared/dashboard'
 
 type Executor = Pick<AppDatabase, 'execute'>
 

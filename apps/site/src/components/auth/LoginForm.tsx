@@ -1,18 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { KeyRound } from 'lucide-react'
-import type { AuthUser } from '@masarat/shared/auth'
-import { DEMO_ACCOUNTS } from '@masarat/shared/demo'
-import Menu from '@masarat/ui/components/ui/Menu'
-import {
-  FormError,
-  PasswordField,
-  SubmitButton,
-  TextField
-} from '@masarat/ui/components/auth/fields'
-import { useAuthSubmit } from '@masarat/ui/components/auth/useAuthSubmit'
-import { fieldErrorsOf, useRevealErrors } from '@masarat/ui/lib/formErrors'
-import { api } from '@masarat/api-client'
+import type { AuthUser } from '@amd/shared/auth'
+import { DEMO_ACCOUNTS } from '@amd/shared/demo'
+import Menu from '@amd/ui/components/ui/Menu'
+import { FormError, PasswordField, SubmitButton, TextField } from '@amd/ui/components/auth/fields'
+import { useAuthSubmit } from '@amd/ui/components/auth/useAuthSubmit'
+import { fieldErrorsOf, useRevealErrors } from '@amd/ui/lib/formErrors'
+import { api } from '@amd/api-client'
 
 interface LoginFormProps {
   // Lists the demo accounts (the API runs in demo mode)

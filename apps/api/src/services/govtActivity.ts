@@ -8,8 +8,8 @@
 // status, amount)), then joins the details to those ids alone.
 import { desc, eq, inArray, ne, sql } from 'drizzle-orm'
 import { certificates, companies, getDb, manifests, payments, vehicles } from '../db'
-import type { ActivityBill, ActivityQuery, ActivityTrip } from '@masarat/shared/billing'
-import { DEFAULT_PAGE_SIZE, isPageSize, type Page } from '@masarat/shared/paging'
+import type { ActivityBill, ActivityQuery, ActivityTrip } from '@amd/shared/billing'
+import { DEFAULT_PAGE_SIZE, isPageSize, type Page } from '@amd/shared/paging'
 import { SEARCH_CAP } from './govtTrips'
 
 interface Paging {

@@ -1,6 +1,6 @@
 // Updates come from the GitHub releases (electron-builder.yml): checked at start and on demand,
 // downloaded in the background, installed on restart. The pages show it in their header
-// (UpdateControl in packages/ui) through the preload's masaratDesktop.updater.
+// (UpdateControl in packages/ui) through the preload's amdDesktop.updater.
 //
 // The window moves between the four web apps, so each page asks for the current state when it
 // loads (desktop:update-state) and then follows desktop:update-status.

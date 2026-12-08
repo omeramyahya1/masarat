@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import { ArrowRight } from 'lucide-react'
-import type { CityRecord } from '@masarat/shared/fleet'
-import { useFormat } from '@masarat/ui/lib/format'
+import type { CityRecord } from '@amd/shared/fleet'
+import { useFormat } from '@amd/ui/lib/format'
 
 // Small building blocks shared by the dashboard cards (Card and Segmented live in packages/ui)
-export { Card } from '@masarat/ui/components/ui/Card'
-export { Segmented } from '@masarat/ui/components/ui/Segmented'
+export { Card } from '@amd/ui/components/ui/Card'
+export { Segmented } from '@amd/ui/components/ui/Segmented'
 
 export function Empty(): React.JSX.Element {
   const { t } = useTranslation()

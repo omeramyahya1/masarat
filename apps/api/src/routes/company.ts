@@ -6,8 +6,8 @@ import {
   memberRoleSchema,
   newMemberSchema,
   roleSchema
-} from '@masarat/shared/schemas'
-import { GOVT_ROLE_KEYS, type GovtRoleKey } from '@masarat/shared/permissions'
+} from '@amd/shared/schemas'
+import { GOVT_ROLE_KEYS, type GovtRoleKey } from '@amd/shared/permissions'
 import { createBranch, listBranches, updateBranch } from '../services/branches'
 import { updateCompany } from '../services/companies'
 import {

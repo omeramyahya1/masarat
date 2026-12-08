@@ -1,4 +1,4 @@
-# Prometheus for Masarat (README.md). The targets are examples: replace the hosts with the real
+# Prometheus for AMD (README.md). The targets are examples: replace the hosts with the real
 # servers' private addresses. Every API process and every export worker serves its own metrics on
 # its own METRICS_PORT (one process per CPU shares the public port, so each needs a port of its
 # own here).
@@ -17,7 +17,7 @@ alerting:
 
 scrape_configs:
   # The API: one target per process (METRICS_PORT 9101, 9102, … on each server)
-  - job_name: masarat-api
+  - job_name: amd-api
     static_configs:
       - targets: ['api-1:9101', 'api-1:9102', 'api-1:9103', 'api-1:9104']
         labels: { server: api-1 }
@@ -25,13 +25,13 @@ scrape_configs:
         labels: { server: api-2 }
 
   # The export worker(s)
-  - job_name: masarat-exports
+  - job_name: amd-exports
     static_configs:
       - targets: ['worker-1:9110']
         labels: { server: worker-1 }
 
   # Readiness as the load balancer sees it: GET /health/ready through the blackbox exporter
-  - job_name: masarat-ready
+  - job_name: amd-ready
     metrics_path: /probe
     params: { module: [http_2xx] }
     static_configs:
@@ -45,16 +45,16 @@ scrape_configs:
         replacement: blackbox:9115
 
   # TLS certificates of the public sites (expiry), through the blackbox exporter
-  - job_name: masarat-tls
+  - job_name: amd-tls
     metrics_path: /probe
     params: { module: [http_2xx] }
     static_configs:
       - targets:
-          - https://masarat.com
-          - https://owner.masarat.com
-          - https://govt.masarat.com
-          - https://ops.masarat.com
-          - https://api.masarat.com/health
+          - https://amd.gov.sd
+          - https://owner.amd.gov.sd
+          - https://govt.amd.gov.sd
+          - https://ops.amd.gov.sd
+          - https://api.amd.gov.sd/health
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

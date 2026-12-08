@@ -7,8 +7,8 @@ import {
   dismissSchema,
   reportListQuerySchema,
   reportSchema
-} from '@masarat/shared/schemas'
-import type { FleetResult } from '@masarat/shared/fleet'
+} from '@amd/shared/schemas'
+import type { FleetResult } from '@amd/shared/fleet'
 import { getTripDetails } from '../services/billing'
 import { dismissReport, listReports, reportTrip, revokeReport } from '../services/reviews'
 import { fail, idParam, send, type AppContext, type AppEnv } from '../http/context'

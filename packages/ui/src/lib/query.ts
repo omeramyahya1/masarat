@@ -5,7 +5,7 @@
 // lists update straight away. The cache lives in memory, so it's gone with the page; it's also
 // cleared when the session ends.
 import { QueryClient } from '@tanstack/react-query'
-import type { TripDetails } from '@masarat/shared/billing'
+import type { TripDetails } from '@amd/shared/billing'
 
 // The API answered { ok: false, error }: a result to show, not a reason to retry
 export class ApiError extends Error {

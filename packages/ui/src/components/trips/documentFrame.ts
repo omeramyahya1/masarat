@@ -1,6 +1,6 @@
 // What every page of a printed document repeats, built from the issued certificate
 import type { TFunction } from 'i18next'
-import type { CertificateRecord } from '@masarat/shared/billing'
+import type { CertificateRecord } from '@amd/shared/billing'
 import type { Formatters } from '../../lib/format'
 
 export interface SheetFrame {

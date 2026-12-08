@@ -1,12 +1,7 @@
 // Logging in and out, company sign-up, the signed-in user, one's own profile and changing a
 // password
 import { Hono } from 'hono'
-import {
-  changePasswordSchema,
-  logInSchema,
-  profileSchema,
-  signUpSchema
-} from '@masarat/shared/schemas'
+import { changePasswordSchema, logInSchema, profileSchema, signUpSchema } from '@amd/shared/schemas'
 import { changePassword, logIn, signUp, updateProfile } from '../services/auth'
 import { deleteSession } from '../services/sessions'
 import { clientInfo, send, type AppEnv } from '../http/context'

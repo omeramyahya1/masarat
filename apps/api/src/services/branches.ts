@@ -7,7 +7,7 @@ import {
   type BranchInput,
   type BranchRecord,
   type MemberResult
-} from '@masarat/shared/members'
+} from '@amd/shared/members'
 import { toBranchSummary } from './access'
 
 // Reads live and archived trips alike (the all_* views)

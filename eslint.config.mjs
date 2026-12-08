@@ -47,5 +47,12 @@ export default defineConfig(
     // Plain JavaScript: no types to declare
     rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
   },
+  {
+    // The Figma plugin runs in Figma's plugin sandbox, with its `figma` global
+    files: ['brand/**/figma-plugin/**/*.js'],
+    languageOptions: { globals: { figma: 'readonly' } },
+    // Plain JavaScript: no types to declare
+    rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
+  },
   eslintConfigPrettier
 )

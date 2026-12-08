@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoaderCircle } from 'lucide-react'
-import type { AuthUser } from '@masarat/shared/auth'
-import { destinationFor } from '@masarat/ui/lib/urls'
-import { api } from '@masarat/api-client'
+import type { AuthUser } from '@amd/shared/auth'
+import { destinationFor } from '@amd/ui/lib/urls'
+import { api } from '@amd/api-client'
 import { nextParam, usePage } from './router'
 import SiteHeader from './components/SiteHeader'
 import SiteFooter from './components/SiteFooter'
@@ -20,7 +20,7 @@ type Session =
 const goToPortal = (user: AuthUser): void =>
   window.location.replace(destinationFor(user.kind, nextParam()))
 
-// masarat.com: the landing page, login and company sign-up. Whoever is signed in is sent on
+// amd.gov.sd: the landing page, login and company sign-up. Whoever is signed in is sent on
 // to their portal, except an account that still has to replace its temporary password.
 function App(): React.JSX.Element {
   const { t } = useTranslation()

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { TaxLine } from '@masarat/shared/tax'
+import type { TaxLine } from '@amd/shared/tax'
 import { useFormat } from '../../lib/format'
 
 // Trip cost, then each tax as a percentage of it and each fixed fee, then the total due

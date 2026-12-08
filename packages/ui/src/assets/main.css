@@ -11,21 +11,22 @@
 @source '..';
 
 /*
- * Masarat palette: the logo's greens (brand/README.md). brand-600 is the logo's light green and
- * brand-900 its dark green; brand-700 (buttons, links) keeps white text above 4.5:1.
+ * AMD palette: the logo's blues (brand/README.md). brand-600 is the D's blue, brand-800 the M's and
+ * brand-900 the A's navy; brand-700 (buttons, links) keeps white text at 8.6:1. 50–500 are tints of
+ * brand-600; brand-50 is the app icon's tile.
  */
 @theme {
-  --color-brand-50: #ebf7f1;
-  --color-brand-100: #d2eee0;
-  --color-brand-200: #a6dcc2;
-  --color-brand-300: #6fc39c;
-  --color-brand-400: #36a575;
-  --color-brand-500: #0f925d;
-  --color-brand-600: #03814c;
-  --color-brand-700: #036a40;
-  --color-brand-800: #025236;
-  --color-brand-900: #01392e;
-  --color-canvas: #f5f6f2;
+  --color-brand-50: #edf4f9;
+  --color-brand-100: #d7e5f0;
+  --color-brand-200: #aecce2;
+  --color-brand-300: #7bacd0;
+  --color-brand-400: #498cbd;
+  --color-brand-500: #2374b0;
+  --color-brand-600: #025fa4;
+  --color-brand-700: #024c90;
+  --color-brand-800: #02397c;
+  --color-brand-900: #013068;
+  --color-canvas: #f4f6f9;
 }
 
 /*
@@ -34,7 +35,7 @@
  */
 
 @font-face {
-  font-family: 'Masarat Arabic';
+  font-family: 'AMD Arabic';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
@@ -46,7 +47,7 @@
 }
 
 @font-face {
-  font-family: 'Masarat Arabic';
+  font-family: 'AMD Arabic';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
@@ -58,7 +59,7 @@
 }
 
 @font-face {
-  font-family: 'Masarat Arabic';
+  font-family: 'AMD Arabic';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
@@ -70,7 +71,7 @@
 }
 
 @font-face {
-  font-family: 'Masarat Arabic';
+  font-family: 'AMD Arabic';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
@@ -102,7 +103,7 @@
     color: var(--color-stone-900);
     /* Arabic face first: its unicode-range means only Arabic characters use it */
     font-family:
-      'Masarat Arabic',
+      'AMD Arabic',
       -apple-system,
       BlinkMacSystemFont,
       'Segoe UI',

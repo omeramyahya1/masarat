@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
-import { tripCargoTypes, type TripReferenceData } from '@masarat/shared/fleet'
-import type { CertificateRecord, PaymentRecord, TripDetails } from '@masarat/shared/billing'
+import { tripCargoTypes, type TripReferenceData } from '@amd/shared/fleet'
+import type { CertificateRecord, PaymentRecord, TripDetails } from '@amd/shared/billing'
 import type { Formatters } from '../../lib/format'
 import { documentFrame } from './documentFrame'
 import { DocumentSheet, Field, Latin, Section } from './documentParts'

@@ -23,7 +23,7 @@ import {
   vehicles,
   type RevenueDimension
 } from '../db'
-import { MANIFEST_STATUSES, type ManifestStatus } from '@masarat/shared/fleet'
+import { MANIFEST_STATUSES, type ManifestStatus } from '@amd/shared/fleet'
 import {
   bucketStart,
   nextBucket,
@@ -34,7 +34,7 @@ import {
   type Breakdown,
   type BucketSize,
   type DashboardView
-} from '@masarat/shared/analytics'
+} from '@amd/shared/analytics'
 import {
   type BreakdownRow,
   type CargoSlice,
@@ -42,7 +42,7 @@ import {
   type DashboardNow,
   type RevenuePoint,
   type TaxSlice
-} from '@masarat/shared/dashboard'
+} from '@amd/shared/dashboard'
 import { destinationCity, inFilteredTrips, originCity, tripConditions } from './analyticsQuery'
 import { cargoSharesSql, dayOf, isSummaryStale } from './dailyRevenue'
 

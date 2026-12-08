@@ -24,7 +24,7 @@ const TEXT = {
 
 // A file name the system accepts, from the page title
 const safeName = (title: string): string =>
-  title.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'masarat-document'
+  title.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'amd-document'
 
 export function registerPrinting(): void {
   ipcMain.handle('desktop:print', async (event, title: unknown, lang: unknown) => {
@@ -32,8 +32,8 @@ export function registerPrinting(): void {
     if (!isAppOrigin(contents.getURL())) return
     const window = BrowserWindow.fromWebContents(contents)
     const text = lang === 'en' ? TEXT.en : TEXT.ar
-    // Development only: MASARAT_PRINT_TO=<file.pdf> saves without the dialogs (to check the output)
-    const testFile = !app.isPackaged ? process.env.MASARAT_PRINT_TO : undefined
+    // Development only: AMD_PRINT_TO=<file.pdf> saves without the dialogs (to check the output)
+    const testFile = !app.isPackaged ? process.env.AMD_PRINT_TO : undefined
     if (testFile) {
       const pdf = await contents.printToPDF({ preferCSSPageSize: true, printBackground: true })
       await writeFile(testFile, pdf)

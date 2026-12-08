@@ -7,10 +7,10 @@ import type {
   MemberErrorCode,
   MemberRecord,
   RoleRecord
-} from '@masarat/shared/members'
-import type { UserKind } from '@masarat/shared/permissions'
-import { formatSudanPhone } from '@masarat/shared/phone'
-import type { MembersAPI } from '@masarat/api-client'
+} from '@amd/shared/members'
+import type { UserKind } from '@amd/shared/permissions'
+import { formatSudanPhone } from '@amd/shared/phone'
+import type { MembersAPI } from '@amd/api-client'
 import Menu from '../ui/Menu'
 import SearchInput from '../ui/SearchInput'
 import { FormAlert } from '../form/fields'

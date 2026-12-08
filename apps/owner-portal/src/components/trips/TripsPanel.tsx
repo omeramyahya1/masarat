@@ -14,30 +14,30 @@ import {
   type TripListQuery,
   type TripRecord,
   type TripReferenceData
-} from '@masarat/shared/fleet'
-import { TRIP_CATEGORIES } from '@masarat/shared/tax'
-import type { TemplateRecord } from '@masarat/shared/templates'
-import Menu from '@masarat/ui/components/ui/Menu'
-import { useAccount, useCan } from '@masarat/ui/lib/account'
-import { useFormat } from '@masarat/ui/lib/format'
-import { useServerList, type ServerListState } from '@masarat/ui/lib/useServerList'
+} from '@amd/shared/fleet'
+import { TRIP_CATEGORIES } from '@amd/shared/tax'
+import type { TemplateRecord } from '@amd/shared/templates'
+import Menu from '@amd/ui/components/ui/Menu'
+import { useAccount, useCan } from '@amd/ui/lib/account'
+import { useFormat } from '@amd/ui/lib/format'
+import { useServerList, type ServerListState } from '@amd/ui/lib/useServerList'
 import {
   useBranches,
   useDrivers,
   useReference,
   useTemplates,
   useVehicles
-} from '@masarat/ui/lib/queries'
-import { errorCode, queryKeys, tripChanged } from '@masarat/ui/lib/query'
-import ListToolbar from '@masarat/ui/components/ui/ListToolbar'
-import Pagination from '@masarat/ui/components/ui/Pagination'
-import { FormAlert } from '@masarat/ui/components/form/fields'
-import PlateBadge from '@masarat/ui/components/fleet/PlateBadge'
-import TripDetails from '@masarat/ui/components/trips/TripDetails'
+} from '@amd/ui/lib/queries'
+import { errorCode, queryKeys, tripChanged } from '@amd/ui/lib/query'
+import ListToolbar from '@amd/ui/components/ui/ListToolbar'
+import Pagination from '@amd/ui/components/ui/Pagination'
+import { FormAlert } from '@amd/ui/components/form/fields'
+import PlateBadge from '@amd/ui/components/fleet/PlateBadge'
+import TripDetails from '@amd/ui/components/trips/TripDetails'
 import TripForm from './TripForm'
 import PeriodBar from './PeriodBar'
-import { STATUS_STYLES } from '@masarat/ui/components/trips/statusStyles'
-import { api } from '@masarat/api-client'
+import { STATUS_STYLES } from '@amd/ui/components/trips/statusStyles'
+import { api } from '@amd/api-client'
 
 // The company's trips; a branch member's are their branch's (the API decides which)
 function TripsPanel({
@@ -98,7 +98,7 @@ function TripsPanel({
     [format.isArabic]
   )
   const list = useServerList(fetchTrips, {
-    storageKey: 'masarat.list.trips',
+    storageKey: 'amd.list.trips',
     queryKey: [...queryKeys.tripList(format.isArabic ? 'ar' : 'en')],
     defaultSort: 'departureAt',
     defaultDirection: 'desc'

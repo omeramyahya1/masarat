@@ -16,7 +16,7 @@
     "noImplicitReturns": true,
     "noEmit": true,
     "paths": {
-      "@masarat/ui/*": [
+      "@amd/ui/*": [
         "./packages/ui/src/*"
       ]
     }

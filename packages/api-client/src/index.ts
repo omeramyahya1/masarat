@@ -11,7 +11,7 @@ import type {
   LogInInput,
   ProfileInput,
   SignUpInput
-} from '@masarat/shared/auth'
+} from '@amd/shared/auth'
 import type {
   BranchInput,
   BranchRecord,
@@ -22,7 +22,7 @@ import type {
   NewMemberInput,
   RoleInput,
   RoleRecord
-} from '@masarat/shared/members'
+} from '@amd/shared/members'
 import type {
   DocumentType,
   DriverInput,
@@ -36,8 +36,8 @@ import type {
   TripListQuery,
   VehicleInput,
   VehicleRecord
-} from '@masarat/shared/fleet'
-import type { Page } from '@masarat/shared/paging'
+} from '@amd/shared/fleet'
+import type { Page } from '@amd/shared/paging'
 import type {
   GovtSearchInput,
   GovtSearchResult,
@@ -46,8 +46,8 @@ import type {
   ActivityTrip,
   ManifestVerification,
   TripDetails
-} from '@masarat/shared/billing'
-import type { DashboardData, DashboardHistory, DashboardToday } from '@masarat/shared/dashboard'
+} from '@amd/shared/billing'
+import type { DashboardData, DashboardHistory, DashboardToday } from '@amd/shared/dashboard'
 import type {
   CancelTripInput,
   DecisionInput,
@@ -55,11 +55,11 @@ import type {
   ReportInput,
   ReportListQuery,
   ReportListRow
-} from '@masarat/shared/reviews'
-import type { AnalyticsFilters, DashboardView, CompanyOption } from '@masarat/shared/analytics'
-import type { ExportInput, ExportJob, ExportRows } from '@masarat/shared/exports'
-import type { SystemSettings } from '@masarat/shared/settings'
-import type { ChargeInput, ChargesView } from '@masarat/shared/tax'
+} from '@amd/shared/reviews'
+import type { AnalyticsFilters, DashboardView, CompanyOption } from '@amd/shared/analytics'
+import type { ExportInput, ExportJob, ExportRows } from '@amd/shared/exports'
+import type { SystemSettings } from '@amd/shared/settings'
+import type { ChargeInput, ChargesView } from '@amd/shared/tax'
 import type {
   ManifestFeeInput,
   ManifestFeeView,
@@ -70,8 +70,8 @@ import type {
   OpsTripLevel,
   OpsTrips,
   RevenueStatementInput
-} from '@masarat/shared/ops'
-import type { TemplateInput, TemplateRecord } from '@masarat/shared/templates'
+} from '@amd/shared/ops'
+import type { TemplateInput, TemplateRecord } from '@amd/shared/templates'
 
 export interface FleetAPI {
   listVehicles: () => Promise<FleetResult<VehicleRecord[]>>
@@ -231,13 +231,13 @@ export interface ReportsAPI {
   revoke: (reportId: number, input: DecisionInput) => Promise<FleetResult<TripDetails>>
 }
 
-// The platform operators' portal (ops.masarat.com)
+// The platform operators' portal (ops.amd.gov.sd)
 export interface OpsAPI {
   // The platform admin's figures for today, this month or the year to date
   overview: (period: OpsPeriod) => Promise<FleetResult<OpsOverview>>
   trips: (period: OpsPeriod, level: OpsTripLevel) => Promise<FleetResult<OpsTrips>>
   reference: () => Promise<FleetResult<OpsReference>>
-  // The platform admin: Masarat's manifest fee and its change log. A change applies to every bill
+  // The platform admin: AMD's manifest fee and its change log. A change applies to every bill
   // generated from now on
   manifestFee: () => Promise<FleetResult<ManifestFeeView>>
   updateManifestFee: (input: ManifestFeeInput) => Promise<FleetResult<ManifestFeeView>>
@@ -278,7 +278,7 @@ export interface VerifyAPI {
   get: (token: string) => Promise<FleetResult<ManifestVerification>>
 }
 
-export interface MasaratApi {
+export interface AmdApi {
   config: ConfigAPI
   verify: VerifyAPI
   auth: AuthAPI
@@ -292,11 +292,11 @@ export interface MasaratApi {
   ops: OpsAPI
 }
 
-// api.masarat.com in production; set per web app in its .env (VITE_API_URL)
+// api.amd.gov.sd in production; set per web app in its .env (VITE_API_URL)
 const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '')
 
 // Fired when the API says the session has ended, so the app can send the user to log in again
-export const SIGNED_OUT_EVENT = 'masarat:signed-out'
+export const SIGNED_OUT_EVENT = 'amd:signed-out'
 
 async function send(method: string, path: string, body?: unknown): Promise<Response> {
   const form = body instanceof FormData
@@ -517,7 +517,7 @@ const verify: VerifyAPI = {
   get: (token) => request('GET', `/verify/${encodeURIComponent(token)}`)
 }
 
-export const api: MasaratApi = {
+export const api: AmdApi = {
   config,
   verify,
   auth,

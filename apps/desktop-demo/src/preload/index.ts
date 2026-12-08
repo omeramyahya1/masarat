@@ -2,12 +2,12 @@
 // - window.print() goes to the main process (src/main/print.ts), which offers "Save as PDF" or
 //   "Print", since Electron has no print preview. The page still gets its afterprint event, so
 //   printDocument restores the title as in a browser.
-// - masaratDesktop.updater: the app's updates (src/main/updater.ts), shown by the pages' header
+// - amdDesktop.updater: the app's updates (src/main/updater.ts), shown by the pages' header
 //   (UpdateControl in packages/ui), which renders nothing in a browser.
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { UpdateState } from '../main/updater'
 
-contextBridge.exposeInMainWorld('masaratDesktop', {
+contextBridge.exposeInMainWorld('amdDesktop', {
   print: (title: string, lang: string): Promise<void> =>
     ipcRenderer.invoke('desktop:print', title, lang),
   updater: {
@@ -26,9 +26,9 @@ contextBridge.executeInMainWorld({
   func: () => {
     const desktop = (
       window as unknown as {
-        masaratDesktop: { print: (title: string, lang: string) => Promise<void> }
+        amdDesktop: { print: (title: string, lang: string) => Promise<void> }
       }
-    ).masaratDesktop
+    ).amdDesktop
     window.print = () => {
       const title = document.title
       const lang = document.documentElement.lang.startsWith('en') ? 'en' : 'ar'

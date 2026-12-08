@@ -1,9 +1,9 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import { errorCode, queryClient, queryKeys, unwrap } from '@masarat/ui/lib/query'
+import { errorCode, queryClient, queryKeys, unwrap } from '@amd/ui/lib/query'
 import { ArrowRight, Info, LoaderCircle, Pencil, Plus } from 'lucide-react'
-import type { FleetErrorCode } from '@masarat/shared/fleet'
+import type { FleetErrorCode } from '@amd/shared/fleet'
 import {
   CHARGE_KINDS,
   MAX_CHARGE_NAME_LENGTH,
@@ -19,15 +19,15 @@ import {
   type ChargeRecord,
   type ChargesView,
   type TripCategory
-} from '@masarat/shared/tax'
-import { useFormat } from '@masarat/ui/lib/format'
-import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
-import { fieldErrorsOf, isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
-import { FormAlert, NumberField, TextField } from '@masarat/ui/components/form/fields'
-import Modal from '@masarat/ui/components/ui/Modal'
-import SearchInput from '@masarat/ui/components/ui/SearchInput'
+} from '@amd/shared/tax'
+import { useFormat } from '@amd/ui/lib/format'
+import { useMountedRef } from '@amd/ui/lib/useMountedRef'
+import { fieldErrorsOf, isDirty, useRevealErrors } from '@amd/ui/lib/formErrors'
+import { FormAlert, NumberField, TextField } from '@amd/ui/components/form/fields'
+import Modal from '@amd/ui/components/ui/Modal'
+import SearchInput from '@amd/ui/components/ui/SearchInput'
 import { Card } from './parts'
-import { api } from '@masarat/api-client'
+import { api } from '@amd/api-client'
 
 // Trip cost used for the "what a trip pays" example
 const EXAMPLE_TRIP_COST = 1_000_000

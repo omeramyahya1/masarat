@@ -45,21 +45,16 @@ import {
   type TripReferenceData,
   type TripDocumentRecord,
   type TripSuggestions
-} from '@masarat/shared/fleet'
-import { normalizePlate } from '@masarat/shared/plate'
+} from '@amd/shared/fleet'
+import { normalizePlate } from '@amd/shared/plate'
 import {
   checkPassengers,
   ticketCount,
   type IdType,
   type PassengerRecord
-} from '@masarat/shared/passengers'
-import { parseLocalDateTime } from '@masarat/shared/settings'
-import {
-  calculateCharges,
-  estimateRoadKm,
-  type TaxLine,
-  type TripCategory
-} from '@masarat/shared/tax'
+} from '@amd/shared/passengers'
+import { parseLocalDateTime } from '@amd/shared/settings'
+import { calculateCharges, estimateRoadKm, type TaxLine, type TripCategory } from '@amd/shared/tax'
 import {
   consumeStaged,
   findStaged,

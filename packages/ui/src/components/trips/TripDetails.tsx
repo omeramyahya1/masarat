@@ -26,9 +26,9 @@ import {
   type Party,
   type TripRecord,
   type TripReferenceData
-} from '@masarat/shared/fleet'
-import type { TripDetails as TripDetailsData } from '@masarat/shared/billing'
-import { formatSudanPhone } from '@masarat/shared/phone'
+} from '@amd/shared/fleet'
+import type { TripDetails as TripDetailsData } from '@amd/shared/billing'
+import { formatSudanPhone } from '@amd/shared/phone'
 import { useAccount, useCan } from '../../lib/account'
 import { useFormat } from '../../lib/format'
 import { errorCode, queryClient, queryKeys, unwrap } from '../../lib/query'
@@ -42,7 +42,7 @@ import DocumentPreview from './DocumentPreview'
 import ReviewPanel from './ReviewPanel'
 import { STATUS_STYLES } from './statusStyles'
 import TaxBreakdown from './TaxBreakdown'
-import { api } from '@masarat/api-client'
+import { api } from '@amd/api-client'
 
 type Action = 'generate' | 'refresh' | 'pay'
 

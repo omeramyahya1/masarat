@@ -3,7 +3,7 @@
 // refusing to create an account the command can only update there
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { and, eq, isNull } from 'drizzle-orm'
-import { DEMO_GOVT_ACCOUNTS, DEMO_OPS_ACCOUNTS } from '@masarat/shared/demo'
+import { DEMO_GOVT_ACCOUNTS, DEMO_OPS_ACCOUNTS } from '@amd/shared/demo'
 import { chargeChanges, charges, getDb, roles, sessions, users } from '../src/db'
 import {
   RestoreChanged,

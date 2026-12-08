@@ -7,7 +7,7 @@
 import { randomBytes } from 'crypto'
 import { asc, desc, eq } from 'drizzle-orm'
 import { chargeChanges, charges, getDb, users, type Charge } from '../db'
-import type { FleetResult } from '@masarat/shared/fleet'
+import type { FleetResult } from '@amd/shared/fleet'
 import {
   CHARGE_KINDS,
   MAX_CHARGE_NAME_LENGTH,
@@ -18,7 +18,7 @@ import {
   type ChargeKind,
   type ChargeRecord,
   type ChargesView
-} from '@masarat/shared/tax'
+} from '@amd/shared/tax'
 import type { Tx } from './companies'
 
 type Db = ReturnType<typeof getDb> | Tx

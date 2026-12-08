@@ -1,10 +1,10 @@
-// The platform operators' portal (ops.masarat.com): Masarat's own side, apart from the government.
+// The platform operators' portal (ops.amd.gov.sd): AMD's own side, apart from the government.
 // Its two accounts are the platform admin (ops_admin: the figures, the manifest fee, the monthly
 // statement) and the developer (ops_dev: the system's health); each route needs its permission
 // (packages/shared/src/permissions.ts).
 import { Hono } from 'hono'
-import { isStatementMonth } from '@masarat/shared/ops'
-import { manifestFeeSchema, opsFiguresQuerySchema, statementSchema } from '@masarat/shared/schemas'
+import { isStatementMonth } from '@amd/shared/ops'
+import { manifestFeeSchema, opsFiguresQuerySchema, statementSchema } from '@amd/shared/schemas'
 import {
   cancelExport,
   exportFile,

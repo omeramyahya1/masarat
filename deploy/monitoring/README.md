@@ -1,19 +1,19 @@
 # Monitoring: Prometheus, Grafana and the alerts
 
-Masarat's monitoring before go-live (`docs/deployment/predeployment-checklist.md`, section 6). Prometheus
+AMD's monitoring before go-live (`docs/deployment/predeployment-checklist.md`, section 6). Prometheus
 collects numbers from every part every 15 s, evaluates the alerts and sends them to Alertmanager; Grafana
-draws them. The developer's status page in the ops portal (ops.masarat.com → System) is a quick look at
+draws them. The developer's status page in the ops portal (ops.amd.gov.sd → System) is a quick look at
 the present and links here for the history (`VITE_GRAFANA_URL`).
 
-| File                                              | What it is                                                                           |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `prometheus/prometheus.yml`                       | What Prometheus scrapes. The hosts are examples: put the servers' private addresses  |
-| `prometheus/alerts.yml`                           | The alerts (below)                                                                   |
-| `grafana/provisioning/datasources/prometheus.yml` | Grafana's data source (uid `prometheus`)                                             |
-| `grafana/provisioning/dashboards/masarat.yml`     | Loads the dashboards from `/var/lib/grafana/dashboards`                              |
-| `grafana/dashboards/masarat.json`                 | The **Masarat** dashboard: API, jobs and exports, Postgres, Redis and MinIO, servers |
+| File                                              | What it is                                                                          |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `prometheus/prometheus.yml`                       | What Prometheus scrapes. The hosts are examples: put the servers' private addresses |
+| `prometheus/alerts.yml`                           | The alerts (below)                                                                  |
+| `grafana/provisioning/datasources/prometheus.yml` | Grafana's data source (uid `prometheus`)                                            |
+| `grafana/provisioning/dashboards/amd.yml`         | Loads the dashboards from `/var/lib/grafana/dashboards`                             |
+| `grafana/dashboards/amd.json`                     | The **AMD** dashboard: API, jobs and exports, Postgres, Redis and MinIO, servers    |
 
-## What Masarat itself exports
+## What AMD itself exports
 
 Each API process and each export worker serves `GET /metrics` on an internal port of its own,
 `METRICS_PORT`, bound to `METRICS_HOST` (`127.0.0.1` unless set; give it the server's private address
@@ -21,21 +21,21 @@ when Prometheus runs elsewhere). Never expose it publicly, and don't route it th
 
 A server runs one API process per CPU on the shared public port (`REUSE_PORT=true`), so a scrape of the
 public port would reach a random process. Give each process its own `METRICS_PORT` instead (for example
-9101, 9102, … with a systemd template unit `masarat-api@1` … that sets `METRICS_PORT=910%i`) and list each
+9101, 9102, … with a systemd template unit `amd-api@1` … that sets `METRICS_PORT=910%i`) and list each
 port in `prometheus.yml`.
 
-| Metric                                                  | Labels                      | From                                 |
-| ------------------------------------------------------- | --------------------------- | ------------------------------------ |
-| `masarat_http_requests_total`                           | `route`, `method`, `status` | every request but `/health`          |
-| `masarat_http_request_duration_seconds` (histogram)     | `route`, `method`           | the same                             |
-| `masarat_http_in_flight`                                |                             | the overload guard                   |
-| `masarat_load_shed_total`                               |                             | requests refused with `server_busy`  |
-| `masarat_job_last_success_timestamp_seconds`            | `task`                      | each background job                  |
-| `masarat_job_failures_total`                            | `task`                      | the same                             |
-| `masarat_export_queue_depth`, `masarat_exports_running` |                             | the export worker, every 15 s        |
-| `masarat_exports_total`                                 | `type`, `outcome`           | each export or statement             |
-| `masarat_export_duration_seconds` (histogram)           | `type`                      | the same                             |
-| `masarat_process_*`, `masarat_nodejs_*`                 | `role` (`api` / `exports`)  | the process (prom-client's defaults) |
+| Metric                                          | Labels                      | From                                 |
+| ----------------------------------------------- | --------------------------- | ------------------------------------ |
+| `amd_http_requests_total`                       | `route`, `method`, `status` | every request but `/health`          |
+| `amd_http_request_duration_seconds` (histogram) | `route`, `method`           | the same                             |
+| `amd_http_in_flight`                            |                             | the overload guard                   |
+| `amd_load_shed_total`                           |                             | requests refused with `server_busy`  |
+| `amd_job_last_success_timestamp_seconds`        | `task`                      | each background job                  |
+| `amd_job_failures_total`                        | `task`                      | the same                             |
+| `amd_export_queue_depth`, `amd_exports_running` |                             | the export worker, every 15 s        |
+| `amd_exports_total`                             | `type`, `outcome`           | each export or statement             |
+| `amd_export_duration_seconds` (histogram)       | `type`                      | the same                             |
+| `amd_process_*`, `amd_nodejs_*`                 | `role` (`api` / `exports`)  | the process (prom-client's defaults) |
 
 `route` is the route as declared (`/trips/:id`), never a path with ids, and every unknown path counts as
 `unmatched`, so the series stay few.

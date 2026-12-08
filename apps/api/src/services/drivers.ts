@@ -7,8 +7,8 @@ import {
   type DriverInput,
   type DriverRecord,
   type FleetResult
-} from '@masarat/shared/fleet'
-import { normalizeSudanPhone } from '@masarat/shared/phone'
+} from '@amd/shared/fleet'
+import { normalizeSudanPhone } from '@amd/shared/phone'
 
 // Reads live and archived trips alike (the all_* views)
 const { manifests } = tripViews

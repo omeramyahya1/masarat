@@ -13,7 +13,7 @@ import { originCheck, session } from './http/middleware'
 import { shedLoad } from './http/loadShed'
 import { REQUEST_ID_HEADER, requestLog } from './http/requestLog'
 import { readiness } from './services/health'
-import { MAX_DOCUMENT_BYTES } from '@masarat/shared/fleet'
+import { MAX_DOCUMENT_BYTES } from '@amd/shared/fleet'
 import { authRoutes } from './routes/auth'
 import { branchRoutes, companyMemberRoutes, companyRoutes, roleRoutes } from './routes/company'
 import { documentRoutes } from './routes/documents'
@@ -95,7 +95,7 @@ if (!config.production) {
     openAPIRouteHandler(app, {
       documentation: {
         info: {
-          title: 'Masarat API',
+          title: 'AMD API',
           version: '1',
           description:
             'Every endpoint answers JSON `{ ok: true, data }` or `{ ok: false, error }`. A body or ' +

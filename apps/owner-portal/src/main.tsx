@@ -1,5 +1,5 @@
-import '@masarat/ui/assets/main.css'
-import '@masarat/ui/i18n'
+import '@amd/ui/assets/main.css'
+import '@amd/ui/i18n'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

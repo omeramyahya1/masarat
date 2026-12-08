@@ -1,6 +1,6 @@
 // The company's vehicles and drivers. The trip form and the trips list read them too.
 import { Hono } from 'hono'
-import { driverSchema, vehicleSchema } from '@masarat/shared/schemas'
+import { driverSchema, vehicleSchema } from '@amd/shared/schemas'
 import { addVehicle, deleteVehicle, listVehicles, updateVehicle } from '../services/fleet'
 import { addDriver, deleteDriver, listDrivers, updateDriver } from '../services/drivers'
 import { fail, idParam, send, type AppEnv } from '../http/context'

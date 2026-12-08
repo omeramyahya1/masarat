@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { LoaderCircle, LogOut, UserRound, WifiOff } from 'lucide-react'
-import type { AuthUser } from '@masarat/shared/auth'
-import { ROLE_DEFAULT_LANGUAGE, type UserKind } from '@masarat/shared/permissions'
-import { api, SIGNED_OUT_EVENT } from '@masarat/api-client'
+import type { AuthUser } from '@amd/shared/auth'
+import { ROLE_DEFAULT_LANGUAGE, type UserKind } from '@amd/shared/permissions'
+import { api, SIGNED_OUT_EVENT } from '@amd/api-client'
 import { PORTAL_URLS, SITE_URL, changePasswordUrl, loginUrl } from '../lib/urls'
 import { AccountContext, useRoleName } from '../lib/account'
 import { queryClient } from '../lib/query'
@@ -15,7 +15,7 @@ import LanguageToggle from './LanguageToggle'
 import UpdateControl from './UpdateControl'
 
 interface AppShellProps {
-  // Whose portal: owner.masarat.com (companies), govt.masarat.com or ops.masarat.com
+  // Whose portal: owner.amd.gov.sd (companies), govt.amd.gov.sd or ops.amd.gov.sd
   kind: UserKind
   version: string
   children: (user: AuthUser, onUserChange: (user: AuthUser) => void) => React.ReactNode
@@ -24,7 +24,7 @@ interface AppShellProps {
 type State = { status: 'loading' } | { status: 'offline' } | { status: 'ready'; user: AuthUser }
 
 // The header and the signed-in user bar, shared by both portals. Logging in happens on
-// masarat.com: a visitor without a session is sent there and comes back once signed in, and a
+// amd.gov.sd: a visitor without a session is sent there and comes back once signed in, and a
 // user of the other portal is sent to theirs.
 function AppShell({ kind, version, children }: AppShellProps): React.JSX.Element {
   const { t } = useTranslation()
@@ -82,8 +82,8 @@ function AppShell({ kind, version, children }: AppShellProps): React.JSX.Element
         <div className="flex items-center gap-3">
           <BrandMark />
           <div className="leading-tight">
-            <div className="flex items-center gap-2 text-base font-semibold text-stone-900">
-              {t('app.name')}
+            <div className="flex items-center gap-2 text-sm font-semibold text-stone-900">
+              {t(`panels.${kind}.title`)}
               <span
                 dir="ltr"
                 className="rounded border border-stone-200 bg-stone-100 px-1.5 text-[10px] font-semibold text-stone-600 tabular-nums"
@@ -91,7 +91,6 @@ function AppShell({ kind, version, children }: AppShellProps): React.JSX.Element
                 {t('app.version', { version })}
               </span>
             </div>
-            <div className="text-xs text-stone-500">{t(`panels.${kind}.title`)}</div>
           </div>
         </div>
         <div className="flex items-center gap-2">

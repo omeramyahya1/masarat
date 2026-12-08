@@ -1,9 +1,9 @@
 // Labels, order and trimming for the breakdown card's rows; shared by the dashboard and the report
 import type { TFunction } from 'i18next'
-import type { Breakdown, BreakdownSort } from '@masarat/shared/analytics'
-import type { BreakdownRow } from '@masarat/shared/dashboard'
-import type { CityRecord } from '@masarat/shared/fleet'
-import type { Formatters } from '@masarat/ui/lib/format'
+import type { Breakdown, BreakdownSort } from '@amd/shared/analytics'
+import type { BreakdownRow } from '@amd/shared/dashboard'
+import type { CityRecord } from '@amd/shared/fleet'
+import type { Formatters } from '@amd/ui/lib/format'
 
 export const OTHERS_KEY = '__others__'
 export const BREAKDOWN_ROWS = 10

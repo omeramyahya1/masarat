@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 import { certificates, getDb } from '../src/db'
 import { ensureDemoData } from '../src/services/demoData'
 import { verifyManifest } from '../src/services/verify'
-import { verifyUrl } from '@masarat/shared/billing'
+import { verifyUrl } from '@amd/shared/billing'
 import { browser, resetData } from './helpers'
 
 let token: string
@@ -20,7 +20,7 @@ beforeAll(async () => {
 
 describe('verify', () => {
   test('the QR holds the site link with the token', () => {
-    expect(verifyUrl('https://masarat.com/', token)).toBe(`https://masarat.com/verify/${token}`)
+    expect(verifyUrl('https://amd.gov.sd/', token)).toBe(`https://amd.gov.sd/verify/${token}`)
   })
 
   test('anyone can check a manifest, signed out, and sees no personal details', async () => {

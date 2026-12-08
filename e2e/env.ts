@@ -9,8 +9,8 @@ export const URLS = {
   ops: 'http://localhost:5276'
 }
 
-const databaseUrl = 'postgres://masarat_app:masarat_app@localhost:5433/masarat_e2e'
-const migrationDatabaseUrl = 'postgres://masarat:masarat@localhost:5433/masarat_e2e'
+const databaseUrl = 'postgres://amd_app:amd_app@localhost:5433/amd_e2e'
+const migrationDatabaseUrl = 'postgres://amd:amd@localhost:5433/amd_e2e'
 // Its own Redis database: on the development one (index 0), a development export worker running
 // alongside would take the e2e exports and write them to its own bucket
 const redisUrl = 'redis://localhost:6380/3'
@@ -32,7 +32,7 @@ export const E2E = {
     GOVT_URL: URLS.govt,
     OPS_URL: URLS.ops,
     COOKIE_DOMAIN: '',
-    S3_BUCKET: 'masarat-test',
+    S3_BUCKET: 'amd-test',
     STORAGE_DIR: new URL('./.storage', import.meta.url).pathname,
     LOG_DIR: '',
     LOG_PRETTY: 'false',

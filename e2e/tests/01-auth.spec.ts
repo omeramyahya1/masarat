@@ -71,7 +71,7 @@ test.describe('Sessions and access', () => {
     await page.waitForURL(`${URLS.owner}/**`)
   })
 
-  test('AUTH-07 logging out returns to masarat.com and ends the session', async ({ page }) => {
+  test('AUTH-07 logging out returns to amd.gov.sd and ends the session', async ({ page }) => {
     await logIn(page, ACCOUNTS.owner, URLS.owner)
     await page.getByRole('button', { name: 'Log out' }).click()
     await page.waitForURL(`${URLS.site}/**`)

@@ -2,8 +2,8 @@
 // today (live) add up to the same figures the dashboard computes live over every trip.
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { sql } from 'drizzle-orm'
-import { mergeDashboard } from '@masarat/shared/dashboard'
-import type { AnalyticsFilters, DashboardView } from '@masarat/shared/analytics'
+import { mergeDashboard } from '@amd/shared/dashboard'
+import type { AnalyticsFilters, DashboardView } from '@amd/shared/analytics'
 import { ensureDemoData } from '../src/services/demoData'
 import { getDashboard } from '../src/services/dashboard'
 import {

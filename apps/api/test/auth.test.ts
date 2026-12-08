@@ -53,7 +53,7 @@ describe('login', () => {
       branch: null
     })
     expect(login.body.user.permissions).toContain('members.manage')
-    expect(b.cookie).toStartWith('masarat_session=')
+    expect(b.cookie).toStartWith('amd_session=')
 
     const me = await b.call('GET', '/auth/me')
     expect(me.body.user.username).toBe('owner.one')

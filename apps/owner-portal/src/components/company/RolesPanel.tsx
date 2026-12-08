@@ -1,13 +1,9 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useRoles } from '@masarat/ui/lib/queries'
-import { errorCode, queryClient, queryKeys } from '@masarat/ui/lib/query'
+import { useRoles } from '@amd/ui/lib/queries'
+import { errorCode, queryClient, queryKeys } from '@amd/ui/lib/query'
 import { Lock, LoaderCircle, Pencil, Plus, Trash2 } from 'lucide-react'
-import {
-  MAX_ROLE_NAME_LENGTH,
-  type MemberErrorCode,
-  type RoleRecord
-} from '@masarat/shared/members'
+import { MAX_ROLE_NAME_LENGTH, type MemberErrorCode, type RoleRecord } from '@amd/shared/members'
 import {
   COMPANY_PERMISSION_GROUPS,
   ROLE_SCOPES,
@@ -15,14 +11,14 @@ import {
   withImplied,
   type CompanyPermission,
   type RoleScope
-} from '@masarat/shared/permissions'
-import { FieldError, FormAlert, TextField } from '@masarat/ui/components/form/fields'
-import Modal from '@masarat/ui/components/ui/Modal'
-import { useRoleName } from '@masarat/ui/lib/account'
-import { useFormat } from '@masarat/ui/lib/format'
-import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
-import { fieldErrorsOf, isDirty, useRevealErrors } from '@masarat/ui/lib/formErrors'
-import { api } from '@masarat/api-client'
+} from '@amd/shared/permissions'
+import { FieldError, FormAlert, TextField } from '@amd/ui/components/form/fields'
+import Modal from '@amd/ui/components/ui/Modal'
+import { useRoleName } from '@amd/ui/lib/account'
+import { useFormat } from '@amd/ui/lib/format'
+import { useMountedRef } from '@amd/ui/lib/useMountedRef'
+import { fieldErrorsOf, isDirty, useRevealErrors } from '@amd/ui/lib/formErrors'
+import { api } from '@amd/api-client'
 
 // A role's name, reach and permissions, ticked group by group. Ticking a "manage" or "edit"
 // permission also ticks the "view" it needs.

@@ -10,8 +10,8 @@
 // password, is enabled again and is signed out everywhere. A development database gets its accounts
 // from the demo data (DEMO_MODE=true), or accounts:restore-trial.
 import { and, eq, isNull } from 'drizzle-orm'
-import { USERNAME_PATTERN } from '@masarat/shared/auth'
-import type { BuiltinRoleKey } from '@masarat/shared/permissions'
+import { USERNAME_PATTERN } from '@amd/shared/auth'
+import type { BuiltinRoleKey } from '@amd/shared/permissions'
 import { getDb, isUniqueViolation, roles, users } from '../db'
 import { accountPhone, hashPassword, isPhoneConflict, phoneTaken } from '../services/auth'
 import { temporaryPassword } from '../services/members'

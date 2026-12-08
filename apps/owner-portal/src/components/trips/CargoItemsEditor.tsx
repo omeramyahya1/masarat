@@ -11,9 +11,9 @@ import {
   type CargoType,
   type ItemUnit,
   type CargoUnit
-} from '@masarat/shared/fleet'
-import { useFormat } from '@masarat/ui/lib/format'
-import { FieldError, NumberField } from '@masarat/ui/components/form/fields'
+} from '@amd/shared/fleet'
+import { useFormat } from '@amd/ui/lib/format'
+import { FieldError, NumberField } from '@amd/ui/components/form/fields'
 import { newItemDraft, type ItemDraft } from './itemDrafts'
 import type { ItemField } from './tripValidation'
 

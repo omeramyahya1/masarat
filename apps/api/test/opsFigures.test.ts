@@ -5,7 +5,7 @@ import { publishWorkerConfig, whereTo, withoutCredentials } from '../src/service
 import { config } from '../src/config'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import ExcelJS from 'exceljs'
-import { STATEMENT_LABEL_KEYS } from '@masarat/shared/ops'
+import { STATEMENT_LABEL_KEYS } from '@amd/shared/ops'
 import { resetDashboardFacts } from '../src/services/dashboardFacts'
 import { exportConcurrency } from '../src/services/exportQueue'
 import { exportThrough, resetData, signedIn, type Browser } from './helpers'
@@ -118,14 +118,14 @@ describe('who may see what', () => {
 })
 
 describe('the overview', () => {
-  test("what was paid, Masarat's cut, the government's fees, the bills and growth", async () => {
+  test("what was paid, AMD's cut, the government's fees, the bills and growth", async () => {
     const { body } = await opsAdmin.call('GET', '/ops/overview?period=today')
     const data = body.data
     expect(data.range).toMatchObject({ period: 'today' })
     expect(data.range.from).toBe(data.range.to)
     expect(data.platformFee).toEqual({ amount: 3000, bills: 2 })
     expect(data.revenue.bills).toBe(2)
-    // The paid revenue is Masarat's cut plus the government's fees
+    // The paid revenue is AMD's cut plus the government's fees
     const govt = data.govtFees.reduce((sum: number, f: { amount: number }) => sum + f.amount, 0)
     expect(govt + data.platformFee.amount).toBe(data.revenue.amount)
     expect(data.govtFees.map((f: { code: string }) => f.code)).toEqual(
@@ -183,7 +183,7 @@ describe('the revenue statement', () => {
       '/ops/statements'
     )
     expect(file.status).toBe(200)
-    expect(file.headers.get('content-disposition')).toContain(`masarat-statement-${MONTH}.xlsx`)
+    expect(file.headers.get('content-disposition')).toContain(`amd-statement-${MONTH}.xlsx`)
     expect(JSON.parse(file.headers.get('x-export-rows') ?? '{}')).toEqual({ days: 1, bills: 2 })
 
     const workbook = new ExcelJS.Workbook()

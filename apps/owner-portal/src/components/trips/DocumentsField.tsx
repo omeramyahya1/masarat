@@ -6,8 +6,8 @@ import {
   documentTypesFor,
   type DocumentType,
   type TripKind
-} from '@masarat/shared/fleet'
-import { useFormat } from '@masarat/ui/lib/format'
+} from '@amd/shared/fleet'
+import { useFormat } from '@amd/ui/lib/format'
 
 // An attachment as the form holds it: saved with the trip (id) or uploaded and staged (token)
 export interface DocumentDraft {

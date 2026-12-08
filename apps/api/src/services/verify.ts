@@ -5,8 +5,8 @@
 import { and, count, eq, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { cities, getDb, tripViews, vehicles } from '../db'
-import { QR_TOKEN_PATTERN, type ManifestVerification } from '@masarat/shared/billing'
-import type { FleetResult } from '@masarat/shared/fleet'
+import { QR_TOKEN_PATTERN, type ManifestVerification } from '@amd/shared/billing'
+import type { FleetResult } from '@amd/shared/fleet'
 import { verifyReviewOf } from './reviews'
 
 // Reads live and archived trips alike (the all_* views)

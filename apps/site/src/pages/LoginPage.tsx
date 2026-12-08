@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { AuthUser } from '@masarat/shared/auth'
+import type { AuthUser } from '@amd/shared/auth'
 import LoginForm from '../components/auth/LoginForm'
 import Link from '../components/Link'
 import type { Page } from '../router'

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { LoaderCircle } from 'lucide-react'
-import type { AnalyticsFilters } from '@masarat/shared/analytics'
+import type { AnalyticsFilters } from '@amd/shared/analytics'
 import {
   DATE_BASES,
   EXCEL_MAX_ROWS,
@@ -17,7 +17,7 @@ import {
   type ExportLabels,
   type ExportRows,
   type ExportStatus
-} from '@masarat/shared/exports'
+} from '@amd/shared/exports'
 import {
   CARGO_TYPES,
   ITEM_UNITS,
@@ -26,15 +26,15 @@ import {
   TRIP_KINDS,
   VEHICLE_TYPES,
   type FleetErrorCode
-} from '@masarat/shared/fleet'
-import { ID_TYPES } from '@masarat/shared/passengers'
-import { TRIP_CATEGORIES } from '@masarat/shared/tax'
-import { useFormat } from '@masarat/ui/lib/format'
-import { useMountedRef } from '@masarat/ui/lib/useMountedRef'
-import { FormAlert } from '@masarat/ui/components/form/fields'
-import { saveFile } from '@masarat/ui/lib/saveFile'
-import { api } from '@masarat/api-client'
-import { errorCode, queryKeys, unwrap } from '@masarat/ui/lib/query'
+} from '@amd/shared/fleet'
+import { ID_TYPES } from '@amd/shared/passengers'
+import { TRIP_CATEGORIES } from '@amd/shared/tax'
+import { useFormat } from '@amd/ui/lib/format'
+import { useMountedRef } from '@amd/ui/lib/useMountedRef'
+import { FormAlert } from '@amd/ui/components/form/fields'
+import { saveFile } from '@amd/ui/lib/saveFile'
+import { api } from '@amd/api-client'
+import { errorCode, queryKeys, unwrap } from '@amd/ui/lib/query'
 
 // Labels for a list of stored values, from one translation group
 const labelsFor = (

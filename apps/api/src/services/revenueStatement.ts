@@ -1,4 +1,4 @@
-// The platform admin's monthly revenue statement (ops.masarat.com → Statements): Masarat's manifest
+// The platform admin's monthly revenue statement (ops.amd.gov.sd → Statements): AMD's manifest
 // fees for one month, to ask the Ministry of Finance to transfer them. Built by the export worker,
 // like the government's data exports (services/exportWorker.ts), as one Arabic Excel workbook:
 //   - a summary: the month, the total due, and the bills and amount for cargo and passenger trips
@@ -14,9 +14,9 @@ import { join } from 'path'
 import { randomBytes } from 'crypto'
 import ExcelJS from 'exceljs'
 import { sql, type SQL } from 'drizzle-orm'
-import { MANIFEST_FEE_CODE, TRIP_CATEGORIES, type TripCategory } from '@masarat/shared/tax'
-import type { ExportRows } from '@masarat/shared/exports'
-import type { RevenueStatementInput } from '@masarat/shared/ops'
+import { MANIFEST_FEE_CODE, TRIP_CATEGORIES, type TripCategory } from '@amd/shared/tax'
+import type { ExportRows } from '@amd/shared/exports'
+import type { RevenueStatementInput } from '@amd/shared/ops'
 import { config } from '../config'
 import { getReadDb } from '../db'
 import { EXPORTS_DIR, asSudanWallClock, exportLimits, type ExportResult } from './exports'
@@ -102,7 +102,7 @@ async function build(
 
   mkdirSync(folder, { recursive: true })
   const file = {
-    name: `masarat-statement-${input.month}.xlsx`,
+    name: `amd-statement-${input.month}.xlsx`,
     path: join(folder, 'statement.xlsx')
   }
   const out = createWriteStream(file.path)
@@ -120,7 +120,7 @@ async function build(
     useStyles: true,
     useSharedStrings: false
   })
-  workbook.creator = 'Masarat'
+  workbook.creator = 'AMD'
   workbook.created = new Date()
   const sheetOf = (name: string, widths: number[]): ExcelJS.Worksheet => {
     const sheet = workbook.addWorksheet(name.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31), {
@@ -132,7 +132,7 @@ async function build(
   const header = (sheet: ExcelJS.Worksheet, cells: string[]): void => {
     const row = sheet.addRow(cells)
     row.font = { bold: true }
-    row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEBF7F1' } } // brand-50
+    row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEDF4F9' } } // brand-50
     row.commit()
   }
 

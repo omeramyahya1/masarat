@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
-import { BrandMark } from '@masarat/ui/components/BrandMark'
-import LanguageToggle from '@masarat/ui/components/LanguageToggle'
-import UpdateControl from '@masarat/ui/components/UpdateControl'
+import { BrandMark } from '@amd/ui/components/BrandMark'
+import LanguageToggle from '@amd/ui/components/LanguageToggle'
+import UpdateControl from '@amd/ui/components/UpdateControl'
 import type { Page } from '../router'
 import Link from './Link'
 
@@ -18,9 +18,8 @@ function SiteHeader({
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link to="landing" navigate={navigate} className="flex items-center gap-3 rounded-lg">
           <BrandMark />
-          <span className="leading-tight">
-            <span className="block text-base font-semibold text-stone-900">{t('app.name')}</span>
-            <span className="hidden text-xs text-stone-500 sm:block">{t('app.tagline')}</span>
+          <span className="hidden text-xs leading-tight text-stone-500 sm:block">
+            {t('app.tagline')}
           </span>
         </Link>
         <nav className="flex items-center gap-2">

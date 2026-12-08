@@ -1,7 +1,7 @@
 // A company's passenger trip templates: listed for booking (templates.use), kept with
 // templates.manage
 import { Hono } from 'hono'
-import { templateSchema } from '@masarat/shared/schemas'
+import { templateSchema } from '@amd/shared/schemas'
 import {
   createTemplate,
   deleteTemplate,

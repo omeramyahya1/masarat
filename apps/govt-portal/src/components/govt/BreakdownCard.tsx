@@ -5,10 +5,10 @@ import {
   BREAKDOWN_SORTS,
   type Breakdown,
   type BreakdownSort
-} from '@masarat/shared/analytics'
-import type { BreakdownRow } from '@masarat/shared/dashboard'
-import type { CityRecord } from '@masarat/shared/fleet'
-import { useFormat } from '@masarat/ui/lib/format'
+} from '@amd/shared/analytics'
+import type { BreakdownRow } from '@amd/shared/dashboard'
+import type { CityRecord } from '@amd/shared/fleet'
+import { useFormat } from '@amd/ui/lib/format'
 import BarList from './BarList'
 import { arrangeBreakdown, breakdownLabel } from './breakdownRows'
 import { Card, Empty } from './parts'

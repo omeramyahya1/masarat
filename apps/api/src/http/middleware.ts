@@ -3,14 +3,14 @@ import type { MiddlewareHandler } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import { getCookie } from 'hono/cookie'
 import { config } from '../config'
-import type { Permission, UserKind } from '@masarat/shared/permissions'
+import type { Permission, UserKind } from '@amd/shared/permissions'
 import { accountOf } from '../services/access'
 import { findSession, SESSION_COOKIE } from '../services/sessions'
 import { fail, type AppEnv } from './context'
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
-// CSRF protection: a request that changes something must come from one of the three Masarat web
+// CSRF protection: a request that changes something must come from one of the three AMD web
 // apps. Browsers always send Origin on such requests; the cookie being SameSite=Lax covers the
 // rest.
 export const originCheck = createMiddleware<AppEnv>(async (c, next) => {

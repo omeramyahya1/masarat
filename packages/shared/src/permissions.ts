@@ -48,13 +48,13 @@ export const GOVT_PERMISSIONS = [
 ] as const
 export type GovtPermission = (typeof GOVT_PERMISSIONS)[number]
 
-// The platform's operators (ops.masarat.com): Masarat itself, not the government
+// The platform's operators (ops.amd.gov.sd): AMD itself, not the government
 export const OPS_PERMISSIONS = [
   // Revenue, trips and growth across the platform
   'ops.business',
-  // The manifest fee (رسوم المنفيست): Masarat's own fee, which only the platform admin sets
+  // The manifest fee (رسوم المنفيست): AMD's own fee, which only the platform admin sets
   'ops.fee',
-  // The monthly statement of Masarat's fees, for settling with the Ministry of Finance
+  // The monthly statement of AMD's fees, for settling with the Ministry of Finance
   'ops.statements',
   // The system's technical health: sessions, the database, Redis, jobs
   'ops.system'
@@ -189,7 +189,7 @@ export const BUILTIN_ROLES: Record<
     scope: 'company',
     permissions: ['govt.search', 'govt.activity', 'govt.reports.create']
   },
-  // The platform admin: Masarat's business figures, the manifest fee and the settlement statement
+  // The platform admin: AMD's business figures, the manifest fee and the settlement statement
   ops_admin: {
     kind: 'ops',
     scope: 'company',

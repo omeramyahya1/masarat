@@ -1,4 +1,4 @@
-# Masarat
+# AMD
 
 Electronic transport manifests and tax collection for Sudan: transport companies book trips at
 their branches, the system prices their taxes and fees, issues an E-Sali bill ID, and once it's paid issues the payment
@@ -11,10 +11,10 @@ Electron app for demonstrations.
 
 | Workspace             | What it is                                                             |
 | --------------------- | ---------------------------------------------------------------------- |
-| `apps/api`            | Hono API on Bun, `api.masarat.com`                                     |
-| `apps/site`           | Landing page, login and company sign-up, `masarat.com` (Vite + React)  |
-| `apps/owner-portal`   | Transport company portal, `owner.masarat.com` (Vite + React)           |
-| `apps/govt-portal`    | Government portal, `govt.masarat.com` (Vite + React)                   |
+| `apps/api`            | Hono API on Bun, `api.amd.gov.sd`                                      |
+| `apps/site`           | Landing page, login and company sign-up, `amd.gov.sd` (Vite + React)   |
+| `apps/owner-portal`   | Transport company portal, `owner.amd.gov.sd` (Vite + React)            |
+| `apps/govt-portal`    | Government portal, `govt.amd.gov.sd` (Vite + React)                    |
 | `packages/shared`     | Domain rules: plates, trip cost and taxes, bill IDs, analytics filters |
 | `packages/ui`         | React components, i18n (English / Arabic) and styles the web apps use  |
 | `packages/api-client` | Typed client the web apps use to call the API                          |
@@ -50,13 +50,13 @@ With `DEMO_MODE=true` the API seeds the demo companies (with their branches, adm
 accountants) on its first start, and the login page lists their accounts. The migrations were
 rebased on 2026-11-22: drop an older local database and run `bun run db:migrate` again. A deployment
 gets its one government admin from the server, once:
-`bun run --filter @masarat/api user:create-admin <username> <phone> "<full name>"` (in development
+`bun run --filter @amd/api user:create-admin <username> <phone> "<full name>"` (in development
 it updates the existing admin instead).
 
 ```bash
 bun run typecheck
 bun run lint
-bun run test        # API tests, against a masarat_test database
+bun run test        # API tests, against a amd_test database
 bun run e2e         # end-to-end scenarios in Chromium, on a stack of their own
 bun run build       # the three web apps
 ```

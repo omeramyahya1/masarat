@@ -1,10 +1,10 @@
 // The dashboard as the portal shows it: the history (whole past days, from the nightly aggregates,
 // kept until the next night) and today (live), fetched separately and added together
 // (mergeDashboard). The dashboard caches each part in TanStack Query; the report fetches both.
-import { mergeDashboard, type DashboardData } from '@masarat/shared/dashboard'
-import type { AnalyticsFilters, DashboardView } from '@masarat/shared/analytics'
-import { unwrap } from '@masarat/ui/lib/query'
-import { api } from '@masarat/api-client'
+import { mergeDashboard, type DashboardData } from '@amd/shared/dashboard'
+import type { AnalyticsFilters, DashboardView } from '@amd/shared/analytics'
+import { unwrap } from '@amd/ui/lib/query'
+import { api } from '@amd/api-client'
 
 // The aggregates are rebuilt from 01:00; the history is kept until shortly after
 export function msUntilNextAggregation(now = new Date()): number {

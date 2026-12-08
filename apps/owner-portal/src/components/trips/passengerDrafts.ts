@@ -1,5 +1,5 @@
 // Passenger rows as the trip form edits them
-import type { IdType, PassengerRecord } from '@masarat/shared/passengers'
+import type { IdType, PassengerRecord } from '@amd/shared/passengers'
 
 // A passenger row as typed; the seat stays a string until the form is submitted
 export interface PassengerDraft {

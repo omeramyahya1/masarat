@@ -143,7 +143,7 @@ export function signInAll(vus) {
   return sessions
 }
 
-const SESSION_COOKIE = 'masarat_session'
+const SESSION_COOKIE = 'amd_session'
 
 // This virtual user's session (each VU has its own cookie jar): the one setup() made for its
 // account, or a sign-in of its own on its first iteration (a run without setup's sessions); later

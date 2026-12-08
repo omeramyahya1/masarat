@@ -1,6 +1,6 @@
 # AMD brand
 
-The logo of **Advanced Manifest Declaration (AMD)**, إعلان المانفيست المُسبق: the flat version of the approved artwork (`WhatsApp Image 2026-12-06 at 5.45.53 PM.jpeg`, shaded, on black), traced into vectors. It replaced the AMD logo, which is archived in `amd/`. The flat version keeps the shapes and gives each part one colour. Its Figma components come from the plugin in `figma-plugin/`, which draws the same vectors as the SVG files.
+The logo of **Advanced Manifest Declaration (AMD)**, إعلان المانفيست المُسبق: the flat version of the approved artwork (a shaded picture on black; no longer in the repo, it's in git history from commit `c1e9c20` as `brand/amd/WhatsApp Image 2026-12-06 at 5.45.53 PM.jpeg`), traced into vectors. It replaced the Masarat logo, which is archived in `masarat/`. The flat version keeps the shapes and gives each part one colour. Its Figma components come from the plugin in `figma-plugin/`, which draws the same vectors as the SVG files.
 
 ## Files
 
@@ -45,7 +45,7 @@ The A and M blues are close, so where the A overlaps the M (and the M overlaps t
 - `AMD/Logo — Horizontal`: an instance of the mark, the divider and the name
 - `AMD/App icon` and `AMD/Favicon`: the tile with an instance of the mark or the A
 
-The lockup and the app icon use instances of `AMD/Mark`, so editing it updates them; the favicon is an instance of `AMD/Mark — A`, a component of its own, so a change to the A there is made in `AMD/Mark — A` too. Each run draws a new board. The plugin needs no network access.
+The lockup and the app icon use instances of `AMD/Mark`, so editing it updates them; the favicon holds an instance of `AMD/Mark — A`, a component of its own, so a change to the A there is made in `AMD/Mark — A` too. Each run draws a new board, beside the earlier one when the view's centre would put it on top. The plugin needs no network access.
 
 ## Use
 

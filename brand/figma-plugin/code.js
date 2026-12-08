@@ -125,6 +125,17 @@ board.resize(width, y - GAP + PAD)
 const center = figma.viewport.center
 board.x = Math.round(center.x - board.width / 2)
 board.y = Math.round(center.y - board.height / 2)
+// Centred in the view, unless that covers something already on the page (the board of an earlier
+// run, whose white fill this one would hide): then to the right of everything on the page
+const others = figma.currentPage.children.filter((node) => node !== board)
+const covers = (node) =>
+  node.x < board.x + board.width &&
+  board.x < node.x + node.width &&
+  node.y < board.y + board.height &&
+  board.y < node.y + node.height
+if (others.some(covers)) {
+  board.x = Math.round(Math.max(...others.map((node) => node.x + node.width)) + GAP)
+}
 figma.currentPage.selection = [board]
 figma.viewport.scrollAndZoomIntoView([board])
 figma.closePlugin('AMD flat logo drawn: 5 components on "AMD — Flat logo (vector)".')

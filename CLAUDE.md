@@ -4,7 +4,7 @@
 
 AMD (**Advanced Manifest Declaration**, إعلان المانفيست المُسبق) is an electronic transport, manifests, and tax-collection system tailored for Sudan. Its goal is to improve how transport taxes are paid and collected.
 
-It was called **Masarat** (مسارات) until December 2026. The rename covers everything (name, logo, colours, domain `amd.gov.sd`, packages `@amd/*`, cookies, database role and function, buckets, metrics) except what installed desktop demos need to keep updating in place: the desktop package `masarat-mvp`, its `appId` `com.masarat.alpha`, its executable name and the GitHub repo `omeramyahya1/masarat` (see `apps/desktop-demo/CLAUDE.md`). Old migrations keep the old names; `0022` renames them. The receipt number keeps its `MSR-` prefix.
+It was called **Masarat** (مسارات) until December 2026. The rename covers everything: name, logo, colours, domain `amd.gov.sd`, packages `@amd/*`, cookies, database role and function, buckets, metrics, and the desktop demo (3.0.0: `amd-mvp`, `appId` `com.amd.alpha`, update channel `amd`, so the Masarat demos never update to it; see `apps/desktop-demo/CLAUDE.md`). The GitHub repo stays `omeramyahya1/masarat`. Old migrations keep the old names; `0022` renames them. The receipt number keeps its `MSR-` prefix.
 
 It started as an **Electron MVP / demo** for the relevant government agency. We are now building the **production web version**; `apps/desktop-demo` packages that web system as one Electron app for demonstrations (see _Repo layout_). External integrations (E-Sali, banks) are still **simulated** behind interfaces. OCR was removed: government staff review clearances instead (see _Government review_).
 
@@ -115,13 +115,13 @@ Bun workspaces (`apps/api`, `apps/site`, `apps/*-portal`, `apps/desktop-demo`, `
 - `apps/owner-portal/src/components`: `fleet/`, `owner/` (profile), `company/` (`BranchesPanel`, `RolesPanel`), `OwnerWorkspace` (the sections, each behind its permission), and the trip form and list (`trips/TripForm`, `TripsPanel`, `CargoItemsEditor`, `DocumentsField`, …).
 - `apps/govt-portal/src/components/govt`: the dashboard, search, tax settings, report, exports and `users/`.
 - `apps/api/src`: `app.ts` (middleware and routes), `index.ts` (startup, then serves `app`), `routes/`, `http/` (context, cookie, middleware), `services/`, `db/` (`schema.ts`, `client.ts`, `migrate.ts`), `scripts/` (`createAdmin.ts`), `config.ts` (env from `apps/api/.env`, see `.env.example`: `APP_ENV`, `DATABASE_URL` (the `amd_app` role), `MIGRATION_DATABASE_URL` (the owner), `REDIS_URL`, `S3_*`, `LOG_*`, `HOT_DAYS`, `MAX_IN_FLIGHT`, `EXPORT_CONCURRENCY`, `PORT`, `REUSE_PORT`, `STORAGE_DIR`, `DEMO_MODE`, `SITE_URL`, `OWNER_URL`, `GOVT_URL`, `COOKIE_DOMAIN`, `TRUST_PROXY`). Migrations are in `apps/api/drizzle`, tests in `apps/api/test` (services, and the HTTP routes through `app.request()`).
-- `apps/desktop-demo` (workspace `masarat-mvp`, 2.x): the **desktop demo**, the current system in one Electron app.
+- `apps/desktop-demo` (workspace `amd-mvp`, 3.x): the **desktop demo**, the current system in one Electron app.
   - Its main process bundles the real `apps/api/src`: the Hono app on Node, migrated and seeded on **PGlite** (Postgres in WASM, under the user's data folder).
   - Only six modules are swapped at build time: five infrastructure ones (the db client, Redis and storage (memory and files), the export queue (in-process) and the log) and the ops System page, simulated (`src/main/overrides`).
   - It serves the four real web apps, built with its localhost URLs, to one window on ports 47300–47304 (the ops portal's System page is simulated there: a sixth override).
   - Changes to the web system reach it on the next build; don't change it to add features.
   - Printing goes through a _Save as PDF / Print_ bridge, since Electron has no print preview. See its `CLAUDE.md`.
-  - (1.x was the old SQLite MVP, kept in git history.)
+  - (1.x was the old SQLite MVP, kept in git history; 2.x the Masarat demo, which never updates to 3.x.)
 
 Short paths in the rules below: `services/*` is `apps/api/src/services/*`. Component and `lib/` paths are in `packages/ui/src` or in the portal that owns them.
 
@@ -354,7 +354,7 @@ All from the repo root:
 - `bun run --filter @amd/api user:create`: production creates the government admin, the platform admin or the developer (one of each); development updates an existing government or platform account. Interactive, or with flags (see `scripts/createUser.ts`). The older `user:create-admin <username> <phone> "<full name>"` and `ops:create-user <admin|dev> …` still work.
 - `bun run --filter @amd/api user:reset-password`: a new temporary password for the government admin or a platform operator (production too)
 - `bun run --filter @amd/api accounts:restore-trial`: development only, puts the government and platform accounts back to the trial ones
-- `bun run dev:demo`: the desktop demo (builds the web apps, then runs Electron). `bun run --filter masarat-mvp build:desktop` builds it, and `build:linux` / `build:win` package it.
+- `bun run dev:demo`: the desktop demo (builds the web apps, then runs Electron). `bun run --filter amd-mvp build:desktop` builds it, and `build:linux` / `build:win` package it.
 - `bun run typecheck`, `bun run test` (API), `bun run e2e` (end to end, its own stack), `bun run build` (the three web apps), `bun run lint`, `bun run format`
 - `scripts/migrate-local-to-amd.sh [--load]`: once per developer machine, moves a local stack from the Masarat names to AMD's keeping its data (volumes, Postgres owner and databases, buckets, `apps/api/.env`, migration 0022, the demo platform accounts); see its header
 - `bun run --filter @amd/api trips:archive` (move due trips to the archive now), `storage:migrate` (attachments from the old disk layout to the bucket, once)

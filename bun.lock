@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "masarat",
+      "name": "amd",
       "devDependencies": {
         "@electron-toolkit/eslint-config-prettier": "^3.0.1",
         "@electron-toolkit/eslint-config-ts": "^4.0.0",

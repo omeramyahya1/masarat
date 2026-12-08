@@ -454,42 +454,8 @@ async function createDemoCompany(def: DemoCompany): Promise<SeedCompany | null> 
 // The roles one account at most may hold (unique indexes, migrations 0010 and 0020)
 const SINGLE_HOLDER_ROLES: readonly string[] = ['govt_admin', 'ops_admin', 'ops_dev']
 
-// The demo platform accounts' usernames before the rename to AMD. A demo database from before (the
-// desktop demo's, a developer's) still has them, holding the two ops roles, so the new accounts
-// would never be made: they are renamed instead, with the new password.
-const FORMER_OPS_USERNAMES: Readonly<Record<string, string>> = {
-  'masarat.admin': 'amd.admin',
-  'masarat.dev': 'amd.dev'
-}
-
-async function renameFormerOpsAccounts(): Promise<void> {
-  const db = getDb()
-  for (const [former, current] of Object.entries(FORMER_OPS_USERNAMES)) {
-    const account = DEMO_OPS_ACCOUNTS.find((a) => a.username === current)
-    if (!account) continue
-    const [old] = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(and(eq(users.username, former), eq(users.isDemo, true)))
-      .limit(1)
-    if (!old) continue
-    const [taken] = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.username, current))
-      .limit(1)
-    if (taken) continue
-    await db
-      .update(users)
-      .set({ username: current, passwordHash: await hashPassword(account.password) })
-      .where(eq(users.id, old.id))
-    log.info('Demo account renamed', { from: former, to: current })
-  }
-}
-
 // The demo government accounts and the platform's two operators, unless their usernames are taken
 async function createGovtAccounts(): Promise<void> {
-  await renameFormerOpsAccounts()
   const db = getDb()
   const accounts = [
     ...DEMO_GOVT_ACCOUNTS.map((account) => ({ ...account, kind: 'govt' as const })),

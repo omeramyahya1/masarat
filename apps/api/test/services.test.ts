@@ -449,27 +449,6 @@ describe('demo data', () => {
     await ensureDemoData()
   }, 60_000)
 
-  test('a demo database from before the rename gets its platform accounts renamed', async () => {
-    // As a desktop demo's database left them: the operators under their former names
-    await getDb()
-      .update(users)
-      .set({ username: 'masarat.admin', passwordHash: 'former' })
-      .where(eq(users.username, 'amd.admin'))
-    await getDb()
-      .update(users)
-      .set({ username: 'masarat.dev', passwordHash: 'former' })
-      .where(eq(users.username, 'amd.dev'))
-    await ensureDemoData()
-    const ops = await getDb().execute<{ username: string; key: string; hash: string }>(sql`
-      select u.username, r.key, u.password_hash as hash from users u
-      join roles r on r.id = u.role_id where u.kind = 'ops' order by u.username`)
-    expect(ops.map((row) => [row.username, row.key])).toEqual([
-      ['amd.admin', 'ops_admin'],
-      ['amd.dev', 'ops_dev']
-    ])
-    for (const row of ops) expect(await Bun.password.verify('amd2026', row.hash)).toBe(true)
-  }, 60_000)
-
   test('two regenerations at once run one after the other', async () => {
     const { regenerateDemoData } = await import('../src/services/demoData')
     const before = await getDb().$count(manifests)

@@ -4,7 +4,7 @@
 # Everything the app runs is in out/ (bun run build:desktop): the bundled main process and
 # preload, PGlite (out/pglite), the migrations (out/drizzle) and the four web apps (out/web).
 # Nothing comes from node_modules, so no dependency is collected or rebuilt.
-appId: com.masarat.alpha
+appId: com.amd.alpha
 productName: AMD MVP
 directories:
   buildResources: build
@@ -16,7 +16,7 @@ electronVersion: 44.11.6
 npmRebuild: false
 nodeGypRebuild: false
 win:
-  executableName: masarat
+  executableName: amd
   target:
     - nsis
     - portable
@@ -43,6 +43,10 @@ publish:
   provider: github
   owner: omeramyahya1
   repo: masarat
+  # The update files are amd.yml / amd-linux.yml, not latest*.yml: the Masarat demos (2.x, appId
+  # com.masarat.alpha) look for latest*.yml in the newest release, don't find it, and so never
+  # update to AMD. Keep this channel for every AMD release.
+  channel: amd
   # Upload into the draft the release workflow creates; the workflow publishes it once both
   # the Linux and Windows files are attached (see .github/workflows/release.yml)
   releaseType: draft

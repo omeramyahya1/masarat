@@ -19,7 +19,7 @@
     "dev:owner": "bun --filter @amd/owner-portal dev",
     "dev:govt": "bun --filter @amd/govt-portal dev",
     "dev:ops": "bun --filter @amd/ops-portal dev",
-    "dev:demo": "bun run --filter masarat-mvp dev:desktop",
+    "dev:demo": "bun run --filter amd-mvp dev:desktop",
     "build": "bun --filter './apps/*' build",
     "typecheck": "bun --filter '*' typecheck",
     "test": "bun --filter @amd/api test",

@@ -131,11 +131,11 @@ jobs:
           echo "$assets"
           missing=0
           for name in \
-            "masarat-mvp-$VERSION.AppImage" \
-            "latest-linux.yml" \
-            "masarat-mvp-$VERSION-setup.exe" \
-            "masarat-mvp-$VERSION-portable.exe" \
-            "latest.yml"; do
+            "amd-mvp-$VERSION.AppImage" \
+            "amd-linux.yml" \
+            "amd-mvp-$VERSION-setup.exe" \
+            "amd-mvp-$VERSION-portable.exe" \
+            "amd.yml"; do
             if ! grep -qxF "$name" <<< "$assets"; then
               echo "::error::$name is missing from the $TAG draft"
               missing=1

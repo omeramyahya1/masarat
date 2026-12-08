@@ -90,7 +90,8 @@ _Releasing_).
   is published. Before `bun run release`, run `/github unsubscribe omeramyahya1/masarat releases`
   in the channel, and `/github subscribe omeramyahya1/masarat releases` once the release is
   published (missed events aren't posted later).
-- **To release**: commit everything, run `bun pm version patch` here and `git push`, then
+- **To release**: commit everything, run `bun pm version patch` here (not for 3.0.0, which
+  `package.json` already has) and `git push`, then
   `bun run release`. `scripts/tag-release.mjs` pushes the `v<version>` tag for the current
   commit. Nothing is built locally.
 - **The tag starts `.github/workflows/release.yml`**:

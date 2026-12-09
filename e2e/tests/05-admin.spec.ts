@@ -44,6 +44,7 @@ test.describe('Company admin', () => {
     await supervisor.getByLabel('Reason, for the company').fill('The certificate is unreadable.')
     await supervisor.getByRole('dialog').getByRole('button', { name: 'Decline' }).click()
     await expect(supervisor.getByText('Declined').first()).toBeVisible()
+    await supervisor.getByRole('button', { name: 'All companies' }).click()
 
     // The company reads why, and sends its documents again
     await logIn(page, { username: 'e2e.founder', password: 'e2e-founder-pass' }, URLS.owner)
@@ -54,6 +55,8 @@ test.describe('Company admin', () => {
     await page.getByRole('button', { name: 'Send for review' }).click()
     await expect(page.getByText('Your documents are sent.').first()).toBeVisible()
 
+    // The resent review is pending again, at the top of the list
+    await supervisor.reload()
     await openSection(supervisor, 'Company approvals')
     await supervisor.getByRole('row').filter({ hasText: 'E2E Haulage' }).first().click()
     await supervisor.getByRole('button', { name: 'Approve' }).click()

@@ -119,6 +119,9 @@ test.describe('Platform operators', () => {
     await card.getByRole('button', { name: 'Resolve' }).click()
     await dev.getByRole('textbox', { name: 'Answer to the member' }).fill('Fixed on our side.')
     await dev.getByRole('dialog').getByRole('button', { name: 'Resolve' }).click()
+    // It leaves the open tickets; the resolved ones show it with the answer
+    await expect(card).toHaveCount(0)
+    await dev.getByRole('radio', { name: 'Resolved' }).click()
     await expect(card.getByText('Fixed on our side.')).toBeVisible()
     await dev.close()
 

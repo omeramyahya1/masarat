@@ -157,7 +157,7 @@ test.describe('The verify page', () => {
     await page.waitForURL(`${URLS.site}/verify/${token}`)
     await expect(page.getByRole('heading', { name: 'Receipt and manifest' })).toBeVisible()
     // The manifest's own content, which the public page never shows
-    await expect(page.getByText('E2E Sender').first()).toBeVisible()
+    await expect(page.getByRole('cell', { name: 'E2E Sender' }).first()).toBeVisible()
     await expect(page.getByText(number).first()).toBeVisible()
   })
 
@@ -170,7 +170,7 @@ test.describe('The verify page', () => {
     await expect(page.getByRole('heading', { name: 'Check a manifest' })).toBeVisible()
     await page.getByRole('textbox', { name: 'Manifest or receipt number' }).fill(number)
     await page.getByRole('button', { name: 'Open' }).click()
-    await expect(page.getByText('E2E Sender').first()).toBeVisible()
+    await expect(page.getByRole('cell', { name: 'E2E Sender' }).first()).toBeVisible()
   })
 
   test('VER-02 an unknown code', async ({ page }) => {

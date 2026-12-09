@@ -81,3 +81,7 @@ member) and `POST /company/verification` (multipart, `company.profile`); the gov
 `GET /govt/company-reviews`, `GET /govt/company-reviews/:id`,
 `GET /govt/company-reviews/documents/:id/file`, `POST /govt/company-reviews/:id/approve` and
 `/decline` (`govt.companies.review`).
+
+Checkpoint officers (`govt.checkpoint`, `services/checkpoint.ts`, rate-limited like the verify page):
+`GET /govt/checkpoint/token/:token` and `GET /govt/checkpoint/number/:number` (an MNF-, PSG- or
+MSR- number) answer the trip's page as the government sees it, without attachments or reports.

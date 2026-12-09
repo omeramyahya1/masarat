@@ -1425,12 +1425,15 @@
       },
       "passengerCount": "{{seated}} passengers, {{infants}} infants",
       "revoked": "Revoked manifest",
-      "revokedOn": "Revoked on {{date}}. This vehicle is not cleared to travel.",
-      "revokedNoDate": "This vehicle is not cleared to travel.",
+      "revokedOn": "Revoked on {{date}}. This vehicle is not cleared to travel. For disputes and financial settlements, go to the nearest Taxation office.",
+      "revokedNoDate": "This vehicle is not cleared to travel. For disputes and financial settlements, go to the nearest Taxation office.",
       "underReview": {
         "title": "Reported — under review",
         "body": "The authorities are reviewing this manifest. It stays valid until they decide."
-      }
+      },
+      "officerSignIn": "Checkpoint officer? Sign in to see the full manifest",
+      "officerTitle": "Receipt and manifest",
+      "driver": "Driver"
     }
   },
   "members": {
@@ -1582,7 +1585,8 @@
     },
     "govt_supervisor": "Government supervisor",
     "ops_admin": "Platform admin",
-    "ops_dev": "Developer"
+    "ops_dev": "Developer",
+    "govt_officer": "Checkpoint officer"
   },
   "branches": {
     "title": "Branches",
@@ -1720,7 +1724,8 @@
       "by": "By {{name}}",
       "internalNote": "Internal note",
       "companyNote": "Message to the company",
-      "message": "Message from the government"
+      "message": "Message from the government",
+      "dispute": "For disputes and financial settlements, go to the nearest Taxation office."
     },
     "dialog": {
       "report": {
@@ -2071,7 +2076,7 @@
   },
   "verification": {
     "title": "Verification",
-    "signUpHint": "The Taxation Authority checks your TIN against these documents before your company can generate bills. You can sign in and set up your company meanwhile.",
+    "signUpHint": "The Taxation Chamber checks your TIN against these documents before your company can generate bills. You can sign in and set up your company meanwhile.",
     "idType": "ID type",
     "idNumber": "ID number",
     "idNumberHint": {
@@ -2153,5 +2158,16 @@
       "unknown": "Something went wrong. Try again.",
       "forbidden": "You don't have permission to do this."
     }
+  },
+  "checkpoint": {
+    "tab": "Checkpoint",
+    "title": "Check a manifest",
+    "subtitle": "The receipt and the full manifest (driver, cargo or passengers), as issued. Scan the QR code while signed in, or type the document's number.",
+    "number": "Manifest or receipt number",
+    "numberHint": "MNF-…, PSG-… or MSR-…, e.g. MNF-2026-000042",
+    "open": "Open",
+    "notFound": "No manifest has this number.",
+    "scanHint": "Scanning a manifest's QR code with your phone while signed in opens it the same way.",
+    "validUntil": "valid until {{date}}"
   }
 }

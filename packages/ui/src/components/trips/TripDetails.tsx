@@ -754,6 +754,11 @@ function TripDetails({
                   <ShieldX size={36} className="text-red-700" />
                   <span className="font-semibold text-red-800">{t('billing.revoked.title')}</span>
                   <span className="text-sm text-red-800/80">{t('billing.revoked.body')}</span>
+                  {!readOnly && (
+                    <span className="text-sm font-medium text-red-800">
+                      {t('review.decision.dispute')}
+                    </span>
+                  )}
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-2 rounded-lg bg-brand-50 px-4 py-5 text-center">

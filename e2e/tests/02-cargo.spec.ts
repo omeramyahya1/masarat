@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import postgres from 'postgres'
+import { E2E } from '../env'
 import {
   ACCOUNTS,
   URLS,
@@ -140,5 +142,28 @@ test.describe('Clerk: cargo trips', () => {
     await expect(page.getByText('Authorized').first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Edit trip' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0)
+  })
+
+  test('CRG-08 an unpaid bill expires at midnight; a new bill ID is generated', async ({
+    page
+  }) => {
+    const api = await apiAs(ACCOUNTS.owner)
+    const id = (await (await api.post('/trips', { data: await cargoTrip(api) })).json()).data.id
+    expect((await api.post(`/trips/${id}/bill`)).ok()).toBeTruthy()
+    // Midnight has passed for this bill (E-Sali cleared it)
+    const db = postgres(E2E.migrationDatabaseUrl, { max: 1, onnotice: () => {} })
+    try {
+      await db`update payments set expires_at = now() - interval '1 minute' where manifest_id = ${id}`
+    } finally {
+      await db.end()
+    }
+    await logIn(page, ACCOUNTS.owner, URLS.owner)
+    await openTrip(page, id)
+    await page.getByRole('button', { name: 'Refresh status' }).click()
+    await expect(page.getByText('Bill expired')).toBeVisible()
+    await page.getByRole('button', { name: 'Generate a new bill ID' }).click()
+    await expect(page.getByText('E-Sali bill ID').first()).toBeVisible()
+    await expect(page.getByText(/^Pay before /)).toBeVisible()
+    await expect(page.getByText('Earlier bills (expired unpaid)')).toBeVisible()
   })
 })

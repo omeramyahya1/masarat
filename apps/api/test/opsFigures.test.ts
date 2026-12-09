@@ -274,6 +274,7 @@ describe('the system', () => {
       'uploads.sweep',
       'trips.archive',
       'dashboard.aggregate',
+      'bills.expire',
       'logs.cleanup',
       'exports.sweep'
     ])

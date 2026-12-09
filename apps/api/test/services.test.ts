@@ -3,14 +3,19 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { eq, sql } from 'drizzle-orm'
 import {
+  archive,
   branches,
   certificates,
+  esaliSimBills,
   getDb,
   isQueryTimeout,
   manifests,
   openUnlimitedDb,
+  payments,
   users
 } from '../src/db'
+import { expireDueBills } from '../src/services/billExpiry'
+import { archiveBatch } from '../src/services/archive'
 import type { CompanyScope } from '../src/services/access'
 import { addVehicle } from '../src/services/fleet'
 import { addDriver } from '../src/services/drivers'
@@ -395,6 +400,122 @@ describe('taxes and fees', () => {
       rateBps: 1700
     })
     await updateCharge(govtId, before.id, asInput(before))
+  })
+})
+
+describe('E-Sali bill expiry', () => {
+  // A billed trip, and its bill as stored
+  const billedTrip = async (): Promise<{ id: number; billId: string; expiresAt: Date }> => {
+    const draft = await createTrip(scope, ownerId, tripInput)
+    if (!draft.ok) throw new Error(draft.error)
+    const billed = await generateBill(scope, draft.data.id)
+    if (!billed.ok) throw new Error(billed.error)
+    const [payment] = await getDb()
+      .select()
+      .from(payments)
+      .where(eq(payments.manifestId, draft.data.id))
+    return { id: draft.data.id, billId: payment.billId, expiresAt: payment.expiresAt }
+  }
+  const billsOf = async (manifestId: number): Promise<{ status: string; billId: string }[]> =>
+    getDb()
+      .select({ status: payments.status, billId: payments.billId })
+      .from(payments)
+      .where(eq(payments.manifestId, manifestId))
+      .orderBy(payments.id)
+  const afterMidnight = (expiresAt: Date): Date => new Date(expiresAt.getTime() + 60_000)
+
+  test('a bill expires at the next midnight, Sudan time', async () => {
+    const trip = await billedTrip()
+    const midnight = new Date()
+    midnight.setHours(24, 0, 0, 0)
+    expect(trip.expiresAt.getTime()).toBe(midnight.getTime())
+    const details = await getTripDetails(scope, trip.id)
+    expect(details.ok && details.data.payment?.expiresAt).toBe(midnight.getTime())
+  })
+
+  test('unpaid after midnight it expires; the trip stays billed and gets a new bill', async () => {
+    const trip = await billedTrip()
+    // Not yet: the job leaves it until its midnight
+    expect((await expireDueBills(new Date(trip.expiresAt.getTime() - 60_000))).expired).toBe(0)
+    const run = await expireDueBills(afterMidnight(trip.expiresAt))
+    expect(run.expired).toBeGreaterThanOrEqual(1)
+    expect(await billsOf(trip.id)).toEqual([{ status: 'expired', billId: trip.billId }])
+    const [sim] = await getDb()
+      .select({ status: esaliSimBills.status })
+      .from(esaliSimBills)
+      .where(eq(esaliSimBills.billId, trip.billId))
+    expect(sim.status).toBe('expired')
+    const expired = await getTripDetails(scope, trip.id)
+    expect(expired.ok && expired.data.trip.status).toBe('billed')
+    expect(expired.ok && expired.data.payment?.status).toBe('expired')
+    // There's nothing to pay any more
+    expect(await simulatePayment(scope, trip.id)).toEqual({ ok: false, error: 'bill_expired' })
+
+    // A new bill ID: the old one stays as history
+    const rebilled = await generateBill(scope, trip.id)
+    if (!rebilled.ok) throw new Error(rebilled.error)
+    expect(rebilled.data.payment?.status).toBe('pending')
+    expect(rebilled.data.payment?.billId).not.toBe(trip.billId)
+    expect(rebilled.data.expiredBills.map((b) => b.billId)).toEqual([trip.billId])
+    // Asking again returns the new bill, not a third
+    const again = await generateBill(scope, trip.id)
+    expect(again.ok && again.data.payment?.billId).toBe(rebilled.data.payment!.billId)
+    expect((await billsOf(trip.id)).map((b) => b.status)).toEqual(['expired', 'pending'])
+    // And it can be paid
+    expect((await simulatePayment(scope, trip.id)).ok).toBe(true)
+    const paid = await refreshBillStatus(scope, trip.id)
+    expect(paid.ok && paid.data.trip.status).toBe('certified')
+  })
+
+  test('a bill paid before midnight but not refreshed is recorded, not expired', async () => {
+    const trip = await billedTrip()
+    expect((await simulatePayment(scope, trip.id)).ok).toBe(true)
+    const run = await expireDueBills(afterMidnight(trip.expiresAt))
+    expect(run.paid).toBeGreaterThanOrEqual(1)
+    const details = await getTripDetails(scope, trip.id)
+    expect(details.ok && details.data.trip.status).toBe('certified')
+    expect(details.ok && details.data.payment?.status).toBe('paid')
+    expect(details.ok && details.data.certificate?.certificateNo).toMatch(/^MSR-/)
+  })
+
+  test('a refresh after midnight expires an unpaid bill', async () => {
+    const trip = await billedTrip()
+    await getDb()
+      .update(payments)
+      .set({ expiresAt: new Date(Date.now() - 60_000) })
+      .where(eq(payments.manifestId, trip.id))
+    const refreshed = await refreshBillStatus(scope, trip.id)
+    expect(refreshed.ok && refreshed.data.payment?.status).toBe('expired')
+  })
+
+  test('a trip whose last bill expired over HOT_DAYS ago moves to the archive', async () => {
+    const trip = await billedTrip()
+    const longAgo = new Date(Date.now() - 60 * 86_400_000)
+    await getDb()
+      .update(manifests)
+      .set({ departureAt: longAgo, arrivalAt: new Date(longAgo.getTime() + 86_400_000) })
+      .where(eq(manifests.id, trip.id))
+    await getDb()
+      .update(payments)
+      .set({ status: 'expired', expiresAt: longAgo })
+      .where(eq(payments.manifestId, trip.id))
+    // Another one whose bill is still payable stays live
+    const live = await billedTrip()
+    await getDb()
+      .update(manifests)
+      .set({ departureAt: longAgo, arrivalAt: new Date(longAgo.getTime() + 86_400_000) })
+      .where(eq(manifests.id, live.id))
+    await archiveBatch(new Date(Date.now() - 30 * 86_400_000))
+    const [moved] = await getDb()
+      .select({ id: archive.manifests.id })
+      .from(archive.manifests)
+      .where(eq(archive.manifests.id, trip.id))
+    expect(moved?.id).toBe(trip.id)
+    const [stayed] = await getDb()
+      .select({ id: manifests.id })
+      .from(manifests)
+      .where(eq(manifests.id, live.id))
+    expect(stayed?.id).toBe(live.id)
   })
 })
 

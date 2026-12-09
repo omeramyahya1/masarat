@@ -75,7 +75,7 @@ test.describe('Platform operators', () => {
     await expect(page.getByText(/^Downloaded:/)).toBeVisible()
   })
 
-  test('OPS-05 the developer sees only the system, in English until they pick a language', async ({
+  test('OPS-05 the developer sees the system and support only, in English until they pick a language', async ({
     page
   }) => {
     // No language cookie: the developer's portal opens in English by itself
@@ -88,11 +88,44 @@ test.describe('Platform operators', () => {
     await expect(page.getByText('Background jobs')).toBeVisible()
     await expect(page.getByText('amd.dev').first()).toBeVisible()
     await expect(page.getByText('Platform overview')).toHaveCount(0)
+    const nav = page.locator('nav')
+    for (const section of ['System', 'Support'])
+      await expect(nav.getByRole('button', { name: section, exact: true })).toBeVisible()
+    await expect(nav.getByRole('button', { name: 'Overview', exact: true })).toHaveCount(0)
   })
 
   test('OPS-06 the other portals send an ops account to its own', async ({ page }) => {
     await logIn(page, ACCOUNTS.opsAdmin, URLS.ops)
     await page.goto(`${URLS.govt}/`)
     await page.waitForURL(`${URLS.ops}/**`)
+  })
+
+  test('OPS-07 a member sends a support ticket; the developer resolves it; the member reads the answer', async ({
+    page
+  }) => {
+    const subject = `E2E ticket ${Date.now()}`
+    await logIn(page, ACCOUNTS.owner, URLS.owner)
+    await openSection(page, 'Support')
+    await page.getByRole('textbox', { name: 'Subject' }).fill(subject)
+    await page.getByRole('textbox', { name: 'Message' }).fill('We need help with a bill.')
+    await page.getByRole('button', { name: 'Send the ticket' }).click()
+    await expect(page.getByText('Your ticket is sent.').first()).toBeVisible()
+    await expect(page.getByText(subject)).toBeVisible()
+
+    const dev = await page.context().browser()!.newPage()
+    await logIn(dev, ACCOUNTS.opsDev, URLS.ops)
+    await openSection(dev, 'Support')
+    const card = dev.locator('li').filter({ hasText: subject })
+    await card.getByRole('button', { name: 'Resolve' }).click()
+    await dev.getByRole('textbox', { name: 'Answer to the member' }).fill('Fixed on our side.')
+    await dev.getByRole('dialog').getByRole('button', { name: 'Resolve' }).click()
+    await expect(card.getByText('Fixed on our side.')).toBeVisible()
+    await dev.close()
+
+    await page.reload()
+    await openSection(page, 'Support')
+    const mine = page.locator('li').filter({ hasText: subject })
+    await expect(mine.getByText('Resolved')).toBeVisible()
+    await expect(mine.getByText('Fixed on our side.')).toBeVisible()
   })
 })

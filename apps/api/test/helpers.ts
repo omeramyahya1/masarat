@@ -13,7 +13,7 @@ const owner = drizzle(
 // among it)
 export async function resetData(): Promise<void> {
   await owner.execute(sql`
-    truncate sessions, login_attempts, esali_sim_bills, certificates, payments, manifest_charges,
+    truncate sessions, login_attempts, support_tickets, esali_sim_bills, certificates, payments, manifest_charges,
       trip_documents, manifest_trailers, manifest_cargo_items, manifests, vehicles, drivers,
       charge_changes, pricing_changes, daily_revenue, people, trip_decisions, trip_reports, users,
       archive.certificates, archive.payments, archive.manifest_charges, archive.trip_documents,

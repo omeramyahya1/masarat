@@ -131,7 +131,7 @@ describe('the two ops accounts', () => {
     expect(await me(opsDev)).toMatchObject({
       kind: 'ops',
       role: { key: 'ops_dev' },
-      permissions: ['ops.system']
+      permissions: ['ops.system', 'ops.support']
     })
   })
 

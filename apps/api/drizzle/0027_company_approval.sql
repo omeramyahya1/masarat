@@ -48,7 +48,8 @@ SET "status" = 'declined', "tin" = NULL, "reviewed_at" = now(),
     "review_comment" = 'Another company has registered this TIN. Send your tax registration certificate and ID again.'
 WHERE NOT c."is_demo" AND c."tin" IS NOT NULL
   AND EXISTS (SELECT 1 FROM "companies" o
-    WHERE NOT o."is_demo" AND o."tin" = c."tin" AND o."id" < c."id");--> statement-breakpoint
+    WHERE NOT o."is_demo" AND o."tin" = c."tin"
+      AND (o."created_at", o."id") < (c."created_at", c."id"));--> statement-breakpoint
 ALTER TABLE "company_documents" ADD CONSTRAINT "company_documents_review_id_company_reviews_id_fk" FOREIGN KEY ("review_id") REFERENCES "public"."company_reviews"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "company_documents" ADD CONSTRAINT "company_documents_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "company_reviews" ADD CONSTRAINT "company_reviews_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint

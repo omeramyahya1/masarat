@@ -1,11 +1,15 @@
 import { randomInt } from 'crypto'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { esaliSimBills, getDb, payments } from '../db'
 
 // E-Sali (Ministry of Finance) bill gateway. The MVP talks to a simulation; a real HTTP client
 // implementing the same interface replaces it once the API is available.
+//
+// E-Sali clears every unpaid bill ID at midnight. Its answer for a cleared bill isn't documented
+// yet (null, or `expired`): either way, past its expires_at a bill that isn't paid is expired here
+// (services/billExpiry.ts). A paid bill is assumed to stay answerable after midnight.
 export interface EsaliBillStatus {
-  status: 'pending' | 'paid'
+  status: 'pending' | 'paid' | 'expired'
   paidAt?: Date
   paymentRef?: string
 }
@@ -47,12 +51,21 @@ class MockEsaliGateway implements EsaliGateway {
       .where(eq(esaliSimBills.billId, billId))
       .limit(1)
     if (!bill) return null
+    if (bill.status === 'expired') return { status: 'expired' }
     if (bill.status !== 'paid') return { status: 'pending' }
     return {
       status: 'paid',
       paidAt: bill.paidAt ?? undefined,
       paymentRef: bill.paymentRef ?? undefined
     }
+  }
+
+  // Simulation only: E-Sali clearing an unpaid bill at midnight (the real E-Sali does it itself)
+  async clearBill(billId: string): Promise<void> {
+    await getDb()
+      .update(esaliSimBills)
+      .set({ status: 'expired' })
+      .where(and(eq(esaliSimBills.billId, billId), eq(esaliSimBills.status, 'pending')))
   }
 
   // Demo only: stands in for the user paying the bill from a mobile banking app
@@ -65,6 +78,8 @@ class MockEsaliGateway implements EsaliGateway {
       .limit(1)
     if (!bill) return false
     if (bill.status === 'paid') return true
+    // Cleared at midnight: there's nothing to pay any more
+    if (bill.status === 'expired') return false
     const refTaken = async (ref: string): Promise<boolean> => {
       const [sim] = await db
         .select({ id: esaliSimBills.id })

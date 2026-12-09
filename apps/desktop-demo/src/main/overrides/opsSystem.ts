@@ -94,6 +94,10 @@ export async function opsSystem(): Promise<OpsSystem> {
     'uploads.sweep': { at: lastAt(now, 3, 10), ms: between(random, 800, 2_600) },
     'trips.archive': { at: lastAt(now, 1, 12), ms: between(random, 42_000, 88_000) },
     'dashboard.aggregate': { at: lastAt(now, 1, 4), ms: between(random, 24_000, 61_000) },
+    'bills.expire': {
+      at: Math.floor(now.getTime() / (5 * MINUTE_MS)) * 5 * MINUTE_MS + 1_000,
+      ms: between(random, 15, 120)
+    },
     'logs.cleanup': { at: lastAt(now, 0, 30), ms: between(random, 20, 90) },
     'exports.sweep': {
       at: Math.floor(now.getTime() / (10 * MINUTE_MS)) * 10 * MINUTE_MS + 2_000,

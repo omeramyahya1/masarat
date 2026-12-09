@@ -424,6 +424,8 @@ export type FleetErrorCode =
   | 'invalid_document'
   | 'document_too_large'
   | 'zero_bill'
+  // E-Sali cleared the unpaid bill at midnight: a new bill ID has to be generated
+  | 'bill_expired'
   // Reviews (packages/shared/src/reviews.ts): only an issued clearance can be reported or revoked
   | 'not_certified'
   // Only a trip whose bill is still unpaid can be cancelled

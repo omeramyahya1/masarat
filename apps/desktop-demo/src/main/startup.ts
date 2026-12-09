@@ -17,6 +17,7 @@ import { ensureDemoData } from '../../../api/src/services/demoData'
 import { markStopping } from '../../../api/src/services/health'
 import { scheduleJob, stopJobs } from '../../../api/src/services/jobs'
 import { nightlyArchive } from '../../../api/src/services/archive'
+import { expireDueBills } from '../../../api/src/services/billExpiry'
 import { nightlyDashboardAggregate } from '../../../api/src/services/dashboardFacts'
 import { purgeExpired } from '../../../api/src/services/sessions'
 import { startQueuedExports, sweepExportFiles } from '../../../api/src/services/exportWorker'
@@ -55,6 +56,12 @@ export async function startSystem(onStep: (step: StartupStep) => void): Promise<
     everyMs: HOUR_MS,
     exclusive: true,
     run: nightlyDashboardAggregate
+  })
+  scheduleJob({
+    name: 'bills.expire',
+    everyMs: 5 * 60 * 1000,
+    exclusive: true,
+    run: () => expireDueBills()
   })
   scheduleJob({
     name: 'exports.sweep',

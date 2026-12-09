@@ -19,6 +19,7 @@ export const JOB_NAMES = [
   'uploads.sweep',
   'trips.archive',
   'dashboard.aggregate',
+  'bills.expire',
   'logs.cleanup',
   'exports.sweep'
 ] as const

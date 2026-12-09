@@ -162,6 +162,13 @@
       "when": 1796636962520,
       "tag": "0022_rename_to_amd",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796814366365,
+      "tag": "0023_manifest_fee_kind",
+      "breakpoints": true
     }
   ]
 }

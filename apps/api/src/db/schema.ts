@@ -356,12 +356,23 @@ export const chargeChanges = pgTable(
     field: text('field', { enum: CHARGE_FIELDS }).notNull(),
     oldValue: text('old_value'),
     newValue: text('new_value'),
+    // The kinds a value field's old and new values were in (a percentage or an amount), so the
+    // history reads right after the manifest fee changes kind. Null on other fields, and for a
+    // value that's null (not charged).
+    oldValueKind: text('old_value_kind', { enum: CHARGE_KINDS }),
+    newValueKind: text('new_value_kind', { enum: CHARGE_KINDS }),
     changedBy: integer('changed_by')
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
     changedAt: timestamp('changed_at', { withTimezone: true }).notNull().defaultNow()
   },
-  (t) => [check('charge_changes_field_check', sql`${t.field} IN (${inList(CHARGE_FIELDS)})`)]
+  (t) => [
+    check('charge_changes_field_check', sql`${t.field} IN (${inList(CHARGE_FIELDS)})`),
+    check(
+      'charge_changes_value_kind_check',
+      sql`coalesce(${t.oldValueKind}, 'fixed') IN (${inList(CHARGE_KINDS)}) AND coalesce(${t.newValueKind}, 'fixed') IN (${inList(CHARGE_KINDS)})`
+    )
+  ]
 )
 
 // The trip tables: a trip (manifests) and what hangs off it. They exist twice, with the same

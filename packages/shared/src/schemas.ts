@@ -309,6 +309,7 @@ export const chargeSchema = z.object({
 
 export const manifestFeeSchema = shape<ManifestFeeInput>()(
   z.object({
+    kind: z.enum(CHARGE_KINDS),
     cargoValue: z.number().nullable(),
     passengerValue: z.number().nullable()
   })

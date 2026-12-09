@@ -2,12 +2,15 @@
 // the government. Its two accounts are the platform admin and the developer (OPS_ROLE_KEYS).
 import type { ManifestStatus } from './fleet'
 import type { UserKind } from './permissions'
-import type { ChargeField, ChargeRecord } from './tax'
+import type { ChargeField, ChargeKind, ChargeRecord } from './tax'
 
-// The manifest fee (رسوم المنفيست): AMD's own fee, a fixed amount on every bill, one value per
-// kind of trip (null: not charged on that kind). Only the platform admin changes it; every bill
-// generated afterwards carries the new amount, and bills already issued keep theirs.
+// The manifest fee (رسوم المنفيست): AMD's own fee on every bill, either a percentage of the trip
+// cost (in basis points, like the government's percentages) or a fixed amount in SDG, chosen for
+// the fee as a whole, with one value per kind of trip (null: not charged on that kind). Only the
+// platform admin changes it; every bill generated afterwards carries the new line, and bills
+// already issued keep theirs.
 export interface ManifestFeeInput {
+  kind: ChargeKind
   cargoValue: number | null
   passengerValue: number | null
 }
@@ -18,6 +21,9 @@ export interface ManifestFeeChange {
   field: ChargeField
   oldValue: string | null
   newValue: string | null
+  // The kinds the old and new values were in (a value field only; null for a null value)
+  oldValueKind: ChargeKind | null
+  newValueKind: ChargeKind | null
   changedBy: string
   // Who made it: the platform's operators or the government
   changedByKind: 'govt' | 'ops' | 'company'

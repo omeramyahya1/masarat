@@ -89,8 +89,9 @@ export type TripCategory = (typeof TRIP_CATEGORIES)[number]
 export const BUILTIN_CHARGE_CODES = ['vat', 'business_profit', 'locality', 'manifest_fee'] as const
 
 // The charges AMD itself sets, not the government: the manifest fee (رسوم المنفيست) is the
-// platform's. The government sees it as a fixed fee on every bill but can't change it; only the
-// platform admin can, from ops.amd.gov.sd (services/opsFee.ts)
+// platform's: a percentage of the trip cost (2% by default) or a fixed amount. The government sees
+// it on every bill but can't change it; only the platform admin can, from ops.amd.gov.sd
+// (services/opsFee.ts)
 export const PLATFORM_CHARGE_CODES: readonly string[] = ['manifest_fee']
 export const MANIFEST_FEE_CODE = 'manifest_fee'
 export const isPlatformCharge = (charge: Pick<ChargeRecord, 'code'>): boolean =>
@@ -161,6 +162,24 @@ export const isChargeValue = (kind: ChargeKind, value: unknown): value is number
   value >= 0 &&
   value <= (kind === 'percent' ? MAX_TAX_BPS : MAX_FEE)
 
+// A value as typed: a percentage ("17", "12.5", up to 2 decimals) stored as basis points, or a
+// whole amount in SDG; null when it isn't one in range
+export function parseChargeValue(kind: ChargeKind, text: string): number | null {
+  const trimmed = text.trim()
+  if (trimmed === '') return null
+  if (kind === 'percent') {
+    if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null
+    const bps = Math.round(Number(trimmed) * 100)
+    return isChargeValue(kind, bps) ? bps : null
+  }
+  const amount = Number(trimmed)
+  return isChargeValue(kind, amount) ? amount : null
+}
+
+// A stored value back as the form shows it ("" when not charged)
+export const chargeValueText = (kind: ChargeKind, value: number | null): string =>
+  value === null ? '' : kind === 'percent' ? String(value / 100) : String(value)
+
 // What can change about a charge; each change is logged
 export const CHARGE_FIELDS = [
   'created',
@@ -168,7 +187,9 @@ export const CHARGE_FIELDS = [
   'nameAr',
   'cargoValue',
   'passengerValue',
-  'active'
+  'active',
+  // Only the manifest fee's kind changes (by the platform admin, services/opsFee.ts)
+  'kind'
 ] as const
 export type ChargeField = (typeof CHARGE_FIELDS)[number]
 
@@ -183,6 +204,9 @@ export interface ChargeChange {
   field: ChargeField
   oldValue: string | null
   newValue: string | null
+  // The kinds the old and new values were in (a value field only; null for a null value)
+  oldValueKind: ChargeKind | null
+  newValueKind: ChargeKind | null
   // Full name of the government user who made it; null when the platform made it (the manifest
   // fee, changed from ops.amd.gov.sd): the government sees "AMD platform", not who
   changedBy: string | null

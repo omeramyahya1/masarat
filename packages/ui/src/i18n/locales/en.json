@@ -136,7 +136,8 @@
     "time": "Time",
     "month": "Month",
     "year": "Year",
-    "timeOf": "{{field}}: time"
+    "timeOf": "{{field}}: time",
+    "close": "Close"
   },
   "units": {
     "short": {
@@ -226,7 +227,8 @@
     "team": "Team",
     "branches": "Branches",
     "roles": "Roles",
-    "templates": "Templates"
+    "templates": "Templates",
+    "support": "Support"
   },
   "profile": {
     "title": "Profile",
@@ -1769,7 +1771,8 @@
       "trips": "Trips",
       "fee": "Manifest fee",
       "statements": "Statements",
-      "system": "System"
+      "system": "System",
+      "support": "Support"
     },
     "period": {
       "label": "Period",
@@ -1996,6 +1999,58 @@
         "workersUnknown": "The export workers' settings couldn't be read."
       }
     },
-    "historyBehind": "The nightly figures are more than a night behind: the days before today may be incomplete until they catch up."
+    "historyBehind": "The nightly figures are more than a night behind: the days before today may be incomplete until they catch up.",
+    "support": {
+      "title": "Support tickets",
+      "subtitle": "What transport companies' members wrote to AMD. Resolve a ticket with an answer: the member reads it in their Support section.",
+      "filters": {
+        "all": "All"
+      },
+      "empty": "No tickets here.",
+      "from": "From",
+      "phone": "Phone",
+      "resolve": "Resolve",
+      "resolveTitle": "Resolve the ticket",
+      "answer": "Answer to the member",
+      "answerHint": "Up to 1,000 characters. The member reads it in the company portal.",
+      "resolved": "Resolved {{date}}"
+    }
+  },
+  "support": {
+    "title": "Support",
+    "subtitle": "Write to AMD's support team about your account or a problem with the system. You'll find the answer here.",
+    "newTicket": "New ticket",
+    "mine": "Your tickets",
+    "none": "You haven't sent a ticket yet.",
+    "sent": "Your ticket is sent. The support team will answer here.",
+    "sentAt": "Sent {{date}}",
+    "answer": "Support's answer, {{date}}",
+    "statuses": {
+      "open": "Open",
+      "resolved": "Resolved"
+    },
+    "form": {
+      "username": "Username",
+      "phone": "Phone",
+      "phoneHint": "A number we can call you back on.",
+      "subject": "Subject",
+      "message": "Message",
+      "messageHint": "Up to 2,000 characters. You can send 2 tickets every 10 minutes and have 5 open at once.",
+      "send": "Send the ticket"
+    },
+    "dialog": {
+      "title": "Contact support",
+      "body": "Tell us what happened; the answer appears in the Support section."
+    },
+    "errors": {
+      "invalid_ticket": "Write a subject (up to 120 characters) and a message, and a valid phone number if you give one.",
+      "too_many_tickets": "You can send 2 tickets every 10 minutes. Try again in a few minutes.",
+      "too_many_open_tickets": "You already have 5 open tickets. Wait for an answer before sending another.",
+      "ticket_not_found": "This ticket could not be found.",
+      "ticket_closed": "This ticket is already resolved.",
+      "invalid_resolution": "Write an answer of up to 1,000 characters.",
+      "unknown": "Something went wrong. Try again.",
+      "invalid_request": "Something in the form isn't valid."
+    }
   }
 }

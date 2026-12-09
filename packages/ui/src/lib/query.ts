@@ -72,6 +72,9 @@ export const queryKeys = {
   opsTrips: (period: string, level: string) => ['ops', 'trips', period, level] as const,
   opsReference: ['ops', 'reference'] as const,
   manifestFee: ['ops', 'manifestFee'] as const,
+  // A company member's own support tickets, and the developer's list (a page)
+  supportTickets: ['support', 'tickets'] as const,
+  opsTickets: (params: unknown) => ['ops', 'tickets', params] as const,
   statementJob: ['ops', 'statementJob'] as const,
   opsSystem: ['ops', 'system'] as const
 }

@@ -1,6 +1,16 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Bus, IdCard, KeyRound, Route, Store, Truck, UserCog, UsersRound } from 'lucide-react'
+import {
+  Bus,
+  IdCard,
+  KeyRound,
+  LifeBuoy,
+  Route,
+  Store,
+  Truck,
+  UserCog,
+  UsersRound
+} from 'lucide-react'
 import type { AuthUser } from '@amd/shared/auth'
 import type { Permission } from '@amd/shared/permissions'
 import TeamPanel from '@amd/ui/components/members/TeamPanel'
@@ -15,10 +25,19 @@ import TemplatesPanel from './company/TemplatesPanel'
 import DriversPanel from './fleet/DriversPanel'
 import VehiclesPanel from './fleet/VehiclesPanel'
 import ProfilePanel from './owner/ProfilePanel'
+import SupportPanel from './support/SupportPanel'
 import TripsPanel from './trips/TripsPanel'
 
 type Section =
-  'trips' | 'templates' | 'vehicles' | 'drivers' | 'team' | 'branches' | 'roles' | 'profile'
+  | 'trips'
+  | 'templates'
+  | 'vehicles'
+  | 'drivers'
+  | 'team'
+  | 'branches'
+  | 'roles'
+  | 'profile'
+  | 'support'
 
 // Each section, and what the member's role needs to see it (the profile is everyone's)
 const SECTIONS: { id: Section; needs: Permission | null }[] = [
@@ -29,7 +48,8 @@ const SECTIONS: { id: Section; needs: Permission | null }[] = [
   { id: 'team', needs: 'members.manage' },
   { id: 'branches', needs: 'branches.manage' },
   { id: 'roles', needs: 'roles.manage' },
-  { id: 'profile', needs: null }
+  { id: 'profile', needs: null },
+  { id: 'support', needs: null }
 ]
 
 const ICONS = {
@@ -40,7 +60,8 @@ const ICONS = {
   team: UserCog,
   branches: Store,
   roles: KeyRound,
-  profile: IdCard
+  profile: IdCard,
+  support: LifeBuoy
 }
 
 // The company's home: its trips, vehicles and drivers, and (for its admins) its team, branches and
@@ -84,6 +105,8 @@ function OwnerWorkspace({
             <TemplatesPanel branches={branches} />
           ) : section === 'roles' ? (
             <RolesPanel />
+          ) : section === 'support' ? (
+            <SupportPanel />
           ) : section === 'profile' ? (
             <ProfilePanel user={user} onUserChange={onUserChange} />
           ) : (

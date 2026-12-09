@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Activity,
+  BadgeCheck,
   Flag,
   LayoutDashboard,
   Percent,
@@ -24,16 +25,18 @@ import GovtSearchBar from './GovtSearchBar'
 import ReportsPanel from './ReportsPanel'
 import SettingsPanel from './SettingsPanel'
 import TaxSettings from './TaxSettings'
+import CompanyApprovals from './CompanyApprovals'
 import PricingRates from './PricingRates'
 import { api } from '@amd/api-client'
 
-type Section = 'overview' | 'reports' | 'activity' | 'taxes' | 'settings' | 'users'
+type Section = 'overview' | 'reports' | 'approvals' | 'activity' | 'taxes' | 'settings' | 'users'
 
 // Each section, and what the user's role needs to see it. The first one the user has is their
 // home: the admin's overview, the supervisor's reports, the agent's activity.
 const SECTIONS: { id: Section; needs: Permission; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', needs: 'govt.dashboard', icon: LayoutDashboard },
   { id: 'reports', needs: 'govt.reports.review', icon: Flag },
+  { id: 'approvals', needs: 'govt.companies.review', icon: BadgeCheck },
   { id: 'activity', needs: 'govt.activity', icon: Activity },
   { id: 'taxes', needs: 'govt.charges', icon: Percent },
   { id: 'settings', needs: 'govt.settings', icon: SlidersHorizontal },
@@ -43,6 +46,7 @@ const SECTIONS: { id: Section; needs: Permission; icon: typeof LayoutDashboard }
 const SECTION_LABELS: Record<Section, string> = {
   overview: 'govt.overview',
   reports: 'review.section.tab',
+  approvals: 'approvals.tab',
   activity: 'govt.activity.tab',
   taxes: 'govt.taxes.tab',
   settings: 'govt.settings.tab',
@@ -54,7 +58,8 @@ const SECTION_LABELS: Record<Section, string> = {
 const TRIP_SEARCH_SECTIONS: readonly (Section | null)[] = ['overview', 'reports', 'activity', null]
 
 // Government home: for the admin the collection overview, the taxes and fees, the settings and the
-// government accounts; for supervisors and the admin the reports on issued clearances; for everyone
+// government accounts; for supervisors and the admin the reports on issued clearances and the
+// companies waiting for approval; for everyone
 // the latest trips and bills (Activity), a search across every company's trips, and a read-only view
 // of any trip (where clearances are reported and reviewed)
 function GovtWorkspace(): React.JSX.Element {
@@ -133,6 +138,8 @@ function GovtWorkspace(): React.JSX.Element {
               <ReportsPanel cities={reference?.cities ?? []} onOpenTrip={setOpenTrip} />
             ) : section === 'activity' ? (
               <ActivityPanel cities={reference?.cities ?? []} onOpenTrip={setOpenTrip} />
+            ) : section === 'approvals' ? (
+              <CompanyApprovals />
             ) : section === 'taxes' ? (
               <div className="flex flex-col gap-10">
                 <TaxSettings />

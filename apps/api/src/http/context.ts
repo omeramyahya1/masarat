@@ -32,6 +32,7 @@ const STATUS: Record<string, ContentfulStatusCode> = {
   driver_not_found: 404,
   charge_not_found: 404,
   charge_locked: 409,
+  rate_not_found: 404,
   template_not_found: 404,
   role_not_found: 404,
   branch_not_found: 404,

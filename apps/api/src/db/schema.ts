@@ -33,6 +33,7 @@ import {
   MAX_FEE,
   MAX_TAX_BPS,
   PRICING_CODES,
+  PRICING_FIELDS,
   RATE_UNITS,
   TRIP_CATEGORIES
 } from '@amd/shared/tax'
@@ -296,8 +297,9 @@ export const vehicles = pgTable(
   ]
 )
 
-// The development pricing formula's rates (services/pricing.ts): per km for each cargo type (per
-// `per_quantity` of its unit), and per km per seat for a passenger ticket
+// The pricing rates (services/pricing.ts): per km for each cargo type (per `per_quantity` of its
+// unit), and per km per seat for a passenger ticket. The government admin sets them
+// (services/pricingRates.ts); each change is logged in pricing_changes.
 export const pricingRates = pgTable(
   'pricing_rates',
   {
@@ -312,6 +314,28 @@ export const pricingRates = pgTable(
     check('pricing_rates_code_check', sql`${t.code} IN (${inList(PRICING_CODES)})`),
     check('pricing_rates_unit_check', sql`${t.unit} IN (${inList(RATE_UNITS)})`),
     check('pricing_rates_rate_check', sql`${t.ratePerKm} >= 0 AND ${t.perQuantity} > 0`)
+  ]
+)
+
+// Audit log of the changes to the pricing rates: who changed which value, from what to what
+export const pricingChanges = pgTable(
+  'pricing_changes',
+  {
+    id,
+    rateId: integer('rate_id')
+      .notNull()
+      .references(() => pricingRates.id, { onDelete: 'restrict' }),
+    field: text('field', { enum: PRICING_FIELDS }).notNull(),
+    oldValue: integer('old_value').notNull(),
+    newValue: integer('new_value').notNull(),
+    changedBy: integer('changed_by')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    changedAt: timestamp('changed_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    check('pricing_changes_field_check', sql`${t.field} IN (${inList(PRICING_FIELDS)})`),
+    index('pricing_changes_changed_at_idx').on(t.changedAt)
   ]
 )
 

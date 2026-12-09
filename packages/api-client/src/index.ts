@@ -59,7 +59,13 @@ import type {
 import type { AnalyticsFilters, DashboardView, CompanyOption } from '@amd/shared/analytics'
 import type { ExportInput, ExportJob, ExportRows } from '@amd/shared/exports'
 import type { SystemSettings } from '@amd/shared/settings'
-import type { ChargeInput, ChargesView } from '@amd/shared/tax'
+import type {
+  ChargeInput,
+  ChargesView,
+  PricingCode,
+  PricingRateInput,
+  PricingView
+} from '@amd/shared/tax'
 import type {
   ManifestFeeInput,
   ManifestFeeView,
@@ -198,6 +204,12 @@ export interface GovtAPI {
   // Each change is logged under the signed-in admin
   addCharge: (input: ChargeInput) => Promise<FleetResult<ChargesView>>
   updateCharge: (id: number, input: ChargeInput) => Promise<FleetResult<ChargesView>>
+  // The pricing rates and their change log (government admins); each change is logged
+  pricing: () => Promise<FleetResult<PricingView>>
+  updatePricingRate: (
+    code: PricingCode,
+    input: PricingRateInput
+  ) => Promise<FleetResult<PricingView>>
   // Demo only: rebuilds the seeded demo companies' data
   regenerateDemoData: () => Promise<FleetResult<null>>
   // Reports on issued clearances; each change answers the trip's page
@@ -483,6 +495,8 @@ const govt: GovtAPI = {
   charges: () => request('GET', '/govt/charges'),
   addCharge: (input) => request('POST', '/govt/charges', input),
   updateCharge: (id, input) => request('PUT', `/govt/charges/${id}`, input),
+  pricing: () => request('GET', '/govt/pricing'),
+  updatePricingRate: (code, input) => request('PUT', `/govt/pricing/${code}`, input),
   regenerateDemoData: () => request('POST', '/govt/demo/regenerate'),
   reports: {
     list: (query) => request('GET', `/govt/reports${queryString(query)}`),

@@ -409,6 +409,10 @@ export type FleetErrorCode =
   // A revenue statement's month must have started (YYYY-MM)
   | 'invalid_month'
   | 'invalid_fee'
+  // A pricing rate: whole SDG per km up to 1,000,000, per a whole quantity from 1 to 100,000
+  // (a ticket is always per seat)
+  | 'invalid_rate'
+  | 'rate_not_found'
   | 'invalid_registration'
   | 'invalid_phone'
   | 'phone_taken'

@@ -42,7 +42,7 @@ import {
   type ReportInput,
   type ReportListQuery
 } from './reviews'
-import { CHARGE_KINDS, TRIP_CATEGORIES } from './tax'
+import { CHARGE_KINDS, TRIP_CATEGORIES, type PricingRateInput } from './tax'
 
 // A schema whose parsed value is assignable to T
 const shape =
@@ -304,6 +304,14 @@ export const chargeSchema = z.object({
   passengerValue: z.number().nullable(),
   active: z.boolean()
 })
+
+// A pricing rate (pricingRates.ts): whole SDG per km per a whole quantity of its unit
+export const pricingRateSchema = shape<PricingRateInput>()(
+  z.object({
+    ratePerKm: z.number(),
+    perQuantity: z.number()
+  })
+)
 
 // --- Ops: the manifest fee (opsFee.ts) ----------------------------------------------------------
 

@@ -169,6 +169,13 @@
       "when": 1796814366365,
       "tag": "0023_manifest_fee_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796814750980,
+      "tag": "0024_pricing_changes",
+      "breakpoints": true
     }
   ]
 }

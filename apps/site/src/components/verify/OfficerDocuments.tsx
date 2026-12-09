@@ -27,6 +27,8 @@ function OfficerDocuments({ token }: { token: string }): React.JSX.Element | nul
   useEffect(() => {
     let cancelled = false
     const load = async (user: AuthUser | null): Promise<void> => {
+      // An earlier page's answer arriving late changes nothing
+      if (cancelled) return
       if (!user || user.kind !== 'govt' || !user.permissions.includes('govt.checkpoint')) {
         if (!cancelled) setState({ status: 'public', signedIn: user !== null })
         return

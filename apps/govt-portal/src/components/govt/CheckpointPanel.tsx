@@ -17,7 +17,8 @@ function CheckpointPanel(): React.JSX.Element {
   const { t } = useTranslation()
   const format = useFormat()
   const mounted = useMountedRef()
-  const reference = useGovtReference().data ?? null
+  const referenceQuery = useGovtReference()
+  const reference = referenceQuery.data ?? null
   const [number, setNumber] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<FleetErrorCode | null>(null)
@@ -78,6 +79,15 @@ function CheckpointPanel(): React.JSX.Element {
           {t('checkpoint.scanHint')}
         </p>
       )}
+      {details &&
+        !reference &&
+        (referenceQuery.isError ? (
+          <FormAlert message={t('fleet.errors.unknown')} />
+        ) : (
+          <div className="flex justify-center py-10 text-stone-400">
+            <LoaderCircle className="animate-spin" />
+          </div>
+        ))}
       {details && reference && (
         <>
           <div

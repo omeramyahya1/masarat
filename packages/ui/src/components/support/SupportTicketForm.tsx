@@ -37,6 +37,10 @@ function SupportTicketForm({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<SupportErrorCode | 'unknown' | null>(null)
   const missing = error === 'invalid_ticket'
+  // A field corrected after an empty submission takes its complaint with it
+  const edited = (): void => {
+    if (error === 'invalid_ticket') setError(null)
+  }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
@@ -75,39 +79,48 @@ function SupportTicketForm({
   return (
     <form ref={ref} className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
       {error && <FormAlert message={t(`support.errors.${error}`)} />}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label={t('support.form.username')} value={account.username} ltr readOnly />
+      {/* Locked while it's sent: what's cleared afterwards is what was sent */}
+      <fieldset disabled={pending} className="flex flex-col gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField label={t('support.form.username')} value={account.username} ltr readOnly />
+          <TextField
+            label={t('support.form.phone')}
+            hint={t('support.form.phoneHint')}
+            optional
+            ltr
+            inputMode="tel"
+            maxLength={40}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+        </div>
         <TextField
-          label={t('support.form.phone')}
-          hint={t('support.form.phoneHint')}
-          optional
-          ltr
-          inputMode="tel"
-          maxLength={40}
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          label={t('support.form.subject')}
+          maxLength={MAX_TICKET_SUBJECT}
+          error={missing && !subject.trim() ? t('common.required') : undefined}
+          value={subject}
+          onChange={(e) => {
+            setSubject(e.target.value)
+            edited()
+          }}
         />
-      </div>
-      <TextField
-        label={t('support.form.subject')}
-        maxLength={MAX_TICKET_SUBJECT}
-        error={missing && !subject.trim() ? t('common.required') : undefined}
-        value={subject}
-        onChange={(e) => setSubject(e.target.value)}
-      />
-      <div className="flex flex-col gap-1.5">
-        <FieldLabel htmlFor={messageId} label={t('support.form.message')} />
-        <textarea
-          id={messageId}
-          className="input min-h-32"
-          dir="auto"
-          maxLength={MAX_TICKET_MESSAGE}
-          aria-invalid={missing && !message.trim() ? true : undefined}
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-        />
-        <p className="field-hint">{t('support.form.messageHint')}</p>
-      </div>
+        <div className="flex flex-col gap-1.5">
+          <FieldLabel htmlFor={messageId} label={t('support.form.message')} />
+          <textarea
+            id={messageId}
+            className="input min-h-32"
+            dir="auto"
+            maxLength={MAX_TICKET_MESSAGE}
+            aria-invalid={missing && !message.trim() ? true : undefined}
+            value={message}
+            onChange={(e) => {
+              setMessage(e.target.value)
+              edited()
+            }}
+          />
+          <p className="field-hint">{t('support.form.messageHint')}</p>
+        </div>
+      </fieldset>
       <div className="flex justify-end gap-2">
         {onCancel && (
           <button type="button" className="btn btn-secondary" disabled={pending} onClick={onCancel}>

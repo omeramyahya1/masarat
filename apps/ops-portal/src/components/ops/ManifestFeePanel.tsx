@@ -192,6 +192,7 @@ function ManifestFeePanel(): React.JSX.Element {
             value={form.kind}
             // The typed values mean something else in the other kind: start them over
             onChange={(kind) =>
+              kind !== form.kind &&
               setDraft({
                 kind,
                 values: {

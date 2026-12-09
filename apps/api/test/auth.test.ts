@@ -11,6 +11,7 @@ import {
   browser,
   createUser,
   resetData,
+  signUpForm,
   type AccountOptions,
   type AccountRole,
   type Browser
@@ -195,19 +196,26 @@ describe('origin check', () => {
 describe('sign-up and profile', () => {
   test('sign-up creates a company and its admin, even if asked for government', async () => {
     const b = browser()
-    const result = await b.call('POST', '/auth/signup', {
-      kind: 'govt',
-      fullName: 'New Owner',
-      username: 'new.owner',
-      phone: '0912 345 678',
-      companyName: 'Nile Co',
-      password: PASSWORD
-    })
+    const result = await b.call(
+      'POST',
+      '/auth/signup',
+      signUpForm({
+        kind: 'govt',
+        fullName: 'New Owner',
+        username: 'new.owner',
+        phone: '0912 345 678',
+        companyName: 'Nile Co',
+        password: PASSWORD,
+        tin: '1'
+      })
+    )
     expect(result.body.user).toMatchObject({
       kind: 'company',
       role: { key: 'company_admin' },
-      company: { name: 'Nile Co', address: null, tin: null },
-      phone: '+249912345678'
+      // Pending until a supervisor approves it
+      company: { name: 'Nile Co', address: null, tin: '1', status: 'pending' },
+      phone: '+249912345678',
+      approvalNotice: false
     })
     // With its clerk and accountant roles, ready for its team
     const companyRoles = (await b.call('GET', '/roles')).body.data
@@ -217,13 +225,17 @@ describe('sign-up and profile', () => {
       'accountant'
     ])
     // A sign-up that fails leaves no company behind
-    const taken = await browser().call('POST', '/auth/signup', {
-      fullName: 'Again',
-      username: 'new.owner',
-      phone: '0912000000',
-      companyName: 'Second Co',
-      password: PASSWORD
-    })
+    const taken = await browser().call(
+      'POST',
+      '/auth/signup',
+      signUpForm({
+        fullName: 'Again',
+        username: 'new.owner',
+        phone: '0912000000',
+        companyName: 'Second Co',
+        password: PASSWORD
+      })
+    )
     expect(taken).toMatchObject({ status: 409, body: { ok: false, error: 'username_taken' } })
     // The government's three fixed roles, the platform's two and the company's three
     expect(await getDb().$count(roles)).toBe(3 + 2 + 3)
@@ -236,17 +248,25 @@ describe('sign-up and profile', () => {
     const company = await b.call('PUT', '/company', { name: 'Co', address: 'Khartoum', tin: '1' })
     expect(company.body.data).toMatchObject({ name: 'Co', address: 'Khartoum', tin: '1' })
     expect((await b.call('PUT', '/company', { name: '' })).body.error).toBe('missing_fields')
+    // The TIN changes only through a new review
+    expect(
+      (await b.call('PUT', '/company', { name: 'Co', address: '', tin: '2' })).body.error
+    ).toBe('tin_locked')
   })
 
   test('every account needs its own Sudanese mobile number', async () => {
     const signUp = (username: string, phone: string): ReturnType<Browser['call']> =>
-      browser().call('POST', '/auth/signup', {
-        fullName: 'Owner',
-        username,
-        phone,
-        companyName: `${username} Co`,
-        password: PASSWORD
-      })
+      browser().call(
+        'POST',
+        '/auth/signup',
+        signUpForm({
+          fullName: 'Owner',
+          username,
+          phone,
+          companyName: `${username} Co`,
+          password: PASSWORD
+        })
+      )
     expect((await signUp('no.phone', '')).body.error).toBe('missing_fields')
     for (const phone of ['+20 100 123 4567', '0812345678', '091234567', 'not a phone']) {
       expect((await signUp('bad.phone', phone)).body).toEqual({ ok: false, error: 'invalid_phone' })
@@ -259,13 +279,17 @@ describe('sign-up and profile', () => {
 
     // Changing your number to another account's is refused; keeping your own is fine
     const b = browser()
-    await b.call('POST', '/auth/signup', {
-      fullName: 'Third',
-      username: 'third',
-      phone: '0913000000',
-      companyName: 'Third Co',
-      password: PASSWORD
-    })
+    await b.call(
+      'POST',
+      '/auth/signup',
+      signUpForm({
+        fullName: 'Third',
+        username: 'third',
+        phone: '0913000000',
+        companyName: 'Third Co',
+        password: PASSWORD
+      })
+    )
     const profile = { fullName: 'Third' }
     expect(
       (await b.call('PATCH', '/auth/profile', { ...profile, phone: '0912345678' })).body.error

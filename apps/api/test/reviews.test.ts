@@ -149,7 +149,8 @@ describe('permissions', () => {
       'govt.search',
       'govt.activity',
       'govt.reports.create',
-      'govt.reports.review'
+      'govt.reports.review',
+      'govt.companies.review'
     ])
     expect(await me(agent)).toContain('govt.reports.create')
     expect(await me(agent)).not.toContain('govt.reports.review')

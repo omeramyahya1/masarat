@@ -78,6 +78,8 @@ export interface AccountOptions {
   companyName?: string
   address?: string | null
   tin?: string | null
+  // Approved unless told (a company signing up is pending)
+  companyStatus?: 'pending' | 'approved' | 'declined'
   // A clerk's branch; the company's first one by default
   branchId?: number
   fullName?: string
@@ -90,6 +92,8 @@ export interface Account {
   companyId: number | null
   branchId: number | null
 }
+
+let tinCounter = 0
 
 // An account with the given built-in role, written straight to the database
 export async function createUser(
@@ -115,7 +119,10 @@ export async function createUser(
       const { company } = await createCompany(db, {
         name: options.companyName ?? `${username} Co.`,
         address: options.address === undefined ? 'Khartoum' : options.address,
-        tin: options.tin === undefined ? '300123' : options.tin
+        // A TIN is unique among the real companies
+        tin:
+          options.tin === undefined ? `300${String(++tinCounter).padStart(6, '0')}` : options.tin,
+        status: options.companyStatus ?? 'approved'
       })
       companyId = company.id
       const [city] = await db.select({ id: cities.id }).from(cities).limit(1)
@@ -198,6 +205,33 @@ export function browser(origin = ORIGIN): Browser {
 }
 
 export const PASSWORD = 'correct-horse'
+
+// A small valid PDF (its first bytes are what the upload checks look at)
+export const SAMPLE_PDF = new TextEncoder().encode('%PDF-1.4\n%sample\n%%EOF\n')
+
+let signUpCounter = 0
+
+// Sign-up's multipart form: the fields given, a unique TIN and a national ID unless given, and
+// the two documents (sample PDFs unless given)
+export function signUpForm(
+  fields: Record<string, string | undefined>,
+  files: { idDocument?: File | null; taxCertificate?: File | null } = {}
+): FormData {
+  const n = String(++signUpCounter).padStart(4, '0')
+  const form = new FormData()
+  const values: Record<string, string | undefined> = {
+    tin: `TIN-${n}`,
+    idType: 'national_id',
+    idNumber: `1234567${n}`,
+    ...fields
+  }
+  for (const [key, value] of Object.entries(values)) if (value !== undefined) form.set(key, value)
+  const pdf = (name: string): File => new File([SAMPLE_PDF], name, { type: 'application/pdf' })
+  if (files.idDocument !== null) form.set('idDocument', files.idDocument ?? pdf('id.pdf'))
+  if (files.taxCertificate !== null)
+    form.set('taxCertificate', files.taxCertificate ?? pdf('tax-certificate.pdf'))
+  return form
+}
 
 // An account with PASSWORD, signed in from a fresh browser
 export async function signedIn(

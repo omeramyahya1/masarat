@@ -1,19 +1,69 @@
 import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { ACCOUNTS, URLS, apiAs, english, logIn, openSection } from './support'
 
+const PDF = Buffer.from('%PDF-1.4\n%e2e\n%%EOF\n')
+
+// The two verification documents, through the file chooser of each slot
+async function attachDocuments(page: Page): Promise<void> {
+  for (const name of ['id.pdf', 'tax-certificate.pdf']) {
+    const chooser = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: 'Choose a file' }).first().click()
+    await (await chooser).setFiles({ name, mimeType: 'application/pdf', buffer: PDF })
+  }
+}
+
 test.describe('Company admin', () => {
-  test('ADM-01 sign up a company', async ({ page }) => {
+  test('ADM-01 sign up a company: it waits for approval', async ({ page }) => {
     await english(page)
     await page.goto(`${URLS.site}/signup`)
     await page.getByLabel('Full name').fill('E2E Founder')
     await page.getByLabel('Username').fill('e2e.founder')
     await page.getByLabel('Phone number').fill('0918880001')
     await page.getByLabel('Company name').fill('E2E Haulage')
+    await page.getByLabel('Tax Identification Number (TIN)').fill('E2E-TIN-1')
+    await page.getByLabel('ID number').fill('12345678901')
+    await attachDocuments(page)
     await page.getByLabel('Password', { exact: true }).fill('e2e-founder-pass')
     await page.getByLabel('Confirm password').fill('e2e-founder-pass')
     await page.getByRole('button', { name: 'Create account' }).click()
     await page.waitForURL(`${URLS.owner}/**`)
-    await expect(page.getByText('E2E Haulage')).toBeVisible()
+    await expect(page.getByText('E2E Haulage').first()).toBeVisible()
+    await expect(page.getByText(/Your company is awaiting approval/).first()).toBeVisible()
+  })
+
+  test('ADM-07 a supervisor declines the company, it sends its documents again, and is approved', async ({
+    page
+  }) => {
+    const supervisor = await page.context().browser()!.newPage()
+    await logIn(supervisor, ACCOUNTS.supervisor, URLS.govt)
+    await openSection(supervisor, 'Company approvals')
+    await supervisor.getByRole('row').filter({ hasText: 'E2E Haulage' }).click()
+    await expect(supervisor.getByText('12345678901')).toBeVisible()
+    await supervisor.getByRole('button', { name: 'Decline' }).click()
+    await supervisor.getByLabel('Reason, for the company').fill('The certificate is unreadable.')
+    await supervisor.getByRole('dialog').getByRole('button', { name: 'Decline' }).click()
+    await expect(supervisor.getByText('Declined').first()).toBeVisible()
+
+    // The company reads why, and sends its documents again
+    await logIn(page, { username: 'e2e.founder', password: 'e2e-founder-pass' }, URLS.owner)
+    await expect(page.getByText('The certificate is unreadable.').first()).toBeVisible()
+    await page.getByRole('dialog').getByRole('button', { name: 'Send the documents again' }).click()
+    await page.getByLabel('ID number').fill('12345678901')
+    await attachDocuments(page)
+    await page.getByRole('button', { name: 'Send for review' }).click()
+    await expect(page.getByText('Your documents are sent.').first()).toBeVisible()
+
+    await openSection(supervisor, 'Company approvals')
+    await supervisor.getByRole('row').filter({ hasText: 'E2E Haulage' }).first().click()
+    await supervisor.getByRole('button', { name: 'Approve' }).click()
+    await supervisor.getByRole('dialog').getByRole('button', { name: 'Approve' }).click()
+    await expect(supervisor.getByText('Approved').first()).toBeVisible()
+    await supervisor.close()
+
+    // Told once
+    await page.reload()
+    await expect(page.getByText(/Your company is approved and active/)).toBeVisible()
   })
 
   test('ADM-02 company details are saved', async ({ page }) => {

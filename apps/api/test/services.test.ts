@@ -589,7 +589,12 @@ describe('demo data', () => {
     const [{ value: companies }] = await getDb().execute<{ value: number }>(
       sql`select count(*)::int as value from companies where is_demo`
     )
-    expect(companies).toBe(4)
+    // The four with their trips, and the one waiting for approval
+    expect(companies).toBe(5)
+    const [{ value: pending }] = await getDb().execute<{ value: number }>(
+      sql`select count(*)::int as value from company_reviews where status = 'pending'`
+    )
+    expect(pending).toBe(1)
     // The operators' accounts are kept, like the government's
     const [{ value: ops }] = await getDb().execute<{ value: number }>(
       sql`select count(*)::int as value from users where kind = 'ops' and is_demo`

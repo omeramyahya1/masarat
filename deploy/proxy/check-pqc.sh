@@ -28,7 +28,8 @@ negotiated() {
   [[ $connect == *:* ]] || connect="$connect:443"
   openssl s_client -connect "$connect" -servername "$name" -tls1_3 -groups "$groups" \
     </dev/null 2>/dev/null |
-    sed -n 's/^\(Negotiated TLS1.3 group\|Server Temp Key\|Peer Temp Key\): *\([A-Za-z0-9]*\).*/\2/p' | head -1
+    sed -n 's/^\(Negotiated TLS1.3 group\|Server Temp Key\|Peer Temp Key\): *\([A-Za-z0-9]*\).*/\2/p' |
+    head -1 || true  # a failed handshake is reported per host, not the end of the run
 }
 
 failed=0

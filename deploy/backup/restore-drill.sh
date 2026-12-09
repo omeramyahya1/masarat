@@ -53,14 +53,49 @@ else
 fi
 pgbackrest "${restore_args[@]}" restore
 
+# On Debian and Ubuntu, postgresql.conf and pg_hba.conf live in /etc/postgresql, outside the data
+# directory, so the restore doesn't bring them: the drill gets minimal ones of its own (local
+# connections only, trusted: the drill server listens on localhost)
+if [ ! -f "$DATA_DIR/postgresql.conf" ]; then
+  : >"$DATA_DIR/postgresql.conf"
+fi
+if [ ! -f "$DATA_DIR/pg_hba.conf" ]; then
+  printf 'local all all trust\nhost all all 127.0.0.1/32 trust\nhost all all ::1/128 trust\n' \
+    >"$DATA_DIR/pg_hba.conf"
+fi
+
 step "Starting Postgres on port $PORT (archiving off: a drill never writes to the repository)"
 "$PG_BIN/pg_ctl" -D "$DATA_DIR" -l "$DATA_DIR/drill.log" -w -t 3600 \
-  -o "-p $PORT -c archive_mode=off -c listen_addresses=localhost" start
+  -o "-p $PORT -c archive_mode=off -c listen_addresses=localhost -c hba_file=$DATA_DIR/pg_hba.conf" start
+
+# Whatever happens from here, the drill server stops on the way out (unless --keep): a failed check
+# must not leave it holding the port and the directory for the next run
+finish() {
+  local status=$?
+  if [ $KEEP -eq 0 ] && "$PG_BIN/pg_ctl" -D "$DATA_DIR" status >/dev/null 2>&1; then
+    "$PG_BIN/pg_ctl" -D "$DATA_DIR" -m fast -w stop >/dev/null || true
+  fi
+  if [ $status -ne 0 ]; then
+    echo "The drill failed after $(($(date +%s) - started))s. The server's log:" >&2
+    tail -n 30 "$DATA_DIR/drill.log" >&2 || true
+  fi
+}
+trap finish EXIT
 
 psql_drill() { psql -X -A -t -h localhost -p "$PORT" -d amd -v ON_ERROR_STOP=1 -c "$1"; }
 
 step "Waiting for the WAL to be replayed"
-until [ "$(psql -X -A -t -h localhost -p "$PORT" -d postgres -c 'select pg_is_in_recovery()')" = "f" ]; do
+# A recovery that fails (a missing WAL segment) stops the server: the loop must notice, and never
+# wait past the RTO it's measuring
+until [ "$(psql -X -A -t -h localhost -p "$PORT" -d postgres -c 'select pg_is_in_recovery()' 2>/dev/null)" = "f" ]; do
+  if ! "$PG_BIN/pg_ctl" -D "$DATA_DIR" status >/dev/null 2>&1; then
+    echo "Postgres stopped during recovery." >&2
+    exit 1
+  fi
+  if [ $(($(date +%s) - started)) -gt "$RTO_SECONDS" ]; then
+    echo "Recovery still running past the 2-hour RTO." >&2
+    exit 1
+  fi
   sleep 5
 done
 
@@ -84,6 +119,7 @@ echo "their gap is the data a real restore would have lost (the RPO)."
 if [ $KEEP -eq 0 ]; then
   "$PG_BIN/pg_ctl" -D "$DATA_DIR" -m fast -w stop >/dev/null
   step "Stopped the drill server. Remove $DATA_DIR when the results are written down."
+  # The drill's own pg_hba.conf and postgresql.conf stay with it: never copy them to production
 else
   step "The restored server is still running on port $PORT (pg_ctl -D $DATA_DIR stop)"
 fi

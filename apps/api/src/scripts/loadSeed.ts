@@ -564,25 +564,32 @@ lines AS (
   WHERE v.value IS NOT NULL
 ),
 billed AS (
-  SELECT m.*, to_char(m.created_at, 'YYYYMM') || '0' || to_char(m.created_at, 'DD') || lpad(m.id::text, 13, '0') AS bill_id,
-         m.created_at + interval '10 minutes' AS billed_at,
-         m.created_at + make_interval(mins => (20 + m.id % 200)::int) AS paid_at
-  FROM m WHERE m.status IN ('billed', 'certified') AND m.tax_amount > 0
+  SELECT b.*, CASE WHEN b.status = 'certified' THEN 'paid'
+                    WHEN b.expires_at <= now() THEN 'expired' ELSE 'pending' END AS bill_status
+  FROM (
+    SELECT m.*, to_char(m.created_at, 'YYYYMM') || '0' || to_char(m.created_at, 'DD') || lpad(m.id::text, 13, '0') AS bill_id,
+           m.created_at + interval '10 minutes' AS billed_at,
+           m.created_at + make_interval(mins => (20 + m.id % 200)::int) AS paid_at,
+           -- E-Sali clears an unpaid bill at the midnight after it's issued (the session is on
+           -- Sudan time)
+           date_trunc('day', m.created_at + interval '10 minutes') + interval '1 day' AS expires_at
+    FROM m WHERE m.status IN ('billed', 'certified') AND m.tax_amount > 0
+  ) b
 ),
 pay AS (
-  INSERT INTO payments (manifest_id, bill_id, amount, status, bank, payment_ref, paid_at, created_at, updated_at)
+  INSERT INTO payments (manifest_id, bill_id, amount, status, bank, payment_ref, paid_at, created_at, updated_at, expires_at)
   SELECT id, bill_id, tax_amount,
-         CASE WHEN status = 'certified' THEN 'paid' ELSE 'pending' END,
+         bill_status,
          CASE WHEN status = 'certified' THEN (ARRAY['Bankak','Fawry','O-Cash'])[1 + id % 3] END,
          CASE WHEN status = 'certified' THEN 'LTREF' || id END,
          CASE WHEN status = 'certified' THEN paid_at END,
-         billed_at, coalesce(CASE WHEN status = 'certified' THEN paid_at END, billed_at)
+         billed_at, coalesce(CASE WHEN status = 'certified' THEN paid_at END, billed_at), expires_at
   FROM billed
 ),
 sim AS (
   INSERT INTO esali_sim_bills (bill_id, amount, status, payment_ref, paid_at, created_at, updated_at)
   SELECT bill_id, tax_amount,
-         CASE WHEN status = 'certified' THEN 'paid' ELSE 'pending' END,
+         bill_status,
          CASE WHEN status = 'certified' THEN 'LTREF' || id END,
          CASE WHEN status = 'certified' THEN paid_at END, billed_at, billed_at
   FROM billed

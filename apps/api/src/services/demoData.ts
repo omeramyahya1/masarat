@@ -56,7 +56,7 @@ import { listCharges } from './charges'
 import { createCompany } from './companies'
 import { pricing } from './pricing'
 import { config } from '../config'
-import { certificateNoFor, manifestNoFor, validUntilFor } from './billing'
+import { billExpiresAt, certificateNoFor, manifestNoFor, validUntilFor } from './billing'
 import { removeStoredObjects } from './documents'
 import { personKey, upsertPeople } from './trips'
 import { isSummaryStale, markSummaryStale, rebuildDailyRevenue } from './dailyRevenue'
@@ -841,10 +841,14 @@ async function seedTrips(seeded: SeedCompany[]): Promise<void> {
         const paid = status === 'certified'
         const billId = uniqueBillId(billedAt)
         const paymentRef = paid ? uniqueRef() : null
+        // E-Sali cleared an unpaid bill at the midnight after it was issued: only today's are
+        // still payable
+        const expiresAt = billExpiresAt(billedAt)
+        const billStatus = paid ? 'paid' : expiresAt.getTime() <= Date.now() ? 'expired' : 'pending'
         simBillRows.push({
           billId,
           amount: taxAmount,
-          status: paid ? 'paid' : 'pending',
+          status: billStatus,
           paymentRef,
           paidAt: paid ? paidAt : null,
           createdAt: billedAt,
@@ -854,12 +858,13 @@ async function seedTrips(seeded: SeedCompany[]): Promise<void> {
           manifestId,
           billId,
           amount: taxAmount,
-          status: paid ? 'paid' : 'pending',
+          status: billStatus,
           bank: paid ? 'E-Sali' : null,
           paymentRef,
           paidAt: paid ? paidAt : null,
           createdAt: billedAt,
-          updatedAt: paid ? paidAt : billedAt
+          updatedAt: paid ? paidAt : billedAt,
+          expiresAt
         })
         if (!paid) continue
 
@@ -1060,10 +1065,14 @@ async function seedTrips(seeded: SeedCompany[]): Promise<void> {
         const paid = status === 'certified'
         const billId = uniqueBillId(billedAt)
         const paymentRef = paid ? uniqueRef() : null
+        // E-Sali cleared an unpaid bill at the midnight after it was issued: only today's are
+        // still payable
+        const expiresAt = billExpiresAt(billedAt)
+        const billStatus = paid ? 'paid' : expiresAt.getTime() <= Date.now() ? 'expired' : 'pending'
         simBillRows.push({
           billId,
           amount: taxAmount,
-          status: paid ? 'paid' : 'pending',
+          status: billStatus,
           paymentRef,
           paidAt: paid ? paidAt : null,
           createdAt: billedAt,
@@ -1073,12 +1082,13 @@ async function seedTrips(seeded: SeedCompany[]): Promise<void> {
           manifestId,
           billId,
           amount: taxAmount,
-          status: paid ? 'paid' : 'pending',
+          status: billStatus,
           bank: paid ? 'E-Sali' : null,
           paymentRef,
           paidAt: paid ? paidAt : null,
           createdAt: billedAt,
-          updatedAt: paid ? paidAt : billedAt
+          updatedAt: paid ? paidAt : billedAt,
+          expiresAt
         })
         if (!paid) continue
         certificateRows.push({

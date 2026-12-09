@@ -60,6 +60,7 @@ export const queryKeys = {
   dashboard: (filters: unknown, view: unknown) => ['govt', 'dashboard', filters, view] as const,
   search: (params: unknown) => ['govt', 'search', params] as const,
   charges: ['govt', 'charges'] as const,
+  pricing: ['govt', 'pricing'] as const,
   reports: (params: unknown) => ['govt', 'reports', params] as const,
   // The Activity section's latest trips or bills, a page
   activity: (tab: string, params: unknown) => ['govt', 'activity', tab, params] as const,

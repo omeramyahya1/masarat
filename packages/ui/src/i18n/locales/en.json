@@ -359,7 +359,9 @@
       "report_not_found": "Report not found.",
       "report_closed": "This report has already been decided.",
       "invalid_review": "Choose a reason and write a note of up to 500 characters.",
-      "invalid_month": "Pick a month that has started."
+      "invalid_month": "Pick a month that has started.",
+      "invalid_rate": "Enter a whole amount per km from 0 to 1,000,000 SDG, per a whole quantity from 1 to 100,000.",
+      "rate_not_found": "This pricing rate could not be found."
     },
     "groupSummary": "{{count}} vehicles",
     "list": {
@@ -1155,6 +1157,37 @@
       "empty": {
         "trips": "No trips booked recently.",
         "bills": "No bills issued recently."
+      }
+    },
+    "pricing": {
+      "title": "Pricing rates",
+      "subtitle": "What a trip costs before taxes and fees: a rate per km for each cargo category, per its tons or liters, and per seat for a passenger ticket. A change applies to drafts when they're saved and to bills generated from now on; bills already issued keep their cost.",
+      "columns": {
+        "type": "Category",
+        "rate": "Rate"
+      },
+      "rateText": "{{amount}} per km per {{per}}",
+      "ticketRateText": "{{amount}} per km per seat",
+      "edit": "Change the rate",
+      "editName": "Change the rate for {{name}}",
+      "saved": "The pricing rate is saved.",
+      "form": {
+        "title": "Change a pricing rate",
+        "rate": "SDG per km",
+        "rateHint": "A whole amount from 0 to {{max}}.",
+        "per": "Per quantity",
+        "perHint": "How many {{unit}} the rate is for: a whole number from 1 to {{max}}."
+      },
+      "history": {
+        "title": "Rate changes",
+        "empty": "No changes yet.",
+        "date": "Date",
+        "by": "Changed by",
+        "change": "Change"
+      },
+      "fields": {
+        "ratePerKm": "Rate per km",
+        "perQuantity": "Per quantity"
       }
     }
   },

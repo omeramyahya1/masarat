@@ -24,6 +24,7 @@ import GovtSearchBar from './GovtSearchBar'
 import ReportsPanel from './ReportsPanel'
 import SettingsPanel from './SettingsPanel'
 import TaxSettings from './TaxSettings'
+import PricingRates from './PricingRates'
 import { api } from '@amd/api-client'
 
 type Section = 'overview' | 'reports' | 'activity' | 'taxes' | 'settings' | 'users'
@@ -133,7 +134,10 @@ function GovtWorkspace(): React.JSX.Element {
             ) : section === 'activity' ? (
               <ActivityPanel cities={reference?.cities ?? []} onOpenTrip={setOpenTrip} />
             ) : section === 'taxes' ? (
-              <TaxSettings />
+              <div className="flex flex-col gap-10">
+                <TaxSettings />
+                <PricingRates />
+              </div>
             ) : section === 'settings' ? (
               <SettingsPanel />
             ) : (

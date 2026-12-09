@@ -1,0 +1,34 @@
+# systemd timers for the backups (copy both units to /etc/systemd/system, then
+# `systemctl enable --now amd-backup-full.timer amd-backup-diff.timer`). In the quiet hours, after
+# the 01:00 aggregation, before the archive job finishes (05:00): the backup reads while they write
+# little.
+#
+# /etc/systemd/system/amd-backup-full.service
+#   [Unit]
+#   Description=AMD Postgres full backup (both repositories)
+#   [Service]
+#   Type=oneshot
+#   User=postgres
+#   ExecStart=/usr/bin/pgbackrest --stanza=amd --type=full --repo=1 backup
+#   ExecStart=/usr/bin/pgbackrest --stanza=amd --type=full --repo=2 backup
+#
+# /etc/systemd/system/amd-backup-full.timer
+#   [Timer]
+#   OnCalendar=Fri *-*-* 02:00 Africa/Khartoum
+#   Persistent=true
+#   [Install]
+#   WantedBy=timers.target
+#
+# /etc/systemd/system/amd-backup-diff.service
+#   [Service]
+#   Type=oneshot
+#   User=postgres
+#   ExecStart=/usr/bin/pgbackrest --stanza=amd --type=diff --repo=1 backup
+#   ExecStart=/usr/bin/pgbackrest --stanza=amd --type=diff --repo=2 backup
+#
+# /etc/systemd/system/amd-backup-diff.timer
+#   [Timer]
+#   OnCalendar=Sat..Thu *-*-* 02:00 Africa/Khartoum
+#   Persistent=true
+#   [Install]
+#   WantedBy=timers.target

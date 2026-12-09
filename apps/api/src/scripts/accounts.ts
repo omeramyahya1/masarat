@@ -220,6 +220,81 @@ export async function resetPassword(
   })
 }
 
+// Replacing the holder of a one-person role (the government admin, the platform admin, the
+// developer), in production too: the holder confirmed by the operator (`holderId`) is moved off
+// the role (to a government agent's role, which gives an ops account no permissions) and disabled,
+// keeping their history (charge changes, decisions, the fee's log point to them), and every
+// session of theirs ends; the new holder is created with a temporary password. All in one
+// transaction: nothing changes unless the new account is made. The new username and phone must be
+// free (the old holder keeps theirs).
+export async function replaceHolder(
+  role: SingleHolderRole,
+  holderId: number,
+  input: AccountDetails
+): Promise<
+  | { ok: true; replaced: string; username: string; password: string }
+  | { ok: false; message: string }
+> {
+  const cleaned = cleanDetails(input)
+  if (!cleaned.ok) return { ok: false, message: `Not replaced: ${cleaned.message}` }
+  const { username, phone, fullName } = cleaned.details
+  const db = getDb()
+  const [usernameClash] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.username, username))
+    .limit(1)
+  if (usernameClash) return { ok: false, message: 'Not replaced: username_taken' }
+  const [phoneClash] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.phone, phone))
+    .limit(1)
+  if (phoneClash) return { ok: false, message: 'Not replaced: phone_taken' }
+  const roleRows = await db
+    .select({ id: roles.id, key: roles.key })
+    .from(roles)
+    .where(and(isNull(roles.companyId), inArray(roles.key, [role, 'govt_agent'])))
+  const roleId = roleRows.find((r) => r.key === role)?.id
+  const parkingRoleId = roleRows.find((r) => r.key === 'govt_agent')?.id
+  if (!roleId || !parkingRoleId) return { ok: false, message: 'A role is missing: run db:migrate' }
+
+  const password = temporaryPassword()
+  const passwordHash = await hashPassword(password)
+  try {
+    return await db.transaction(async (tx) => {
+      const [holder] = await tx
+        .select({ id: users.id, username: users.username, kind: users.kind })
+        .from(users)
+        .where(and(eq(users.id, holderId), eq(users.roleId, roleId)))
+        .for('update')
+      if (!holder) {
+        return { ok: false as const, message: `That account no longer holds the ${role} role` }
+      }
+      await tx
+        .update(users)
+        .set({ roleId: parkingRoleId, disabledAt: new Date() })
+        .where(eq(users.id, holder.id))
+      await tx.delete(sessions).where(eq(sessions.userId, holder.id))
+      await tx.insert(users).values({
+        kind: holder.kind,
+        roleId,
+        username,
+        fullName,
+        phone,
+        passwordHash,
+        mustChangePassword: true
+      })
+      return { ok: true as const, replaced: holder.username, username, password }
+    })
+  } catch (error) {
+    if (isPhoneConflict(error)) return { ok: false, message: 'Not replaced: phone_taken' }
+    if (isUniqueViolation(error, 'users_username_unique'))
+      return { ok: false, message: 'Not replaced: username_taken' }
+    throw error
+  }
+}
+
 // The accounts to remove changed after the operator confirmed the list
 export class RestoreChanged extends Error {
   constructor(readonly toRemove: string[]) {

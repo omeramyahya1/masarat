@@ -5,7 +5,7 @@
 //
 // The account gets a temporary password, which its owner replaces at their first login.
 // In production (APP_ENV=production) it is only created when nobody holds the role, and refused
-// otherwise: replacing that person means taking the role from them by hand first (CLAUDE.md). In
+// otherwise: replacing that person is user:replace (scripts/replaceUser.ts). In
 // development it only updates: the holder gets the given username, phone and name, a new temporary
 // password, is enabled again and is signed out everywhere. A development database gets its accounts
 // from the demo data (DEMO_MODE=true), or accounts:restore-trial.
@@ -97,8 +97,8 @@ export async function createOrUpdateSingleAccount(
     return {
       ok: false,
       message:
-        `A ${account.label} already exists (${existing.username}). There can only be one: take ` +
-        'the role from them by hand first (CLAUDE.md shows the SQL), then run this again.'
+        `A ${account.label} already exists (${existing.username}). There can only be one: ` +
+        'replace them with user:replace.'
     }
   }
 

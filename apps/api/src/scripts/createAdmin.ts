@@ -4,7 +4,7 @@
 // creates the other government accounts from the Government portal (Users).
 //
 // In production (APP_ENV=production, which deployment uses) it only creates the admin when there
-// is none: replacing the admin means removing the current one by hand first (docs/deployment). In
+// is none: replacing the admin is user:replace (scripts/replaceUser.ts). In
 // development it upserts (see singleAccount.ts).
 import { config } from '../config'
 import { closeDb } from '../db'

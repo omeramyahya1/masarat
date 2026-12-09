@@ -361,7 +361,8 @@
       "invalid_review": "Choose a reason and write a note of up to 500 characters.",
       "invalid_month": "Pick a month that has started.",
       "invalid_rate": "Enter a whole amount per km from 0 to 1,000,000 SDG, per a whole quantity from 1 to 100,000.",
-      "rate_not_found": "This pricing rate could not be found."
+      "rate_not_found": "This pricing rate could not be found.",
+      "bill_expired": "This bill expired at midnight: E-Sali cleared it. Generate a new bill ID."
     },
     "groupSummary": "{{count}} vehicles",
     "list": {
@@ -712,7 +713,8 @@
       "copied": "Copied",
       "refresh": "Refresh status",
       "notPaid": "Not paid yet. The trip stays pending until the payment is confirmed.",
-      "issuedAt": "Issued {{date}}"
+      "issuedAt": "Issued {{date}}",
+      "validUntil": "Pay before {{date}}: E-Sali clears unpaid bills at midnight."
     },
     "paid": {
       "title": "Tax paid",
@@ -734,6 +736,16 @@
     "revoked": {
       "title": "Clearance revoked",
       "body": "The tax was paid, but the government revoked the receipt and the manifest. They are no longer valid."
+    },
+    "expired": {
+      "label": "Bill expired",
+      "body": "E-Sali cleared this unpaid bill at midnight ({{date}}). Generate a new bill ID to pay; it's priced at the current taxes and fees.",
+      "govtBody": "The bill expired unpaid at midnight ({{date}}); the company hasn't generated a new one yet.",
+      "generate": "Generate a new bill ID"
+    },
+    "earlier": {
+      "title": "Earlier bills (expired unpaid)",
+      "expiredAt": "Expired {{date}}"
     }
   },
   "certificate": {

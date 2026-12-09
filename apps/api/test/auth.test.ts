@@ -237,8 +237,8 @@ describe('sign-up and profile', () => {
       })
     )
     expect(taken).toMatchObject({ status: 409, body: { ok: false, error: 'username_taken' } })
-    // The government's three fixed roles, the platform's two and the company's three
-    expect(await getDb().$count(roles)).toBe(3 + 2 + 3)
+    // The government's four fixed roles, the platform's two and the company's three
+    expect(await getDb().$count(roles)).toBe(4 + 2 + 3)
 
     const profile = await b.call('PATCH', '/auth/profile', {
       fullName: 'Renamed',
@@ -432,7 +432,7 @@ describe('government users', () => {
     ).toBe('admin_exists')
     // …and isn't offered when creating or changing an account
     const offered = (await b.call('GET', '/govt/users/roles')).body.data as { key: string }[]
-    expect(offered.map((r) => r.key)).toEqual(['govt_supervisor', 'govt_agent'])
+    expect(offered.map((r) => r.key)).toEqual(['govt_supervisor', 'govt_agent', 'govt_officer'])
     // A company's role can't be given to a government user
     const companyRoles = await getDb().select().from(roles).where(eq(roles.key, 'company_admin'))
     for (const role of companyRoles) {

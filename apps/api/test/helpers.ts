@@ -58,6 +58,7 @@ export type AccountRole =
   | 'govt_admin'
   | 'govt_supervisor'
   | 'govt_agent'
+  | 'govt_officer'
   | 'ops_admin'
   | 'ops_dev'
 

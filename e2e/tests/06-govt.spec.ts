@@ -1,7 +1,16 @@
 import { expect, test } from '@playwright/test'
 import postgres from 'postgres'
 import { E2E } from '../env'
-import { ACCOUNTS, URLS, apiAs, authorizedTrip, exportText, logIn, openSection } from './support'
+import {
+  ACCOUNTS,
+  URLS,
+  apiAs,
+  authorizedTrip,
+  english,
+  exportText,
+  logIn,
+  openSection
+} from './support'
 
 test.describe('Government', () => {
   test('GOV-01 the dashboard opens on the last 30 days', async ({ page }) => {
@@ -130,6 +139,38 @@ test.describe('The verify page', () => {
     // The verify page opens in Arabic (an officer may have no language cookie)
     await expect(page.getByRole('heading', { name: 'منفيست ساري' })).toBeVisible()
     await expect(page.getByText('E2E Sender')).toHaveCount(0)
+  })
+
+  test('VER-05 a checkpoint officer signs in from the verify page and sees the full manifest', async ({
+    page
+  }) => {
+    const owner = await apiAs(ACCOUNTS.owner)
+    const id = await authorizedTrip(owner)
+    const [{ token, number }] =
+      await db`select qr_token as token, manifest_no as number from certificates where manifest_id = ${id}`
+    await english(page)
+    await page.goto(`${URLS.site}/verify/${token}`)
+    await page.getByRole('link', { name: /Checkpoint officer\? Sign in/ }).click()
+    await page.locator('input[autocomplete=username]').fill('ministry.officer')
+    await page.locator('input[autocomplete=current-password]').fill('govt2026')
+    await page.locator('button[type=submit]').click()
+    await page.waitForURL(`${URLS.site}/verify/${token}`)
+    await expect(page.getByRole('heading', { name: 'Receipt and manifest' })).toBeVisible()
+    // The manifest's own content, which the public page never shows
+    await expect(page.getByText('E2E Sender').first()).toBeVisible()
+    await expect(page.getByText(number).first()).toBeVisible()
+  })
+
+  test('VER-06 the officer opens a manifest by its number', async ({ page }) => {
+    const owner = await apiAs(ACCOUNTS.owner)
+    const id = await authorizedTrip(owner)
+    const [{ number }] =
+      await db`select manifest_no as number from certificates where manifest_id = ${id}`
+    await logIn(page, { username: 'ministry.officer', password: 'govt2026' }, URLS.govt)
+    await expect(page.getByRole('heading', { name: 'Check a manifest' })).toBeVisible()
+    await page.getByRole('textbox', { name: 'Manifest or receipt number' }).fill(number)
+    await page.getByRole('button', { name: 'Open' }).click()
+    await expect(page.getByText('E2E Sender').first()).toBeVisible()
   })
 
   test('VER-02 an unknown code', async ({ page }) => {

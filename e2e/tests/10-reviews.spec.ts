@@ -108,6 +108,7 @@ test.describe('Review: reports, revocation and cancellation', () => {
     await page.goto(`${URLS.site}/verify/${await tokenOf(id)}`)
     await expect(page.getByRole('heading', { name: 'Revoked manifest' })).toBeVisible()
     await expect(page.getByText(/not cleared to travel/)).toBeVisible()
+    await expect(page.getByText(/nearest Taxation office/)).toBeVisible()
   })
 
   test('REV-05 the company sees the revocation and the message, not the report or reason', async ({
@@ -129,6 +130,8 @@ test.describe('Review: reports, revocation and cancellation', () => {
     await openCompanyTrip(page, id)
     await expect(page.getByText('Clearance revoked').first()).toBeVisible()
     await expect(page.getByText('E2E message to the company')).toBeVisible()
+    // Where to dispute it
+    await expect(page.getByText(/nearest Taxation office/).first()).toBeVisible()
     await expect(page.getByText('E2E supervisor reason')).toHaveCount(0)
     await expect(page.getByText('E2E agent note')).toHaveCount(0)
     await expect(

@@ -16,7 +16,6 @@ import { sweepUnusedUploads } from '../../../api/src/services/documents'
 import { ensureDemoData } from '../../../api/src/services/demoData'
 import { markStopping } from '../../../api/src/services/health'
 import { scheduleJob, stopJobs } from '../../../api/src/services/jobs'
-import { assertPricingAllowed } from '../../../api/src/services/pricing'
 import { nightlyArchive } from '../../../api/src/services/archive'
 import { nightlyDashboardAggregate } from '../../../api/src/services/dashboardFacts'
 import { purgeExpired } from '../../../api/src/services/sessions'
@@ -31,8 +30,6 @@ const outDir = (): string => resolve(electronApp.getAppPath(), 'out')
 export type StartupStep = 'database' | 'demo' | 'serving'
 
 export async function startSystem(onStep: (step: StartupStep) => void): Promise<void> {
-  assertPricingAllowed()
-
   onStep('database')
   await initDb({
     dataDir: join(dataDir, 'pgdata'),

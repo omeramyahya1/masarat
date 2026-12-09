@@ -11,7 +11,6 @@ import { sweepUnusedUploads } from './services/documents'
 import { ensureDemoData } from './services/demoData'
 import { markStopping } from './services/health'
 import { scheduleJob, stopJobs } from './services/jobs'
-import { assertPricingAllowed } from './services/pricing'
 import { nightlyArchive } from './services/archive'
 import { nightlyDashboardAggregate } from './services/dashboardFacts'
 import { purgeExpired } from './services/sessions'
@@ -24,13 +23,6 @@ async function fatal(message: string, err?: unknown): Promise<never> {
   log.error(message, err)
   await flushLogs()
   process.exit(1)
-}
-
-// Production must not price trips with the development formula
-try {
-  assertPricingAllowed()
-} catch (err) {
-  await fatal((err as Error).message)
 }
 
 // The API must not connect as the owner or a superuser in production

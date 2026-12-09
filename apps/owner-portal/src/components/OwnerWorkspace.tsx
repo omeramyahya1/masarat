@@ -78,10 +78,11 @@ function OwnerWorkspace({
   const can = useCan()
   const sections = SECTIONS.filter((s) => s.needs === null || can(s.needs))
   const [section, setSection] = useState<Section>(sections[0].id)
-  // Profile opened at its Verification card, with the form to send the documents again
-  const [verificationOpen, setVerificationOpen] = useState(false)
+  // Profile opened at its Verification card, with the form to send the documents again: each
+  // request (a number) opens it afresh, even when Profile is already showing
+  const [verificationRequest, setVerificationRequest] = useState(0)
   const openVerification = (): void => {
-    setVerificationOpen(true)
+    setVerificationRequest((n) => n + 1)
     setSection('profile')
   }
   // Cached and shared with the sections (lib/queries.ts); a branch saved in Branches refreshes them
@@ -100,7 +101,7 @@ function OwnerWorkspace({
         sections={sections.map(({ id }) => ({ id, label: t(`owner.${id}`), icon: ICONS[id] }))}
         value={section}
         onChange={(next) => {
-          setVerificationOpen(false)
+          setVerificationRequest(0)
           setSection(next)
         }}
       />
@@ -124,10 +125,10 @@ function OwnerWorkspace({
             <SupportPanel />
           ) : section === 'profile' ? (
             <ProfilePanel
-              key={verificationOpen ? 'verification' : 'profile'}
+              key={verificationRequest}
               user={user}
               onUserChange={onUserChange}
-              verificationOpen={verificationOpen}
+              verificationOpen={verificationRequest > 0}
             />
           ) : (
             <TripsPanel

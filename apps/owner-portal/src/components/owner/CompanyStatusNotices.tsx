@@ -60,8 +60,14 @@ function CompanyStatusNotices({
   // Asks again while the company waits for its decision
   useEffect(() => {
     if (!waiting) return
+    // Answers from a state that has moved on (cleaned up, or overtaken by a newer request) are
+    // dropped, so a late one can't put back an older status
+    let active = true
+    let latest = 0
     const refresh = (): void => {
+      const asked = ++latest
       void api.auth.getSession().then((fresh) => {
+        if (!active || asked !== latest) return
         if (
           fresh?.company &&
           (fresh.company.status !== company?.status ||
@@ -73,6 +79,7 @@ function CompanyStatusNotices({
     const timer = setInterval(refresh, POLL_MS)
     window.addEventListener('focus', refresh)
     return () => {
+      active = false
       clearInterval(timer)
       window.removeEventListener('focus', refresh)
     }
@@ -80,9 +87,11 @@ function CompanyStatusNotices({
 
   // The approval, said once: shown as soon as the account says so, and the server told that this
   // member has seen it (the account then stops saying it)
-  const [announced, setAnnounced] = useState(false)
-  if (user.approvalNotice && !announced) {
-    setAnnounced(true)
+  // The decision announced (its time): a later approval, after a TIN change, is announced too
+  const [announced, setAnnounced] = useState<number | null>(null)
+  const decidedAt = company?.reviewedAt ?? null
+  if (user.approvalNotice && announced !== decidedAt) {
+    setAnnounced(decidedAt)
     setToast(true)
   }
   useEffect(() => {

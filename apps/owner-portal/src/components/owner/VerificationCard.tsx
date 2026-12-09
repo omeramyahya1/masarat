@@ -87,9 +87,14 @@ function VerificationCard({
       )
       if (!mounted.current) return
       if (!result.ok) return fail(result.error)
-      await queryClient.invalidateQueries({ queryKey: queryKeys.verification })
-      const refreshed = await api.auth.getSession()
-      if (refreshed && mounted.current) onUserChange(refreshed)
+      // Sent: a failure to refresh what's shown afterwards doesn't make it a failure
+      void queryClient.invalidateQueries({ queryKey: queryKeys.verification })
+      try {
+        const refreshed = await api.auth.getSession()
+        if (refreshed && mounted.current) onUserChange(refreshed)
+      } catch {
+        // The banner catches up on its next check
+      }
       setOpen(false)
       setDraft(EMPTY_VERIFICATION)
       setSent(true)

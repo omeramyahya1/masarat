@@ -59,7 +59,11 @@ trip and its change log, `ops.fee`; `services/opsFee.ts`), the monthly revenue s
 (`ops.statements`, `services/revenueStatement.ts`, on the export queue): `POST /ops/statements` (202;
 `invalid_month` for a month not started), `GET /ops/statements/current`, `GET /ops/statements/:id`,
 `GET /ops/statements/:id/file` and `DELETE /ops/statements/:id`, and `GET /ops/system` (the
-developer's status page, `ops.system`, `services/opsSystem.ts`).
+developer's status page, `ops.system`, `services/opsSystem.ts`), `GET /ops/tickets` and
+`POST /ops/tickets/:id/resolve` (the companies' support tickets, `ops.support`, `services/support.ts`).
+
+Support (`routes/support.ts`, company accounts only, any member): `GET /support/tickets` (their own,
+newest first) and `POST /support/tickets` (2 in 10 minutes, 5 open at most).
 
 Public: `GET /verify/:token`, what a manifest's QR code opens (rate-limited per IP).
 

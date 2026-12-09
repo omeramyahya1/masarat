@@ -8,6 +8,7 @@ import {
   dashboardRequestSchema,
   exportSchema,
   govtSearchQuerySchema,
+  pricingRateSchema,
   settingsSchema
 } from '@amd/shared/schemas'
 import { config } from '../config'
@@ -34,6 +35,7 @@ import { objectStore } from '../services/storage'
 import { searchTrips } from '../services/govtTrips'
 import { latestBills, latestTrips } from '../services/govtActivity'
 import { createCharge, getChargesView, updateCharge } from '../services/charges'
+import { getPricingView, updatePricingRate } from '../services/pricingRates'
 import { cancelTrip } from '../services/reviews'
 import { getSettings, updateSettings } from '../services/settings'
 import { getReferenceData } from '../services/trips'
@@ -43,6 +45,8 @@ import { download, exportId } from '../http/exports'
 import { requireKind, requirePermission, requireUser } from '../http/middleware'
 import { body, doc, query } from '../http/validate'
 import { sendTrip } from './reports'
+import { rateLimit } from '../http/rateLimit'
+import { checkpointView, tripIdByNumber, tripIdByToken } from '../services/checkpoint'
 
 const G = 'Government'
 
@@ -131,6 +135,24 @@ export const govtRoutes = new Hono<AppEnv>()
       return await sendFile(c, id === null ? undefined : await findOwnedDocumentFile(null, id))
     }
   )
+  // A checkpoint officer opens a manifest online, from its QR code or its number
+  // (services/checkpoint.ts); rate-limited like the public verify page
+  .get(
+    '/checkpoint/token/:token',
+    doc(G, 'A manifest online, by its QR code'),
+    requirePermission('govt.checkpoint'),
+    rateLimit('checkpoint', () => config.verifyRateLimit, 60 * 1000),
+    async (c) =>
+      send(c, await checkpointView(await tripIdByToken(c.req.param('token')), c.get('user')!.id))
+  )
+  .get(
+    '/checkpoint/number/:number',
+    doc(G, 'A manifest online, by its MNF-, PSG- or MSR- number'),
+    requirePermission('govt.checkpoint'),
+    rateLimit('checkpoint', () => config.verifyRateLimit, 60 * 1000),
+    async (c) =>
+      send(c, await checkpointView(await tripIdByNumber(c.req.param('number')), c.get('user')!.id))
+  )
   // A supervisor cancels a trip whose bill isn't paid yet (services/reviews.ts)
   .post(
     '/trips/:id/cancel',
@@ -178,6 +200,18 @@ export const govtRoutes = new Hono<AppEnv>()
       if (id === null) return fail(c, 'charge_not_found')
       return send(c, await updateCharge(c.get('user')!.id, id, c.req.valid('json')))
     }
+  )
+  // The pricing rates (per km per ton, liter or seat): each change is logged under the admin
+  .get('/pricing', doc(G, 'Pricing rates'), requirePermission('govt.charges'), async (c) =>
+    send(c, { ok: true, data: await getPricingView() })
+  )
+  .put(
+    '/pricing/:code',
+    doc(G, 'Change a pricing rate'),
+    requirePermission('govt.charges'),
+    body(pricingRateSchema),
+    async (c) =>
+      send(c, await updatePricingRate(c.get('user')!.id, c.req.param('code'), c.req.valid('json')))
   )
   // Exports are prepared by the export worker (src/exportWorker.ts), queued in Redis: queue one,
   // follow it, then download its file (kept an hour). One at a time per account.

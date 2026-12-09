@@ -4,13 +4,15 @@
 // deletes only them and what hangs off them.
 import { randomBytes } from 'crypto'
 import { log } from '../log'
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import {
   archive,
   branches,
   certificates,
   cities,
   companies,
+  companyDocuments,
+  companyReviews,
   drivers,
   esaliSimBills,
   tripDecisions,
@@ -26,6 +28,7 @@ import {
   tripViews,
   payments,
   roles,
+  supportTickets,
   users,
   vehicles
 } from '../db'
@@ -39,6 +42,7 @@ import {
 import type { PassengerRecord } from '@amd/shared/passengers'
 import {
   DEMO_COMPANIES,
+  DEMO_PENDING_COMPANY,
   DEMO_GOVT_ACCOUNTS,
   DEMO_OPS_ACCOUNTS,
   type DemoCompany
@@ -54,9 +58,10 @@ import {
 import { hashPassword, phoneTaken } from './auth'
 import { listCharges } from './charges'
 import { createCompany } from './companies'
+import { insertReview, storeCompanyFiles } from './companyReviews'
 import { pricing } from './pricing'
 import { config } from '../config'
-import { certificateNoFor, manifestNoFor, validUntilFor } from './billing'
+import { billExpiresAt, certificateNoFor, manifestNoFor, validUntilFor } from './billing'
 import { removeStoredObjects } from './documents'
 import { personKey, upsertPeople } from './trips'
 import { isSummaryStale, markSummaryStale, rebuildDailyRevenue } from './dailyRevenue'
@@ -407,7 +412,8 @@ async function createDemoCompany(def: DemoCompany): Promise<SeedCompany | null> 
       name: def.name,
       address: def.address,
       tin: def.tin,
-      isDemo: true
+      isDemo: true,
+      status: 'approved'
     })
     const roleIds = new Map(
       (await tx.select().from(roles).where(eq(roles.companyId, company.id))).map((role) => [
@@ -509,6 +515,94 @@ async function createGovtAccounts(): Promise<void> {
   }
 }
 
+// A one-page PDF with a few lines of ASCII text, standing in for a scanned document
+export function samplePdf(lines: readonly string[]): Uint8Array {
+  const escape = (text: string): string => text.replace(/[\\()]/g, (c) => `\\${c}`)
+  const stream = [
+    'BT /F1 18 Tf 72 760 Td',
+    ...lines.map((line, i) => `${i === 0 ? '' : '0 -28 Td '}(${escape(line)}) Tj`),
+    'ET'
+  ].join('\n')
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
+  ]
+  let pdf = '%PDF-1.4\n'
+  const offsets: number[] = []
+  objects.forEach((body, i) => {
+    offsets.push(pdf.length)
+    pdf += `${i + 1} 0 obj\n${body}\nendobj\n`
+  })
+  const xref = pdf.length
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
+  pdf += offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return new TextEncoder().encode(pdf)
+}
+
+// The company that has just signed up and waits for approval: its admin, and a pending review
+// with two sample documents. Skipped when its username or phone is someone else's.
+async function createPendingDemoCompany(): Promise<void> {
+  const def = DEMO_PENDING_COMPANY
+  const db = getDb()
+  const [taken] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(or(eq(users.username, def.admin.username), eq(users.phone, def.admin.phone)))
+    .limit(1)
+  if (taken) return
+  const passwordHash = await hashPassword(def.admin.password)
+  const stored = await storeCompanyFiles({
+    owner_id: {
+      name: 'national-id.pdf',
+      bytes: samplePdf(['SAMPLE - Demo national ID', def.admin.fullName, def.idNumber])
+    },
+    tax_certificate: {
+      name: 'tax-registration-certificate.pdf',
+      bytes: samplePdf(['SAMPLE - Certificate of tax registration', def.name, `TIN ${def.tin}`])
+    }
+  })
+  if (!stored.ok) throw new Error(`Demo documents refused: ${stored.error}`)
+  try {
+    await db.transaction(async (tx) => {
+      const { company, adminRoleId } = await createCompany(tx, {
+        name: def.name,
+        address: def.address,
+        tin: def.tin,
+        isDemo: true,
+        status: 'pending'
+      })
+      const [admin] = await tx
+        .insert(users)
+        .values({
+          kind: 'company',
+          companyId: company.id,
+          roleId: adminRoleId,
+          username: def.admin.username,
+          passwordHash,
+          fullName: def.admin.fullName,
+          phone: def.admin.phone,
+          isDemo: true
+        })
+        .returning({ id: users.id })
+      await insertReview(tx, {
+        companyId: company.id,
+        submittedBy: admin.id,
+        tin: def.tin,
+        idType: def.idType,
+        idNumber: def.idNumber,
+        files: stored.data
+      })
+    })
+  } catch (err) {
+    await removeStoredObjects(stored.data.map((f) => f.storedName))
+    throw err
+  }
+}
+
 async function seedCompanies(): Promise<void> {
   try {
     // Companies first, outside the trips' transaction: hashing the passwords takes a while
@@ -517,6 +611,7 @@ async function seedCompanies(): Promise<void> {
       const company = await createDemoCompany(def)
       if (company) seeded.push(company)
     }
+    await createPendingDemoCompany()
     if (seeded.length > 0) await seedTrips(seeded)
   } catch (err) {
     // Don't leave empty demo companies behind, or the next startup would skip seeding. Only this
@@ -841,10 +936,14 @@ async function seedTrips(seeded: SeedCompany[]): Promise<void> {
         const paid = status === 'certified'
         const billId = uniqueBillId(billedAt)
         const paymentRef = paid ? uniqueRef() : null
+        // E-Sali cleared an unpaid bill at the midnight after it was issued: only today's are
+        // still payable
+        const expiresAt = billExpiresAt(billedAt)
+        const billStatus = paid ? 'paid' : expiresAt.getTime() <= Date.now() ? 'expired' : 'pending'
         simBillRows.push({
           billId,
           amount: taxAmount,
-          status: paid ? 'paid' : 'pending',
+          status: billStatus,
           paymentRef,
           paidAt: paid ? paidAt : null,
           createdAt: billedAt,
@@ -854,12 +953,13 @@ async function seedTrips(seeded: SeedCompany[]): Promise<void> {
           manifestId,
           billId,
           amount: taxAmount,
-          status: paid ? 'paid' : 'pending',
+          status: billStatus,
           bank: paid ? 'E-Sali' : null,
           paymentRef,
           paidAt: paid ? paidAt : null,
           createdAt: billedAt,
-          updatedAt: paid ? paidAt : billedAt
+          updatedAt: paid ? paidAt : billedAt,
+          expiresAt
         })
         if (!paid) continue
 
@@ -1060,10 +1160,14 @@ async function seedTrips(seeded: SeedCompany[]): Promise<void> {
         const paid = status === 'certified'
         const billId = uniqueBillId(billedAt)
         const paymentRef = paid ? uniqueRef() : null
+        // E-Sali cleared an unpaid bill at the midnight after it was issued: only today's are
+        // still payable
+        const expiresAt = billExpiresAt(billedAt)
+        const billStatus = paid ? 'paid' : expiresAt.getTime() <= Date.now() ? 'expired' : 'pending'
         simBillRows.push({
           billId,
           amount: taxAmount,
-          status: paid ? 'paid' : 'pending',
+          status: billStatus,
           paymentRef,
           paidAt: paid ? paidAt : null,
           createdAt: billedAt,
@@ -1073,12 +1177,13 @@ async function seedTrips(seeded: SeedCompany[]): Promise<void> {
           manifestId,
           billId,
           amount: taxAmount,
-          status: paid ? 'paid' : 'pending',
+          status: billStatus,
           bank: paid ? 'E-Sali' : null,
           paymentRef,
           paidAt: paid ? paidAt : null,
           createdAt: billedAt,
-          updatedAt: paid ? paidAt : billedAt
+          updatedAt: paid ? paidAt : billedAt,
+          expiresAt
         })
         if (!paid) continue
         certificateRows.push({
@@ -1190,6 +1295,15 @@ async function deleteDemoCompanies(): Promise<void> {
       await tx.delete(t.payments).where(inArray(t.payments.manifestId, ids))
       await tx.delete(t.manifests).where(inArray(t.manifests.vehicleId, demoVehicles))
     }
+    // Their verification reviews and documents (files removed below), and their support tickets
+    attached.push(
+      ...(await tx
+        .delete(companyDocuments)
+        .where(inArray(companyDocuments.companyId, companyIds))
+        .returning({ key: companyDocuments.storedName }))
+    )
+    await tx.delete(companyReviews).where(inArray(companyReviews.companyId, companyIds))
+    await tx.delete(supportTickets).where(inArray(supportTickets.companyId, companyIds))
     await tx.delete(tripTemplates).where(inArray(tripTemplates.companyId, companyIds))
     await tx.delete(vehicles).where(inArray(vehicles.companyId, companyIds))
     await tx.delete(drivers).where(inArray(drivers.companyId, companyIds))
@@ -1227,6 +1341,11 @@ export async function ensureDemoData(): Promise<void> {
       await seedCompanies()
     }
     if (await isSummaryStale()) await rebuildDailyRevenue()
+    // A database seeded before company approvals existed gets its pending company too. It's an
+    // extra for the demo: a failure (the object store unreachable) is logged, not fatal
+    await createPendingDemoCompany().catch((err) =>
+      log.error('Seeding the demo company awaiting approval failed', err)
+    )
     await createGovtAccounts()
   })
 }

@@ -16,6 +16,7 @@
     "ops:create-user": "bun src/scripts/createOpsUser.ts",
     "user:create": "bun src/scripts/createUser.ts",
     "user:reset-password": "bun src/scripts/resetPassword.ts",
+    "user:replace": "bun src/scripts/replaceUser.ts",
     "accounts:restore-trial": "bun src/scripts/restoreTrialAccounts.ts",
     "load:seed": "bun src/scripts/loadSeed.ts",
     "storage:migrate": "bun src/scripts/moveDocumentsToStorage.ts",

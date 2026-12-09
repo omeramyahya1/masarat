@@ -1,7 +1,16 @@
 import { expect, test } from '@playwright/test'
 import postgres from 'postgres'
 import { E2E } from '../env'
-import { ACCOUNTS, URLS, apiAs, authorizedTrip, exportText, logIn, openSection } from './support'
+import {
+  ACCOUNTS,
+  URLS,
+  apiAs,
+  authorizedTrip,
+  english,
+  exportText,
+  logIn,
+  openSection
+} from './support'
 
 test.describe('Government', () => {
   test('GOV-01 the dashboard opens on the last 30 days', async ({ page }) => {
@@ -132,6 +141,38 @@ test.describe('The verify page', () => {
     await expect(page.getByText('E2E Sender')).toHaveCount(0)
   })
 
+  test('VER-05 a checkpoint officer signs in from the verify page and sees the full manifest', async ({
+    page
+  }) => {
+    const owner = await apiAs(ACCOUNTS.owner)
+    const id = await authorizedTrip(owner)
+    const [{ token, number }] =
+      await db`select qr_token as token, manifest_no as number from certificates where manifest_id = ${id}`
+    await english(page)
+    await page.goto(`${URLS.site}/verify/${token}`)
+    await page.getByRole('link', { name: /Checkpoint officer\? Sign in/ }).click()
+    await page.locator('input[autocomplete=username]').fill('ministry.officer')
+    await page.locator('input[autocomplete=current-password]').fill('govt2026')
+    await page.locator('button[type=submit]').click()
+    await page.waitForURL(`${URLS.site}/verify/${token}`)
+    await expect(page.getByRole('heading', { name: 'Receipt and manifest' })).toBeVisible()
+    // The manifest's own content, which the public page never shows
+    await expect(page.getByRole('cell', { name: 'E2E Sender' }).first()).toBeVisible()
+    await expect(page.getByText(number).first()).toBeVisible()
+  })
+
+  test('VER-06 the officer opens a manifest by its number', async ({ page }) => {
+    const owner = await apiAs(ACCOUNTS.owner)
+    const id = await authorizedTrip(owner)
+    const [{ number }] =
+      await db`select manifest_no as number from certificates where manifest_id = ${id}`
+    await logIn(page, { username: 'ministry.officer', password: 'govt2026' }, URLS.govt)
+    await expect(page.getByRole('heading', { name: 'Check a manifest' })).toBeVisible()
+    await page.getByRole('textbox', { name: 'Manifest or receipt number' }).fill(number)
+    await page.getByRole('button', { name: 'Open' }).click()
+    await expect(page.getByRole('cell', { name: 'E2E Sender' }).first()).toBeVisible()
+  })
+
   test('VER-02 an unknown code', async ({ page }) => {
     await page.goto(`${URLS.site}/verify/${'0'.repeat(32)}`)
     await expect(page.getByText(/No manifest found|لم يُعثر/).first()).toBeVisible()
@@ -142,5 +183,23 @@ test.describe('The verify page', () => {
       select qr_token as token from all_certificates where valid_until < now() limit 1`
     await page.goto(`${URLS.site}/verify/${token}`)
     await expect(page.getByText(/Expired manifest|منتهي/).first()).toBeVisible()
+  })
+
+  test('GOV-13 the admin changes a pricing rate; it is logged', async ({ page }) => {
+    try {
+      await logIn(page, ACCOUNTS.govtAdmin, URLS.govt)
+      await openSection(page, 'Taxes and fees')
+      await expect(page.getByRole('heading', { name: 'Pricing rates' })).toBeVisible()
+      await page.getByRole('button', { name: 'Change the rate for General cargo' }).click()
+      await page.getByRole('textbox', { name: 'SDG per km' }).fill('2100')
+      await page.getByRole('button', { name: 'Save' }).click()
+      await expect(page.getByText('The pricing rate is saved.')).toBeVisible()
+      const history = page.locator('section').filter({ hasText: 'Rate changes' }).last()
+      await expect(history.getByText('Rate per km').first()).toBeVisible()
+    } finally {
+      // Back to the seeded rate for the other scenarios
+      const govt = await apiAs(ACCOUNTS.govtAdmin, URLS.govt)
+      await govt.put('/govt/pricing/general_cargo', { data: { ratePerKm: 2000, perQuantity: 1 } })
+    }
   })
 })

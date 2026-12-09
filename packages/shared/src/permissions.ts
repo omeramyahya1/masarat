@@ -44,7 +44,12 @@ export const GOVT_PERMISSIONS = [
   // isn't paid yet
   'govt.reports.review',
   // The Activity section: the latest trips and bills of every company, without revenue figures
-  'govt.activity'
+  'govt.activity',
+  // Company approvals: a new company's (or a changed TIN's) documents, approved or declined
+  'govt.companies.review',
+  // At a checkpoint: a manifest's receipt and full manifest online (driver, cargo or passengers),
+  // opened from its QR code or its number
+  'govt.checkpoint'
 ] as const
 export type GovtPermission = (typeof GOVT_PERMISSIONS)[number]
 
@@ -57,7 +62,9 @@ export const OPS_PERMISSIONS = [
   // The monthly statement of AMD's fees, for settling with the Ministry of Finance
   'ops.statements',
   // The system's technical health: sessions, the database, Redis, jobs
-  'ops.system'
+  'ops.system',
+  // The companies' support tickets: read and resolve them
+  'ops.support'
 ] as const
 export type OpsPermission = (typeof OPS_PERMISSIONS)[number]
 
@@ -125,14 +132,20 @@ export const BUILTIN_ROLE_KEYS = [
   'govt_admin',
   'govt_supervisor',
   'govt_agent',
+  'govt_officer',
   'ops_admin',
   'ops_dev'
 ] as const
 export type BuiltinRoleKey = (typeof BUILTIN_ROLE_KEYS)[number]
 
 export const COMPANY_ROLE_KEYS = ['company_admin', 'clerk', 'accountant'] as const
-// Highest first: the admin, the supervisor (reviews reports), the agent
-export const GOVT_ROLE_KEYS = ['govt_admin', 'govt_supervisor', 'govt_agent'] as const
+// Highest first: the admin, the supervisor (reviews reports), the agent, the checkpoint officer
+export const GOVT_ROLE_KEYS = [
+  'govt_admin',
+  'govt_supervisor',
+  'govt_agent',
+  'govt_officer'
+] as const
 export type GovtRoleKey = (typeof GOVT_ROLE_KEYS)[number]
 // The platform's two accounts, one of each (migration 0020): the platform admin and the developer
 export const OPS_ROLE_KEYS = ['ops_admin', 'ops_dev'] as const
@@ -154,6 +167,7 @@ export const LOCKED_ROLE_KEYS: readonly BuiltinRoleKey[] = [
   'govt_admin',
   'govt_supervisor',
   'govt_agent',
+  'govt_officer',
   'ops_admin',
   'ops_dev'
 ]
@@ -181,7 +195,13 @@ export const BUILTIN_ROLES: Record<
   govt_supervisor: {
     kind: 'govt',
     scope: 'company',
-    permissions: ['govt.search', 'govt.activity', 'govt.reports.create', 'govt.reports.review']
+    permissions: [
+      'govt.search',
+      'govt.activity',
+      'govt.reports.create',
+      'govt.reports.review',
+      'govt.companies.review'
+    ]
   },
   // Checks clearances: finds a trip, views it read-only and reports it
   govt_agent: {
@@ -189,14 +209,17 @@ export const BUILTIN_ROLES: Record<
     scope: 'company',
     permissions: ['govt.search', 'govt.activity', 'govt.reports.create']
   },
+  // At a checkpoint: opens a manifest online from its QR code (signed in) or its number, nothing
+  // else
+  govt_officer: { kind: 'govt', scope: 'company', permissions: ['govt.checkpoint'] },
   // The platform admin: AMD's business figures, the manifest fee and the settlement statement
   ops_admin: {
     kind: 'ops',
     scope: 'company',
     permissions: ['ops.business', 'ops.fee', 'ops.statements']
   },
-  // The developer: the system's technical health only, no business figures
-  ops_dev: { kind: 'ops', scope: 'company', permissions: ['ops.system'] }
+  // The developer: the system's technical health and the support tickets, no business figures
+  ops_dev: { kind: 'ops', scope: 'company', permissions: ['ops.system', 'ops.support'] }
 }
 
 export const isBuiltinRoleKey = (value: unknown): value is BuiltinRoleKey =>

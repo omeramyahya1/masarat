@@ -4,7 +4,14 @@
 // (packages/shared/src/permissions.ts).
 import { Hono } from 'hono'
 import { isStatementMonth } from '@amd/shared/ops'
-import { manifestFeeSchema, opsFiguresQuerySchema, statementSchema } from '@amd/shared/schemas'
+import {
+  manifestFeeSchema,
+  opsFiguresQuerySchema,
+  resolveTicketSchema,
+  statementSchema,
+  ticketListQuerySchema
+} from '@amd/shared/schemas'
+import { listTickets, resolveTicket } from '../services/support'
 import {
   cancelExport,
   exportFile,
@@ -16,7 +23,7 @@ import { opsOverview, opsReference, opsTrips } from '../services/opsFigures'
 import { manifestFeeView, updateManifestFee } from '../services/opsFee'
 import { opsSystem } from '../services/opsSystem'
 import { objectStore } from '../services/storage'
-import { fail, send, type AppEnv } from '../http/context'
+import { fail, idParam, send, type AppEnv } from '../http/context'
 import { download, exportId } from '../http/exports'
 import { requireKind, requirePermission, requireUser } from '../http/middleware'
 import { body, doc, query } from '../http/validate'
@@ -124,4 +131,23 @@ export const opsRoutes = new Hono<AppEnv>()
     doc(O, "Sessions, the database, Redis, the export queue and the jobs' last runs"),
     requirePermission('ops.system'),
     async (c) => send(c, { ok: true, data: await opsSystem() })
+  )
+  // --- The developer: the companies' support tickets ---
+  .get(
+    '/tickets',
+    doc(O, 'Support tickets, newest first (paged, by status)'),
+    requirePermission('ops.support'),
+    query(ticketListQuerySchema),
+    async (c) => send(c, { ok: true, data: await listTickets(c.req.valid('query')) })
+  )
+  .post(
+    '/tickets/:id/resolve',
+    doc(O, 'Resolve a ticket with a note the member reads'),
+    requirePermission('ops.support'),
+    body(resolveTicketSchema),
+    async (c) => {
+      const id = idParam(c)
+      if (id === null) return fail(c, 'ticket_not_found')
+      return send(c, await resolveTicket(id, c.get('user')!.id, c.req.valid('json')))
+    }
   )

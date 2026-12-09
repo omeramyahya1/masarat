@@ -36,7 +36,58 @@ export function estimateRoadKm(origin: Point, destination: Point): number {
 
 // What pricing_rates holds a rate for: each cargo type, and a passenger seat
 export const PRICING_CODES = [...CARGO_TYPES, 'passenger'] as const
+export type PricingCode = (typeof PRICING_CODES)[number]
 export const RATE_UNITS = QUANTITY_UNITS
+export const PASSENGER_RATE_CODE = 'passenger'
+
+// The pricing rates, as the government admin sets them (services/pricingRates.ts): SDG per km per
+// `perQuantity` of the unit (tons or liters) for a cargo type, or per km per seat for a ticket. The
+// unit is fixed per code; a ticket is always per one seat.
+export const MAX_RATE_PER_KM = 1_000_000
+export const MAX_PER_QUANTITY = 100_000
+
+export interface PricingRateRecord {
+  code: PricingCode
+  ratePerKm: number
+  unit: (typeof RATE_UNITS)[number]
+  perQuantity: number
+}
+
+export interface PricingRateInput {
+  ratePerKm: number
+  perQuantity: number
+}
+
+// A rate in range: whole SDG per km from 0, per a whole quantity from 1 (a seat is always 1)
+export const isPricingRateInput = (code: PricingCode, input: PricingRateInput): boolean =>
+  Number.isInteger(input.ratePerKm) &&
+  input.ratePerKm >= 0 &&
+  input.ratePerKm <= MAX_RATE_PER_KM &&
+  Number.isInteger(input.perQuantity) &&
+  input.perQuantity >= 1 &&
+  input.perQuantity <= MAX_PER_QUANTITY &&
+  (code !== PASSENGER_RATE_CODE || input.perQuantity === 1)
+
+// What can change about a rate; each change is logged (pricing_changes)
+export const PRICING_FIELDS = ['ratePerKm', 'perQuantity'] as const
+export type PricingField = (typeof PRICING_FIELDS)[number]
+
+export interface PricingChange {
+  code: PricingCode
+  field: PricingField
+  oldValue: number
+  newValue: number
+  // The government user's full name
+  changedBy: string
+  changedAt: number
+}
+
+export interface PricingView {
+  // Cargo types in the reference data's order, then the ticket rate
+  rates: PricingRateRecord[]
+  // Newest first
+  history: PricingChange[]
+}
 
 // A passenger ticket: ratePerKm per seat × distance, in whole SDG
 export const calculateTicketPrice = (ratePerKm: number, distanceKm: number): number =>
@@ -89,8 +140,9 @@ export type TripCategory = (typeof TRIP_CATEGORIES)[number]
 export const BUILTIN_CHARGE_CODES = ['vat', 'business_profit', 'locality', 'manifest_fee'] as const
 
 // The charges AMD itself sets, not the government: the manifest fee (رسوم المنفيست) is the
-// platform's. The government sees it as a fixed fee on every bill but can't change it; only the
-// platform admin can, from ops.amd.gov.sd (services/opsFee.ts)
+// platform's: a percentage of the trip cost (2% by default) or a fixed amount. The government sees
+// it on every bill but can't change it; only the platform admin can, from ops.amd.gov.sd
+// (services/opsFee.ts)
 export const PLATFORM_CHARGE_CODES: readonly string[] = ['manifest_fee']
 export const MANIFEST_FEE_CODE = 'manifest_fee'
 export const isPlatformCharge = (charge: Pick<ChargeRecord, 'code'>): boolean =>
@@ -161,6 +213,24 @@ export const isChargeValue = (kind: ChargeKind, value: unknown): value is number
   value >= 0 &&
   value <= (kind === 'percent' ? MAX_TAX_BPS : MAX_FEE)
 
+// A value as typed: a percentage ("17", "12.5", up to 2 decimals) stored as basis points, or a
+// whole amount in SDG; null when it isn't one in range
+export function parseChargeValue(kind: ChargeKind, text: string): number | null {
+  const trimmed = text.trim()
+  if (trimmed === '') return null
+  if (kind === 'percent') {
+    if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null
+    const bps = Math.round(Number(trimmed) * 100)
+    return isChargeValue(kind, bps) ? bps : null
+  }
+  const amount = Number(trimmed)
+  return isChargeValue(kind, amount) ? amount : null
+}
+
+// A stored value back as the form shows it ("" when not charged)
+export const chargeValueText = (kind: ChargeKind, value: number | null): string =>
+  value === null ? '' : kind === 'percent' ? String(value / 100) : String(value)
+
 // What can change about a charge; each change is logged
 export const CHARGE_FIELDS = [
   'created',
@@ -168,7 +238,9 @@ export const CHARGE_FIELDS = [
   'nameAr',
   'cargoValue',
   'passengerValue',
-  'active'
+  'active',
+  // Only the manifest fee's kind changes (by the platform admin, services/opsFee.ts)
+  'kind'
 ] as const
 export type ChargeField = (typeof CHARGE_FIELDS)[number]
 
@@ -183,6 +255,9 @@ export interface ChargeChange {
   field: ChargeField
   oldValue: string | null
   newValue: string | null
+  // The kinds the old and new values were in (a value field only; null for a null value)
+  oldValueKind: ChargeKind | null
+  newValueKind: ChargeKind | null
   // Full name of the government user who made it; null when the platform made it (the manifest
   // fee, changed from ops.amd.gov.sd): the government sees "AMD platform", not who
   changedBy: string | null

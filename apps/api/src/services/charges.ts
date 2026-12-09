@@ -53,6 +53,8 @@ export async function getChargesView(db: Db = getDb()): Promise<ChargesView> {
       field: chargeChanges.field,
       oldValue: chargeChanges.oldValue,
       newValue: chargeChanges.newValue,
+      oldValueKind: chargeChanges.oldValueKind,
+      newValueKind: chargeChanges.newValueKind,
       changedBy: users.fullName,
       changerKind: users.kind,
       changedAt: chargeChanges.changedAt
@@ -169,14 +171,20 @@ export async function updateCharge(
     await tx.update(charges).set(checked.data).where(eq(charges.id, chargeId))
     const changedAt = new Date()
     await tx.insert(chargeChanges).values(
-      changed.map((field) => ({
-        chargeId,
-        field,
-        oldValue: asText(current[field]),
-        newValue: asText(checked.data[field]),
-        changedBy: userId,
-        changedAt
-      }))
+      changed.map((field) => {
+        // A government charge's kind never changes, so its values are all in that kind
+        const isValue = field === 'cargoValue' || field === 'passengerValue'
+        return {
+          chargeId,
+          field,
+          oldValue: asText(current[field]),
+          newValue: asText(checked.data[field]),
+          oldValueKind: isValue && current[field] !== null ? current.kind : null,
+          newValueKind: isValue && checked.data[field] !== null ? current.kind : null,
+          changedBy: userId,
+          changedAt
+        }
+      })
     )
     return { ok: true, data: null }
   })

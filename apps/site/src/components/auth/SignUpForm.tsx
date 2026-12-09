@@ -7,6 +7,13 @@ import {
   type AuthUser
 } from '@amd/shared/auth'
 import { FormError, PasswordField, SubmitButton, TextField } from '@amd/ui/components/auth/fields'
+import VerificationInputs from '@amd/ui/components/company/VerificationInputs'
+import {
+  EMPTY_VERIFICATION,
+  fileProblem,
+  type VerificationDraft
+} from '@amd/ui/components/company/verification'
+import { COMPANY_DOCUMENT_TYPES } from '@amd/shared/companyReview'
 import { useAuthSubmit } from '@amd/ui/components/auth/useAuthSubmit'
 import { fieldErrorsOf, useRevealErrors } from '@amd/ui/lib/formErrors'
 import { api } from '@amd/api-client'
@@ -33,6 +40,7 @@ const REQUIRED: (keyof FormState)[] = [
   'username',
   'phone',
   'companyName',
+  'tin',
   'password',
   'confirmPassword'
 ]
@@ -46,14 +54,17 @@ const ERROR_FIELDS = {
   weak_password: 'password',
   password_mismatch: 'confirmPassword',
   invalid_tin: 'tin',
+  tin_taken: 'tin',
   address_too_long: 'address'
 } as const
 
-// Signs up a transport company and its first member, the company admin. Government accounts
-// are created by a government admin.
+// Signs up a transport company and its first member, the company admin, with what the government
+// checks before the company can bill: its TIN, the applicant's ID and the two documents. Government
+// accounts are created by a government admin.
 function SignUpForm({ onAuthenticated }: SignUpFormProps): React.JSX.Element {
   const { t } = useTranslation()
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
+  const [verification, setVerification] = useState<VerificationDraft>(EMPTY_VERIFICATION)
   const { ref, reveal } = useRevealErrors<HTMLFormElement>()
   const { error, pending, setError, submit } = useAuthSubmit(onAuthenticated, reveal)
   const fieldError = fieldErrorsOf(error && t(`auth.errors.${error}`), error, ERROR_FIELDS, {
@@ -85,17 +96,40 @@ function SignUpForm({ onAuthenticated }: SignUpFormProps): React.JSX.Element {
     }
   })
 
+  // The ID and the documents: missing ones are marked once the member tried to submit
+  const missingId = error === 'missing_fields' && !verification.idNumber.trim()
+  const fileError = (docType: (typeof COMPANY_DOCUMENT_TYPES)[number]): string | null => {
+    const file = verification.files[docType]
+    if (!file) return error === 'missing_fields' ? t('common.required') : null
+    const problem = fileProblem(file)
+    return problem ? t(`auth.errors.${problem}`) : null
+  }
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
+    const { idDocument, taxCertificate } = {
+      idDocument: verification.files.owner_id,
+      taxCertificate: verification.files.tax_certificate
+    }
     if (
       !form.fullName.trim() ||
       !form.username.trim() ||
       !form.phone.trim() ||
       !form.companyName.trim() ||
+      !form.tin.trim() ||
+      !verification.idNumber.trim() ||
+      !idDocument ||
+      !taxCertificate ||
       !form.password ||
       !form.confirmPassword
     ) {
       setError('missing_fields')
+      reveal()
+      return
+    }
+    const problem = fileProblem(idDocument) ?? fileProblem(taxCertificate)
+    if (problem) {
+      setError(problem)
       reveal()
       return
     }
@@ -106,15 +140,20 @@ function SignUpForm({ onAuthenticated }: SignUpFormProps): React.JSX.Element {
     }
     const { fullName, username, phone, companyName, address, tin, password } = form
     void submit(() =>
-      api.auth.signUp({
-        fullName,
-        username,
-        phone,
-        companyName,
-        address,
-        tin,
-        password
-      })
+      api.auth.signUp(
+        {
+          fullName,
+          username,
+          phone,
+          companyName,
+          address,
+          tin,
+          idType: verification.idType,
+          idNumber: verification.idNumber,
+          password
+        },
+        { idDocument, taxCertificate }
+      )
     )
   }
 
@@ -162,10 +201,33 @@ function SignUpForm({ onAuthenticated }: SignUpFormProps): React.JSX.Element {
           maxLength={MAX_TIN_LENGTH}
           autoComplete="off"
           ltr
-          optional
           {...bind('tin')}
         />
       </div>
+      <fieldset className="flex flex-col gap-3 rounded-lg border border-stone-200 p-4">
+        <legend className="px-1 text-sm font-semibold text-stone-800">
+          {t('verification.title')}
+        </legend>
+        <p className="text-xs text-stone-500">{t('verification.signUpHint')}</p>
+        <VerificationInputs
+          value={verification}
+          onChange={(next) => {
+            setVerification(next)
+            if (error === 'invalid_id_number' || error === 'invalid_document') setError(null)
+          }}
+          idError={
+            missingId
+              ? t('common.required')
+              : error === 'invalid_id_number'
+                ? t('auth.errors.invalid_id_number')
+                : null
+          }
+          fileErrors={{
+            owner_id: fileError('owner_id'),
+            tax_certificate: fileError('tax_certificate')
+          }}
+        />
+      </fieldset>
       <PasswordField
         label={t('auth.fields.password')}
         hint={t('auth.fields.passwordHint', { min: PASSWORD_MIN_LENGTH })}

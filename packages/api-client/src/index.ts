@@ -59,7 +59,30 @@ import type {
 import type { AnalyticsFilters, DashboardView, CompanyOption } from '@amd/shared/analytics'
 import type { ExportInput, ExportJob, ExportRows } from '@amd/shared/exports'
 import type { SystemSettings } from '@amd/shared/settings'
-import type { ChargeInput, ChargesView } from '@amd/shared/tax'
+import type {
+  ApproveInput,
+  CompanyReviewDetails,
+  CompanyReviewListQuery,
+  CompanyReviewRecord,
+  CompanyReviewResult,
+  DeclineInput,
+  OwnVerification,
+  VerificationFields
+} from '@amd/shared/companyReview'
+import type {
+  ResolveTicketInput,
+  SupportResult,
+  TicketInput,
+  TicketListQuery,
+  TicketRecord
+} from '@amd/shared/support'
+import type {
+  ChargeInput,
+  ChargesView,
+  PricingCode,
+  PricingRateInput,
+  PricingView
+} from '@amd/shared/tax'
 import type {
   ManifestFeeInput,
   ManifestFeeView,
@@ -143,10 +166,18 @@ export interface MembersAPI {
 
 // The company's own administration
 export interface CompanyAPI {
-  // company.profile: the name, address and TIN printed on its manifests
+  // company.profile: the name and address printed on its manifests (the TIN changes only through
+  // a new review)
   update: (
     input: CompanyInput
   ) => Promise<{ ok: true; data: CompanyProfile } | { ok: false; error: AuthErrorCode }>
+  // Its verification: the status and the latest review (every member)
+  verification: () => Promise<CompanyReviewResult<OwnVerification>>
+  // company.profile: its documents again, after a decline or to change the TIN
+  submitVerification: (
+    fields: VerificationFields,
+    files: { idDocument: File; taxCertificate: File }
+  ) => Promise<CompanyReviewResult<null>>
   // Every member can list them
   branches: () => Promise<MemberResult<BranchRecord[]>>
   addBranch: (input: BranchInput) => Promise<MemberResult<BranchRecord>>
@@ -159,8 +190,24 @@ export interface CompanyAPI {
   members: MembersAPI
 }
 
+// Government portal → Company approvals (govt.companies.review)
+export interface CompanyReviewsAPI {
+  list: (query: CompanyReviewListQuery) => Promise<CompanyReviewResult<Page<CompanyReviewRecord>>>
+  get: (id: number) => Promise<CompanyReviewResult<CompanyReviewDetails>>
+  documentFile: (documentId: number) => Promise<FleetResult<DownloadedFile>>
+  approve: (id: number, input: ApproveInput) => Promise<CompanyReviewResult<CompanyReviewDetails>>
+  decline: (id: number, input: DeclineInput) => Promise<CompanyReviewResult<CompanyReviewDetails>>
+}
+
 export interface GovtAPI {
   users: MembersAPI
+  companyReviews: CompanyReviewsAPI
+  // A checkpoint officer: a manifest online (receipt and full manifest), by its QR code's token or
+  // its MNF-, PSG- or MSR- number
+  checkpoint: {
+    byToken: (token: string) => Promise<FleetResult<TripDetails>>
+    byNumber: (number: string) => Promise<FleetResult<TripDetails>>
+  }
   getReferenceData: () => Promise<FleetResult<TripReferenceData>>
   dashboard: (filters: AnalyticsFilters, view: DashboardView) => Promise<FleetResult<DashboardData>>
   // The dashboard in two parts the portal adds together (mergeDashboard): whole past days from the
@@ -198,6 +245,12 @@ export interface GovtAPI {
   // Each change is logged under the signed-in admin
   addCharge: (input: ChargeInput) => Promise<FleetResult<ChargesView>>
   updateCharge: (id: number, input: ChargeInput) => Promise<FleetResult<ChargesView>>
+  // The pricing rates and their change log (government admins); each change is logged
+  pricing: () => Promise<FleetResult<PricingView>>
+  updatePricingRate: (
+    code: PricingCode,
+    input: PricingRateInput
+  ) => Promise<FleetResult<PricingView>>
   // Demo only: rebuilds the seeded demo companies' data
   regenerateDemoData: () => Promise<FleetResult<null>>
   // Reports on issued clearances; each change answers the trip's page
@@ -245,6 +298,17 @@ export interface OpsAPI {
   statements: StatementsAPI
   // The developer's status page
   system: () => Promise<FleetResult<OpsSystem>>
+  // The developer: the companies' support tickets
+  tickets: (query: TicketListQuery) => Promise<SupportResult<Page<TicketRecord>>>
+  resolveTicket: (id: number, input: ResolveTicketInput) => Promise<SupportResult<TicketRecord>>
+}
+
+// A company member's support tickets, answered by AMD's developer
+export interface SupportAPI {
+  // Their own, newest first
+  list: () => Promise<SupportResult<TicketRecord[]>>
+  // 2 in 10 minutes, 5 open at most
+  send: (input: TicketInput) => Promise<SupportResult<TicketRecord>>
 }
 
 export interface StatementsAPI {
@@ -255,9 +319,18 @@ export interface StatementsAPI {
   file: (id: string) => Promise<FleetResult<DownloadedFile>>
 }
 
+// What sign-up uploads with its fields (multipart): the applicant's ID and the certificate of tax
+// registration, each a PDF, JPG or PNG of up to 20 MB
+export interface SignUpFiles {
+  idDocument: File
+  taxCertificate: File
+}
+
 export interface AuthAPI {
-  // Creates a company and signs in as its admin
-  signUp: (input: SignUpInput) => Promise<AuthResult>
+  // Creates a company (pending approval, with its two documents) and signs in as its admin
+  signUp: (input: SignUpInput, files: SignUpFiles) => Promise<AuthResult>
+  // The member saw that their company was approved
+  approvalSeen: () => Promise<{ ok: boolean }>
   logIn: (input: LogInInput) => Promise<AuthResult>
   logOut: () => Promise<void>
   // The signed-in user, or null
@@ -290,6 +363,7 @@ export interface AmdApi {
   documents: DocumentsAPI
   govt: GovtAPI
   ops: OpsAPI
+  support: SupportAPI
 }
 
 // api.amd.gov.sd in production; set per web app in its .env (VITE_API_URL)
@@ -355,6 +429,15 @@ async function file(path: string): Promise<FleetResult<DownloadedFile>> {
     : result
 }
 
+// A multipart body from text fields and files (the empty and missing fields left out)
+function formOf(values: Record<string, string | File | undefined | null>): FormData {
+  const form = new FormData()
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== undefined && value !== null && value !== '') form.set(key, value)
+  }
+  return form
+}
+
 // Query string from the set values; arrays and objects aren't used here
 function queryString(values: object): string {
   const params = new URLSearchParams()
@@ -410,7 +493,8 @@ const documents: DocumentsAPI = {
 }
 
 const auth: AuthAPI = {
-  signUp: (input) => request('POST', '/auth/signup', input),
+  signUp: (input, files) => request('POST', '/auth/signup', formOf({ ...input, ...files })),
+  approvalSeen: () => request('POST', '/auth/approval-seen'),
   logIn: (input) => request('POST', '/auth/login', input),
   logOut: async () => {
     await request('POST', '/auth/logout')
@@ -435,6 +519,9 @@ const membersAt = (base: string): MembersAPI => ({
 
 const company: CompanyAPI = {
   update: (input) => request('PUT', '/company', input),
+  verification: () => request('GET', '/company/verification'),
+  submitVerification: (fields, files) =>
+    request('POST', '/company/verification', formOf({ ...fields, ...files })),
   branches: () => request('GET', '/branches'),
   addBranch: (input) => request('POST', '/branches', input),
   updateBranch: (id, input) => request('PUT', `/branches/${id}`, input),
@@ -447,6 +534,18 @@ const company: CompanyAPI = {
 
 const govt: GovtAPI = {
   users: membersAt('/govt/users'),
+  checkpoint: {
+    byToken: (token) => request('GET', `/govt/checkpoint/token/${encodeURIComponent(token)}`),
+    byNumber: (number) =>
+      request('GET', `/govt/checkpoint/number/${encodeURIComponent(number.trim())}`)
+  },
+  companyReviews: {
+    list: (query) => request('GET', `/govt/company-reviews${queryString(query)}`),
+    get: (id) => request('GET', `/govt/company-reviews/${id}`),
+    documentFile: (id) => file(`/govt/company-reviews/documents/${id}/file`),
+    approve: (id, input) => request('POST', `/govt/company-reviews/${id}/approve`, input),
+    decline: (id, input) => request('POST', `/govt/company-reviews/${id}/decline`, input)
+  },
   getReferenceData: () => request('GET', '/govt/reference'),
   dashboard: (filters, view) => request('POST', '/govt/dashboard', { filters, view }),
   dashboardHistory: (filters, view) =>
@@ -483,6 +582,8 @@ const govt: GovtAPI = {
   charges: () => request('GET', '/govt/charges'),
   addCharge: (input) => request('POST', '/govt/charges', input),
   updateCharge: (id, input) => request('PUT', `/govt/charges/${id}`, input),
+  pricing: () => request('GET', '/govt/pricing'),
+  updatePricingRate: (code, input) => request('PUT', `/govt/pricing/${code}`, input),
   regenerateDemoData: () => request('POST', '/govt/demo/regenerate'),
   reports: {
     list: (query) => request('GET', `/govt/reports${queryString(query)}`),
@@ -506,7 +607,14 @@ const ops: OpsAPI = {
     cancel: (id) => request('DELETE', `/ops/statements/${id}`),
     file: (id) => file(`/ops/statements/${id}/file`)
   },
-  system: () => request('GET', '/ops/system')
+  system: () => request('GET', '/ops/system'),
+  tickets: (query) => request('GET', `/ops/tickets${queryString(query)}`),
+  resolveTicket: (id, input) => request('POST', `/ops/tickets/${id}/resolve`, input)
+}
+
+const support: SupportAPI = {
+  list: () => request('GET', '/support/tickets'),
+  send: (input) => request('POST', '/support/tickets', input)
 }
 
 const config: ConfigAPI = {
@@ -528,5 +636,6 @@ export const api: AmdApi = {
   billing,
   documents,
   govt,
-  ops
+  ops,
+  support
 }

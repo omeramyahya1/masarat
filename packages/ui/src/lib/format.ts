@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import type { CityRecord, ItemUnit, QuantityUnit } from '@amd/shared/fleet'
-import { MAX_TAX_BPS, type TaxLine } from '@amd/shared/tax'
+import { MAX_TAX_BPS, type ChargeKind, type TaxLine } from '@amd/shared/tax'
 import { PLATE_LETTERS_AR, formatPlate, parsePlate } from '@amd/shared/plate'
 import { toSudanDateTime } from '@amd/shared/settings'
 
@@ -31,6 +31,8 @@ export interface Formatters {
   percent: (ratio: number) => string
   // A tax percentage stored in basis points: 1700 -> "17%", 1250 -> "12.5%"
   taxRate: (bps: number) => string
+  // A tax or fee's value as stored: a percentage (basis points) or an amount in SDG
+  chargeValue: (kind: ChargeKind, value: number) => string
   // A bill line's label: "VAT (17%)", or just the name for a fixed fee
   // A tax or fee's name in the current language
   chargeName: (charge: Pick<TaxLine, 'name' | 'nameAr'>) => string
@@ -91,6 +93,10 @@ export function createFormatters(isArabic: boolean, t: TFunction): Formatters {
     compactCurrency: (amount) => t('common.currency', { amount: compactNumber(amount) }),
     percent: (ratio) => percentFormat.format(ratio),
     taxRate: (bps) => taxRateFormat.format(bps / MAX_TAX_BPS),
+    chargeValue: (kind, value) =>
+      kind === 'percent'
+        ? taxRateFormat.format(value / MAX_TAX_BPS)
+        : t('common.currency', { amount: number(value) }),
     chargeName: (charge) => (isArabic ? charge.nameAr : charge.name),
     taxLine: (line) => {
       const name = isArabic ? line.nameAr : line.name

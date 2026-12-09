@@ -162,6 +162,48 @@
       "when": 1796636962520,
       "tag": "0022_rename_to_amd",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796814366365,
+      "tag": "0023_manifest_fee_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796814750980,
+      "tag": "0024_pricing_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796815190712,
+      "tag": "0025_bill_expiry",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796816175904,
+      "tag": "0026_support_tickets",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796817263368,
+      "tag": "0027_company_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796818776028,
+      "tag": "0028_checkpoint_officer",
+      "breakpoints": true
     }
   ]
 }

@@ -5,7 +5,7 @@ import { certificates, getDb } from '../src/db'
 import { ensureDemoData } from '../src/services/demoData'
 import { verifyManifest } from '../src/services/verify'
 import { verifyUrl } from '@amd/shared/billing'
-import { browser, resetData } from './helpers'
+import { browser, resetData, signedIn } from './helpers'
 
 let token: string
 let validUntil: Date
@@ -92,5 +92,53 @@ describe('verify', () => {
       config.verifyRateLimit = 100_000
       await clear()
     }
+  })
+})
+
+describe('checkpoint officers', () => {
+  test('a signed-in officer opens the full manifest by its QR code or its number', async () => {
+    const officer = (await signedIn('checkpoint.one', 'govt_officer')).b
+    const me = (await officer.call('GET', '/auth/me')).body.user
+    expect(me.permissions).toEqual(['govt.checkpoint'])
+
+    const byToken = await officer.call('GET', `/govt/checkpoint/token/${token}`)
+    expect(byToken.status).toBe(200)
+    const details = byToken.body.data
+    expect(details.certificate.manifestNo).toMatch(/^(MNF|PSG)-/)
+    expect(details.payment.status).toBe('paid')
+    // The driver and the load, which the public page never shows; not the company's uploads
+    expect(details.trip.driverName).toBeTruthy()
+    expect(details.trip.documents).toEqual([])
+    expect(details.reports).toEqual([])
+
+    for (const number of [
+      details.certificate.manifestNo,
+      details.certificate.manifestNo.toLowerCase(),
+      details.certificate.certificateNo
+    ]) {
+      const byNumber = await officer.call('GET', `/govt/checkpoint/number/${number}`)
+      expect(byNumber.body.data?.trip.id).toBe(details.trip.id)
+    }
+    for (const path of [
+      '/govt/checkpoint/token/not-a-token',
+      `/govt/checkpoint/token/${'0'.repeat(32)}`,
+      '/govt/checkpoint/number/MNF-2026-999999',
+      '/govt/checkpoint/number/hello'
+    ]) {
+      expect((await officer.call('GET', path)).status).toBe(404)
+    }
+  })
+
+  test('an officer reaches nothing else, and only officers and the admin reach the checkpoint', async () => {
+    const officer = (await signedIn('checkpoint.two', 'govt_officer')).b
+    for (const path of ['/govt/search?query=nile', '/govt/activity/trips', '/govt/reports']) {
+      expect((await officer.call('GET', path)).status).toBe(403)
+    }
+    const agent = (await signedIn('checkpoint.agent', 'govt_agent')).b
+    const owner = (await signedIn('checkpoint.owner', 'company_admin')).b
+    for (const b of [agent, owner]) {
+      expect((await b.call('GET', `/govt/checkpoint/token/${token}`)).status).toBe(403)
+    }
+    expect((await browser().call('GET', `/govt/checkpoint/token/${token}`)).status).toBe(401)
   })
 })

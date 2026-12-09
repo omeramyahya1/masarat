@@ -32,6 +32,22 @@ import {
   type StatementLabelKey
 } from './ops'
 import { PAGE_SIZES, DEFAULT_PAGE_SIZE } from './paging'
+import {
+  COMPANY_STATUSES,
+  MAX_REVIEW_COMMENT,
+  type ApproveInput,
+  type CompanyReviewListQuery,
+  type DeclineInput
+} from './companyReview'
+import {
+  MAX_TICKET_MESSAGE,
+  MAX_TICKET_RESOLUTION,
+  MAX_TICKET_SUBJECT,
+  TICKET_STATUSES,
+  type ResolveTicketInput,
+  type TicketInput,
+  type TicketListQuery
+} from './support'
 import { COMPANY_PERMISSIONS, ROLE_SCOPES } from './permissions'
 import {
   REPORT_REASONS,
@@ -42,7 +58,7 @@ import {
   type ReportInput,
   type ReportListQuery
 } from './reviews'
-import { CHARGE_KINDS, TRIP_CATEGORIES } from './tax'
+import { CHARGE_KINDS, TRIP_CATEGORIES, type PricingRateInput } from './tax'
 
 // A schema whose parsed value is assignable to T
 const shape =
@@ -59,6 +75,7 @@ const nullableId = id.nullable()
 
 export const logInSchema = z.object({ username: text(100), password: text(256) })
 
+// Sign-up's fields, sent as a multipart form with its two files (the API adds them to the schema)
 export const signUpSchema = z.object({
   fullName: text(),
   username: text(100),
@@ -66,8 +83,25 @@ export const signUpSchema = z.object({
   phone: text(40),
   companyName: text(),
   address: text(500).optional(),
-  tin: text(60).optional()
+  tin: text(60),
+  idType: z.enum(ID_TYPES),
+  idNumber: text(40)
 })
+
+// A company's new verification (Profile → Verification), with the same two files
+export const verificationSchema = z.object({
+  tin: text(60),
+  idType: z.enum(ID_TYPES),
+  idNumber: text(40)
+})
+
+export const approveCompanySchema = shape<ApproveInput>()(
+  z.object({ comment: text(MAX_REVIEW_COMMENT).optional() })
+)
+
+export const declineCompanySchema = shape<DeclineInput>()(
+  z.object({ comment: text(MAX_REVIEW_COMMENT) })
+)
 
 export const changePasswordSchema = z.object({
   currentPassword: text(256),
@@ -305,10 +339,19 @@ export const chargeSchema = z.object({
   active: z.boolean()
 })
 
+// A pricing rate (pricingRates.ts): whole SDG per km per a whole quantity of its unit
+export const pricingRateSchema = shape<PricingRateInput>()(
+  z.object({
+    ratePerKm: z.number(),
+    perQuantity: z.number()
+  })
+)
+
 // --- Ops: the manifest fee (opsFee.ts) ----------------------------------------------------------
 
 export const manifestFeeSchema = shape<ManifestFeeInput>()(
   z.object({
+    kind: z.enum(CHARGE_KINDS),
     cargoValue: z.number().nullable(),
     passengerValue: z.number().nullable()
   })
@@ -358,6 +401,36 @@ export const cancelTripSchema = shape<CancelTripInput>()(
     reason: z.enum(REPORT_REASONS),
     note: reviewNote,
     companyNote: reviewNote.optional()
+  })
+)
+
+// --- Support tickets (support.ts) -----------------------------------------------------------------
+
+export const ticketSchema = shape<TicketInput>()(
+  z.object({
+    subject: text(MAX_TICKET_SUBJECT),
+    phone: text(40).nullable(),
+    message: text(MAX_TICKET_MESSAGE)
+  })
+)
+
+export const resolveTicketSchema = shape<ResolveTicketInput>()(
+  z.object({ note: text(MAX_TICKET_RESOLUTION) })
+)
+
+export const ticketListQuerySchema = shape<TicketListQuery>()(
+  z.object({
+    status: optionalQuery(z.enum(TICKET_STATUSES)),
+    page: optionalQuery(queryInt),
+    pageSize: optionalQuery(queryInt)
+  })
+)
+
+export const companyReviewListQuerySchema = shape<CompanyReviewListQuery>()(
+  z.object({
+    status: optionalQuery(z.enum(COMPANY_STATUSES)),
+    page: optionalQuery(queryInt),
+    pageSize: optionalQuery(queryInt)
   })
 )
 

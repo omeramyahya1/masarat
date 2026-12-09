@@ -1,10 +1,10 @@
-// What a trip costs before taxes and fees. The real pricing (how cargo and tickets are priced in
-// practice) isn't known yet, so development uses a formula: a rate per km for each cargo type
-// (pricing_rates, per its unit), and a rate per km per seat for a ticket. Production refuses to
-// start with it (assertPricingAllowed): a real PricingService has to replace FormulaPricing first.
+// What a trip costs before taxes and fees: a rate per km for each cargo type (pricing_rates, per
+// `per_quantity` of its unit) times the distance and the quantity, and a rate per km per seat for a
+// ticket. The government admin sets the rates (services/pricingRates.ts). The formula runs in
+// production too (the product owner's decision, December 2026); another way of pricing would be
+// another PricingService.
 import { asc } from 'drizzle-orm'
 import { getDb, pricingRates } from '../db'
-import { config } from '../config'
 import {
   CARGO_TYPES,
   type CargoItem,
@@ -17,8 +17,6 @@ type Db =
   Parameters<Parameters<ReturnType<typeof getDb>['transaction']>[0]>[0] | ReturnType<typeof getDb>
 
 export interface PricingService {
-  // The development formula, which production refuses
-  readonly isFormula: boolean
   // The cargo rates (for the form's preview, the item snapshots and the unit checks)
   cargoRates(db?: Db): Promise<CargoRateRecord[]>
   // Each item's cost, the total and the costliest type; null if an item's type has no rate
@@ -34,9 +32,7 @@ export interface PricingService {
 
 const isCargoType = (code: string): code is CargoType => CARGO_TYPES.includes(code as CargoType)
 
-class FormulaPricing implements PricingService {
-  readonly isFormula = true
-
+class RatePricing implements PricingService {
   async cargoRates(db: Db = getDb()): Promise<CargoRateRecord[]> {
     const rows = await db.select().from(pricingRates).orderBy(asc(pricingRates.id))
     return rows.flatMap((r) =>
@@ -64,14 +60,4 @@ class FormulaPricing implements PricingService {
   }
 }
 
-export const pricing: PricingService = new FormulaPricing()
-
-// Run at startup: in production, the development formula isn't an acceptable price
-export function assertPricingAllowed(service: PricingService = pricing): void {
-  if (config.appEnv === 'production' && service.isFormula) {
-    throw new Error(
-      'APP_ENV=production, but trips are still priced by the development formula. ' +
-        'Integrate the real pricing (a PricingService in services/pricing.ts) before running in production.'
-    )
-  }
-}
+export const pricing: PricingService = new RatePricing()

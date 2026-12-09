@@ -5,8 +5,9 @@
 // trips is the agency's decision (docs/deployment).
 //
 // A trip moves once it left more than HOT_DAYS ago (30) and is finished: authorized (certified),
-// revoked or cancelled, or a draft nobody has touched for HOT_DAYS. A billed trip waiting for
-// payment stays live until it's paid, and a trip with an open report until a supervisor decides
+// revoked or cancelled, a draft nobody has touched for HOT_DAYS, or a billed trip whose last bill
+// expired unpaid more than HOT_DAYS ago (services/billExpiry.ts). A bill waiting for payment keeps
+// its trip live until midnight, and a trip with an open report stays until a supervisor decides
 // (services/reviews.ts; reports and decisions point to the trip by id, so they follow it). Trips move in batches, each one transaction (copy, then delete), so a run
 // can stop anywhere and the next one carries on; the daily revenue summary isn't touched (it
 // already counts every paid trip). The job runs at night (ARCHIVE_HOURS), on one instance.
@@ -67,7 +68,12 @@ export async function archiveBatch(cutoff: Date): Promise<number> {
       SELECT id FROM manifests
       WHERE departure_at < ${cutoff.toISOString()}::timestamptz
         AND (status IN ('certified', 'revoked', 'cancelled')
-          OR (status = 'draft' AND updated_at < ${cutoff.toISOString()}::timestamptz))
+          OR (status = 'draft' AND updated_at < ${cutoff.toISOString()}::timestamptz)
+          -- Billed, but its last bill expired unpaid over HOT_DAYS ago and none came after it
+          OR (status = 'billed'
+            AND NOT EXISTS (SELECT 1 FROM payments p
+              WHERE p.manifest_id = manifests.id
+                AND (p.status <> 'expired' OR p.expires_at >= ${cutoff.toISOString()}::timestamptz))))
         AND NOT EXISTS (SELECT 1 FROM ${tripReports}
           WHERE ${tripReports.manifestId} = manifests.id AND ${tripReports.status} = 'open')
       ORDER BY id

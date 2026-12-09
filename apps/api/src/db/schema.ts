@@ -33,10 +33,13 @@ import {
   MAX_FEE,
   MAX_TAX_BPS,
   PRICING_CODES,
+  PRICING_FIELDS,
   RATE_UNITS,
   TRIP_CATEGORIES
 } from '@amd/shared/tax'
 import { ID_TYPES } from '@amd/shared/passengers'
+import { TICKET_STATUSES } from '@amd/shared/support'
+import { COMPANY_DOCUMENT_TYPES, COMPANY_STATUSES } from '@amd/shared/companyReview'
 import { DECISION_ACTIONS, REPORT_REASONS, REPORT_STATUSES } from '@amd/shared/reviews'
 import { BUILTIN_ROLE_KEYS, PERMISSIONS, ROLE_SCOPES, USER_KINDS } from '@amd/shared/permissions'
 
@@ -110,15 +113,32 @@ export const cities = pgTable(
 
 // A transport company (شركة النقل). Its name, address and TIN are printed on its manifests as the
 // carrier. Vehicles and drivers belong to the company; trips are booked at one of its branches.
-export const companies = pgTable('companies', {
-  id,
-  name: text('name').notNull(),
-  address: text('address'),
-  tin: text('tin'),
-  // Seeded demo companies (see services/demoData.ts); "Regenerate demo data" only touches these
-  isDemo: boolean('is_demo').notNull().default(false),
-  ...timestamps
-})
+//
+// A company is verified by the government (services/companyReviews.ts): `pending` until a
+// supervisor approves or declines its latest review (company_reviews). Only an approved company
+// generates bills. Its TIN is unique among the real companies.
+export const companies = pgTable(
+  'companies',
+  {
+    id,
+    name: text('name').notNull(),
+    address: text('address'),
+    tin: text('tin'),
+    status: text('status', { enum: COMPANY_STATUSES }).notNull().default('pending'),
+    // When its latest review was decided, and the supervisor's comment for the company
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    reviewComment: text('review_comment'),
+    // Seeded demo companies (see services/demoData.ts); "Regenerate demo data" only touches these
+    isDemo: boolean('is_demo').notNull().default(false),
+    ...timestamps
+  },
+  (t) => [
+    check('companies_status_check', sql`${t.status} IN (${inList(COMPANY_STATUSES)})`),
+    uniqueIndex('companies_tin_idx')
+      .on(t.tin)
+      .where(sql`NOT ${t.isDemo} AND ${t.tin} IS NOT NULL`)
+  ]
+)
 
 // Where a company sells tickets and books cargo: often a booth at a land port
 export const branches = pgTable(
@@ -204,6 +224,8 @@ export const users = pgTable(
     disabledAt: timestamp('disabled_at', { withTimezone: true }),
     // Set when an admin creates the account or resets its password
     mustChangePassword: boolean('must_change_password').notNull().default(false),
+    // When the member last saw their company's approval (the portal tells them once)
+    reviewSeenAt: timestamp('review_seen_at', { withTimezone: true }),
     ...timestamps
   },
   (t) => [
@@ -296,8 +318,9 @@ export const vehicles = pgTable(
   ]
 )
 
-// The development pricing formula's rates (services/pricing.ts): per km for each cargo type (per
-// `per_quantity` of its unit), and per km per seat for a passenger ticket
+// The pricing rates (services/pricing.ts): per km for each cargo type (per `per_quantity` of its
+// unit), and per km per seat for a passenger ticket. The government admin sets them
+// (services/pricingRates.ts); each change is logged in pricing_changes.
 export const pricingRates = pgTable(
   'pricing_rates',
   {
@@ -312,6 +335,121 @@ export const pricingRates = pgTable(
     check('pricing_rates_code_check', sql`${t.code} IN (${inList(PRICING_CODES)})`),
     check('pricing_rates_unit_check', sql`${t.unit} IN (${inList(RATE_UNITS)})`),
     check('pricing_rates_rate_check', sql`${t.ratePerKm} >= 0 AND ${t.perQuantity} > 0`)
+  ]
+)
+
+// A company's submissions for verification (services/companyReviews.ts): its TIN and its
+// applicant's ID number as sent, and the supervisor's decision. One pending review per company;
+// decided ones are its history, never deleted.
+export const companyReviews = pgTable(
+  'company_reviews',
+  {
+    id,
+    companyId: integer('company_id')
+      .notNull()
+      .references(() => companies.id, { onDelete: 'restrict' }),
+    status: text('status', { enum: COMPANY_STATUSES }).notNull().default('pending'),
+    tin: text('tin').notNull(),
+    idType: text('id_type', { enum: ID_TYPES }).notNull(),
+    // Normalized (normalizeIdNumber)
+    idNumber: text('id_number').notNull(),
+    submittedBy: integer('submitted_by')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    decidedBy: integer('decided_by').references(() => users.id, { onDelete: 'restrict' }),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    comment: text('comment'),
+    ...timestamps
+  },
+  (t) => [
+    uniqueIndex('company_reviews_one_pending_idx')
+      .on(t.companyId)
+      .where(sql`${t.status} = 'pending'`),
+    index('company_reviews_company_idx').on(t.companyId, t.createdAt),
+    // The supervisors' list by status
+    index('company_reviews_status_created_idx').on(t.status, t.createdAt),
+    check('company_reviews_status_check', sql`${t.status} IN (${inList(COMPANY_STATUSES)})`),
+    check('company_reviews_id_type_check', sql`${t.idType} IN (${inList(ID_TYPES)})`),
+    check(
+      'company_reviews_decided_check',
+      sql`(${t.status} = 'pending') = (${t.decidedAt} IS NULL)`
+    )
+  ]
+)
+
+// A review's files, in object storage under company-documents/<company id>/ (out of the trip
+// uploads' daily sweep)
+export const companyDocuments = pgTable(
+  'company_documents',
+  {
+    id,
+    reviewId: integer('review_id')
+      .notNull()
+      .references(() => companyReviews.id, { onDelete: 'restrict' }),
+    companyId: integer('company_id')
+      .notNull()
+      .references(() => companies.id, { onDelete: 'restrict' }),
+    docType: text('doc_type', { enum: COMPANY_DOCUMENT_TYPES }).notNull(),
+    fileName: text('file_name').notNull(),
+    storedName: text('stored_name').notNull(),
+    size: integer('size').notNull(),
+    ...timestamps
+  },
+  (t) => [
+    uniqueIndex('company_documents_review_type_idx').on(t.reviewId, t.docType),
+    check('company_documents_type_check', sql`${t.docType} IN (${inList(COMPANY_DOCUMENT_TYPES)})`)
+  ]
+)
+
+// Support tickets from company members (services/support.ts), resolved by AMD's developer. The
+// sender's username is kept as it was, so a renamed account's ticket still says who wrote it.
+export const supportTickets = pgTable(
+  'support_tickets',
+  {
+    id,
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    companyId: integer('company_id').references(() => companies.id, { onDelete: 'restrict' }),
+    username: text('username').notNull(),
+    subject: text('subject').notNull(),
+    phone: text('phone'),
+    message: text('message').notNull(),
+    status: text('status', { enum: TICKET_STATUSES }).notNull().default('open'),
+    resolvedBy: integer('resolved_by').references(() => users.id, { onDelete: 'restrict' }),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    resolutionNote: text('resolution_note'),
+    ...timestamps
+  },
+  (t) => [
+    // An account's tickets, newest first, and its recent ones (the rate limit)
+    index('support_tickets_user_created_idx').on(t.userId, t.createdAt),
+    // The developer's list by status
+    index('support_tickets_status_created_idx').on(t.status, t.createdAt),
+    check('support_tickets_status_check', sql`${t.status} IN (${inList(TICKET_STATUSES)})`),
+    check('support_tickets_resolved_check', sql`(${t.status} = 'open') = (${t.resolvedAt} IS NULL)`)
+  ]
+)
+
+// Audit log of the changes to the pricing rates: who changed which value, from what to what
+export const pricingChanges = pgTable(
+  'pricing_changes',
+  {
+    id,
+    rateId: integer('rate_id')
+      .notNull()
+      .references(() => pricingRates.id, { onDelete: 'restrict' }),
+    field: text('field', { enum: PRICING_FIELDS }).notNull(),
+    oldValue: integer('old_value').notNull(),
+    newValue: integer('new_value').notNull(),
+    changedBy: integer('changed_by')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    changedAt: timestamp('changed_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    check('pricing_changes_field_check', sql`${t.field} IN (${inList(PRICING_FIELDS)})`),
+    index('pricing_changes_changed_at_idx').on(t.changedAt)
   ]
 )
 
@@ -356,12 +494,23 @@ export const chargeChanges = pgTable(
     field: text('field', { enum: CHARGE_FIELDS }).notNull(),
     oldValue: text('old_value'),
     newValue: text('new_value'),
+    // The kinds a value field's old and new values were in (a percentage or an amount), so the
+    // history reads right after the manifest fee changes kind. Null on other fields, and for a
+    // value that's null (not charged).
+    oldValueKind: text('old_value_kind', { enum: CHARGE_KINDS }),
+    newValueKind: text('new_value_kind', { enum: CHARGE_KINDS }),
     changedBy: integer('changed_by')
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
     changedAt: timestamp('changed_at', { withTimezone: true }).notNull().defaultNow()
   },
-  (t) => [check('charge_changes_field_check', sql`${t.field} IN (${inList(CHARGE_FIELDS)})`)]
+  (t) => [
+    check('charge_changes_field_check', sql`${t.field} IN (${inList(CHARGE_FIELDS)})`),
+    check(
+      'charge_changes_value_kind_check',
+      sql`coalesce(${t.oldValueKind}, 'fixed') IN (${inList(CHARGE_KINDS)}) AND coalesce(${t.newValueKind}, 'fixed') IN (${inList(CHARGE_KINDS)})`
+    )
+  ]
 )
 
 // The trip tables: a trip (manifests) and what hangs off it. They exist twice, with the same
@@ -616,14 +765,16 @@ function defineTripTables(table: PgTableFn, id: typeof liveId) {
     (t) => [uniqueIndex('manifest_charges_manifest_code_idx').on(t.manifestId, t.code)]
   )
 
-  // One bill per manifest for the MVP. Amounts are whole SDG.
+  // A manifest's E-Sali bills. Amounts are whole SDG. E-Sali clears unpaid bill IDs at midnight,
+  // so a bill expires then (expires_at, services/billExpiry.ts) and the trip can be billed again:
+  // a trip has at most one bill that isn't expired (pending, paid or cancelled), and any number of
+  // expired ones, kept as its history.
   const payments = table(
     'payments',
     {
       id: id(),
       manifestId: integer('manifest_id')
         .notNull()
-        .unique()
         .references(() => manifests.id, { onDelete: 'restrict' }),
       billId: text('bill_id').notNull().unique(),
       amount: integer('amount').notNull(),
@@ -632,9 +783,21 @@ function defineTripTables(table: PgTableFn, id: typeof liveId) {
       bank: text('bank'),
       paymentRef: text('payment_ref').unique(),
       paidAt: timestamp('paid_at', { withTimezone: true }),
+      // The next midnight (Sudan time) after it was issued, when E-Sali clears it if it's unpaid
+      expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
       ...timestamps
     },
     (t) => [
+      // One current bill per trip; expired ones are its history
+      uniqueIndex('payments_manifest_current_idx')
+        .on(t.manifestId)
+        .where(sql`${t.status} <> 'expired'`),
+      // A trip's bills, newest first
+      index('payments_manifest_created_idx').on(t.manifestId, t.createdAt),
+      // Unpaid bills past their midnight (the expiry job)
+      index('payments_pending_expiry_idx')
+        .on(t.expiresAt)
+        .where(sql`${t.status} = 'pending'`),
       // Paid in a period (the dashboard, exports) and pending bills
       index('payments_status_paid_at_idx').on(t.status, t.paidAt),
       // Billed in a period (collection rate, exports)

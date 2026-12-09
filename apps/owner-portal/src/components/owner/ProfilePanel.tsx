@@ -17,6 +17,7 @@ import { useCan } from '@amd/ui/lib/account'
 import { useMountedRef } from '@amd/ui/lib/useMountedRef'
 import { fieldErrorsOf, isDirty, useRevealErrors } from '@amd/ui/lib/formErrors'
 import { api } from '@amd/api-client'
+import VerificationCard from './VerificationCard'
 
 const profileFrom = (user: AuthUser): ProfileInput => ({
   fullName: user.fullName,
@@ -147,7 +148,7 @@ function CompanyDetails({
   const fieldError = fieldErrorsOf(
     error && t(`auth.errors.${error}`),
     error,
-    { invalid_tin: 'tin', address_too_long: 'address' },
+    { invalid_tin: 'tin', tin_locked: 'tin', address_too_long: 'address' },
     { required: ['name'], empty: (field) => !form[field].trim(), text: t('common.required') }
   )
   const fail = (code: AuthErrorCode): void => {
@@ -214,12 +215,14 @@ function CompanyDetails({
           dir="auto"
           {...bind('address')}
         />
+        {/* The TIN changes only through a new review (Verification, below) */}
         <TextField
           label={t('auth.fields.tin')}
-          hint={t('auth.fields.tinHint')}
+          hint={t('profile.tinLocked')}
           maxLength={MAX_TIN_LENGTH}
           autoComplete="off"
           ltr
+          readOnly
           {...bind('tin')}
         />
       </fieldset>
@@ -242,10 +245,13 @@ function CompanyDetails({
 // The member's own details, and the company's details printed on its manifests as the carrier
 function ProfilePanel({
   user,
-  onUserChange
+  onUserChange,
+  verificationOpen = false
 }: {
   user: AuthUser
   onUserChange: (user: AuthUser) => void
+  // Opened from the popup that says the company was declined: the form to send again is open
+  verificationOpen?: boolean
 }): React.JSX.Element {
   const { t } = useTranslation()
   return (
@@ -256,6 +262,7 @@ function ProfilePanel({
       </div>
       <OwnDetails user={user} onUserChange={onUserChange} />
       <CompanyDetails user={user} onUserChange={onUserChange} />
+      <VerificationCard user={user} onUserChange={onUserChange} startOpen={verificationOpen} />
     </section>
   )
 }

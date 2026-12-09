@@ -1,0 +1,41 @@
+# systemd units for the backups: one service and one timer per backup type and repository, so a
+# failure on one repository (the local disk full, the second site down) never skips the other,
+# and each failure shows as its own failed unit. Copy them to /etc/systemd/system, then
+# `systemctl enable --now amd-backup-full@1.timer amd-backup-full@2.timer amd-backup-diff@1.timer
+# amd-backup-diff@2.timer`. In the quiet hours, after the 01:00 aggregation: the backup reads while
+# little is written. Check a schedule with `systemd-analyze calendar '…'`.
+#
+# /etc/systemd/system/amd-backup-full@.service   (%i is the repository: 1 or 2)
+#   [Unit]
+#   Description=AMD Postgres full backup to repository %i
+#   [Service]
+#   Type=oneshot
+#   User=postgres
+#   ExecStart=/usr/bin/pgbackrest --stanza=amd --type=full --repo=%i backup
+#
+# /etc/systemd/system/amd-backup-full@.timer
+#   [Unit]
+#   Description=Weekly full backup to repository %i (Fridays)
+#   [Timer]
+#   OnCalendar=Fri *-*-* 02:00 Africa/Khartoum
+#   Persistent=true
+#   [Install]
+#   WantedBy=timers.target
+#
+# /etc/systemd/system/amd-backup-diff@.service
+#   [Unit]
+#   Description=AMD Postgres differential backup to repository %i
+#   [Service]
+#   Type=oneshot
+#   User=postgres
+#   ExecStart=/usr/bin/pgbackrest --stanza=amd --type=diff --repo=%i backup
+#
+# /etc/systemd/system/amd-backup-diff@.timer
+#   [Unit]
+#   Description=Nightly differential backup to repository %i (every day but Friday)
+#   [Timer]
+#   # An explicit list: systemd's weekday ranges run Monday to Sunday, so "Sat..Thu" isn't one
+#   OnCalendar=Sat,Sun,Mon,Tue,Wed,Thu *-*-* 02:00 Africa/Khartoum
+#   Persistent=true
+#   [Install]
+#   WantedBy=timers.target

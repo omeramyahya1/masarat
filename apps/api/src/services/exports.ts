@@ -33,6 +33,7 @@ import {
   inArray,
   isNotNull,
   lt,
+  ne,
   or,
   sql,
   type SQL,
@@ -72,6 +73,10 @@ const {
   tripPassengers,
   payments
 } = tripViews
+
+// A trip's bill in the files: the one that isn't expired (a trip has at most one). Bills that
+// expired unpaid at midnight were never paid and aren't exported.
+const currentBill = and(eq(payments.manifestId, manifests.id), ne(payments.status, 'expired'))
 
 type Cell = string | number | Date | null
 type Row = Cell[]
@@ -126,7 +131,7 @@ async function* tripIdBatches(
     const rows: { id: number; departureAt: Date }[] = await db
       .select({ id: manifests.id, departureAt: manifests.departureAt })
       .from(manifests)
-      .leftJoin(payments, eq(payments.manifestId, manifests.id))
+      .leftJoin(payments, currentBill)
       .where(
         and(
           where,
@@ -152,7 +157,7 @@ async function countRows(db: AppDatabase, input: ExportInput, range: Range): Pro
   const trips = db
     .select({ id: manifests.id })
     .from(manifests)
-    .leftJoin(payments, eq(payments.manifestId, manifests.id))
+    .leftJoin(payments, currentBill)
     .where(tripSelection(input, range))
   const countIn = async (
     table: typeof manifestCargoItems | typeof tripPassengers | typeof manifestCharges
@@ -169,7 +174,7 @@ async function countRows(db: AppDatabase, input: ExportInput, range: Range): Pro
       const [row] = await db
         .select({ value: count() })
         .from(manifests)
-        .leftJoin(payments, eq(payments.manifestId, manifests.id))
+        .leftJoin(payments, currentBill)
         .where(
           and(
             tripSelection(input, range),
@@ -249,7 +254,7 @@ async function buildRows(
     .innerJoin(companies, eq(manifests.companyId, companies.id))
     .innerJoin(origin, eq(manifests.originCityId, origin.id))
     .innerJoin(destination, eq(manifests.destinationCityId, destination.id))
-    .leftJoin(payments, eq(payments.manifestId, manifests.id))
+    .leftJoin(payments, currentBill)
     .leftJoin(certificates, eq(certificates.manifestId, manifests.id))
     .where(inArray(manifests.id, ids))
     .orderBy(asc(manifests.departureAt), asc(manifests.id))

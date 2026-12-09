@@ -1,0 +1,9 @@
+# The Postgres settings continuous archiving needs (ALTER SYSTEM, or postgresql.conf). wal_level
+# and archive_mode take effect at a restart; archive_command and archive_timeout at a reload.
+wal_level = replica
+archive_mode = on
+archive_command = 'pgbackrest --stanza=amd archive-push %p'
+# A segment goes out at least every 5 minutes even when little is written: the most a restore
+# loses when this server is lost with its disk
+archive_timeout = 300
+max_wal_senders = 10

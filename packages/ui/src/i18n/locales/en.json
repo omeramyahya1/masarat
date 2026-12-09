@@ -76,10 +76,16 @@
       "wrong_password": "The current password is incorrect.",
       "same_password": "The new password must be different from the current one.",
       "password_change_required": "Please choose your own password first.",
-      "forbidden": "You don't have access to this.",
+      "forbidden": "You don't have permission to do this.",
       "invalid_phone": "Enter a Sudanese mobile number, e.g. 0912 345 678 or +249 91 234 5678.",
       "phone_taken": "Another account already uses this phone number.",
-      "invalid_request": "The request is incomplete or not in the expected form. Reload the page and try again."
+      "invalid_request": "The request is incomplete or not in the expected form. Reload the page and try again.",
+      "tin_taken": "Another company has registered this TIN. If it's yours, contact support.",
+      "tin_locked": "The TIN changes only through a new review: use Verification below.",
+      "invalid_id_number": "Enter a valid ID number: 11 digits for a national ID, 6 to 20 letters and digits for a passport.",
+      "invalid_document": "Attach a PDF, JPG or PNG file.",
+      "document_too_large": "Each file can be at most 20 MB.",
+      "review_pending": "Your documents are already waiting for review."
     },
     "demoAccounts": {
       "title": "Demo accounts",
@@ -136,7 +142,8 @@
     "time": "Time",
     "month": "Month",
     "year": "Year",
-    "timeOf": "{{field}}: time"
+    "timeOf": "{{field}}: time",
+    "close": "Close"
   },
   "units": {
     "short": {
@@ -226,7 +233,8 @@
     "team": "Team",
     "branches": "Branches",
     "roles": "Roles",
-    "templates": "Templates"
+    "templates": "Templates",
+    "support": "Support"
   },
   "profile": {
     "title": "Profile",
@@ -239,7 +247,8 @@
     "yourDetails": "Your details",
     "saveCompany": "Save company details",
     "companySaved": "Company details saved.",
-    "carrierReadOnly": "Only members allowed to edit the company's details can change these."
+    "carrierReadOnly": "Only members allowed to edit the company's details can change these.",
+    "tinLocked": "Changed only through a new review (Verification, below)."
   },
   "fleet": {
     "title": "Vehicles",
@@ -359,7 +368,11 @@
       "report_not_found": "Report not found.",
       "report_closed": "This report has already been decided.",
       "invalid_review": "Choose a reason and write a note of up to 500 characters.",
-      "invalid_month": "Pick a month that has started."
+      "invalid_month": "Pick a month that has started.",
+      "invalid_rate": "Enter a whole amount per km from 0 to 1,000,000 SDG, per a whole quantity from 1 to 100,000.",
+      "rate_not_found": "This pricing rate could not be found.",
+      "bill_expired": "This bill expired at midnight: E-Sali cleared it. Generate a new bill ID.",
+      "company_not_active": "Your company isn't approved yet: it can't generate bills."
     },
     "groupSummary": "{{count}} vehicles",
     "list": {
@@ -710,7 +723,8 @@
       "copied": "Copied",
       "refresh": "Refresh status",
       "notPaid": "Not paid yet. The trip stays pending until the payment is confirmed.",
-      "issuedAt": "Issued {{date}}"
+      "issuedAt": "Issued {{date}}",
+      "validUntil": "Pay before {{date}}: E-Sali clears unpaid bills at midnight."
     },
     "paid": {
       "title": "Tax paid",
@@ -732,6 +746,20 @@
     "revoked": {
       "title": "Clearance revoked",
       "body": "The tax was paid, but the government revoked the receipt and the manifest. They are no longer valid."
+    },
+    "expired": {
+      "label": "Bill expired",
+      "body": "E-Sali cleared this unpaid bill at midnight ({{date}}). Generate a new bill ID to pay; it's priced at the current taxes and fees.",
+      "govtBody": "The bill expired unpaid at midnight ({{date}}); the company hasn't generated a new one yet.",
+      "generate": "Generate a new bill ID"
+    },
+    "earlier": {
+      "title": "Earlier bills (expired unpaid)",
+      "expiredAt": "Expired {{date}}"
+    },
+    "notApproved": {
+      "pending": "Your company is awaiting the government's approval: you can generate bills once it's approved.",
+      "declined": "Your company's documents were declined: send them again from Profile → Verification to generate bills."
     }
   },
   "certificate": {
@@ -1003,9 +1031,10 @@
         "nameAr": "Arabic name",
         "cargoValue": "Cargo trips",
         "passengerValue": "Passenger trips",
-        "active": "On or off"
+        "active": "On or off",
+        "kind": "Type"
       },
-      "fixed": "Fixed fee",
+      "fixed": "AMD fee",
       "fixedHint": "Set by the AMD platform. It appears on every bill and can’t be changed here.",
       "search": "Search the taxes and fees",
       "noMatches": "No tax or fee matches this search."
@@ -1154,6 +1183,37 @@
       "empty": {
         "trips": "No trips booked recently.",
         "bills": "No bills issued recently."
+      }
+    },
+    "pricing": {
+      "title": "Pricing rates",
+      "subtitle": "What a trip costs before taxes and fees: a rate per km for each cargo category, per its tons or liters, and per seat for a passenger ticket. A change applies to drafts when they're saved and to bills generated from now on; bills already issued keep their cost.",
+      "columns": {
+        "type": "Category",
+        "rate": "Rate"
+      },
+      "rateText": "{{amount}} per km per {{per}}",
+      "ticketRateText": "{{amount}} per km per seat",
+      "edit": "Change the rate",
+      "editName": "Change the rate for {{name}}",
+      "saved": "The pricing rate is saved.",
+      "form": {
+        "title": "Change a pricing rate",
+        "rate": "SDG per km",
+        "rateHint": "A whole amount from 0 to {{max}}.",
+        "per": "Per quantity",
+        "perHint": "How many {{unit}} the rate is for: a whole number from 1 to {{max}}."
+      },
+      "history": {
+        "title": "Rate changes",
+        "empty": "No changes yet.",
+        "date": "Date",
+        "by": "Changed by",
+        "change": "Change"
+      },
+      "fields": {
+        "ratePerKm": "Rate per km",
+        "perQuantity": "Per quantity"
       }
     }
   },
@@ -1365,12 +1425,15 @@
       },
       "passengerCount": "{{seated}} passengers, {{infants}} infants",
       "revoked": "Revoked manifest",
-      "revokedOn": "Revoked on {{date}}. This vehicle is not cleared to travel.",
-      "revokedNoDate": "This vehicle is not cleared to travel.",
+      "revokedOn": "Revoked on {{date}}. This vehicle is not cleared to travel. For disputes and financial settlements, go to the nearest Taxation office.",
+      "revokedNoDate": "This vehicle is not cleared to travel. For disputes and financial settlements, go to the nearest Taxation office.",
       "underReview": {
         "title": "Reported — under review",
         "body": "The authorities are reviewing this manifest. It stays valid until they decide."
-      }
+      },
+      "officerSignIn": "Checkpoint officer? Sign in to see the full manifest",
+      "officerTitle": "Receipt and manifest",
+      "driver": "Driver"
     }
   },
   "members": {
@@ -1522,7 +1585,8 @@
     },
     "govt_supervisor": "Government supervisor",
     "ops_admin": "Platform admin",
-    "ops_dev": "Developer"
+    "ops_dev": "Developer",
+    "govt_officer": "Checkpoint officer"
   },
   "branches": {
     "title": "Branches",
@@ -1660,7 +1724,8 @@
       "by": "By {{name}}",
       "internalNote": "Internal note",
       "companyNote": "Message to the company",
-      "message": "Message from the government"
+      "message": "Message from the government",
+      "dispute": "For disputes and financial settlements, go to the nearest Taxation office."
     },
     "dialog": {
       "report": {
@@ -1723,7 +1788,8 @@
       "trips": "Trips",
       "fee": "Manifest fee",
       "statements": "Statements",
-      "system": "System"
+      "system": "System",
+      "support": "Support"
     },
     "period": {
       "label": "Period",
@@ -1796,7 +1862,7 @@
     },
     "fee": {
       "title": "Manifest fee",
-      "subtitle": "AMD's fee on every bill. The government sees it as a fixed fee and can't change it.",
+      "subtitle": "AMD's fee on every bill: a percentage of the trip cost or a fixed amount. The government sees it on bills and can't change it.",
       "cargo": "Cargo trips",
       "passenger": "Passenger trips",
       "notCharged": "Not charged",
@@ -1809,7 +1875,7 @@
       "invalid": "Enter whole amounts from 0 to 1,000,000 SDG, and charge it on at least one kind of trip.",
       "confirm": {
         "title": "Change the manifest fee?",
-        "body": "It applies at once to every bill generated from now on. Bills already issued keep their amounts.",
+        "body": "It applies at once to every bill generated from now on. Bills already issued keep their lines.",
         "confirm": "Change the fee",
         "back": "Back"
       },
@@ -1829,10 +1895,18 @@
         "nameAr": "Name (Arabic)",
         "cargoValue": "Cargo trips",
         "passengerValue": "Passenger trips",
-        "active": "On or off"
+        "active": "On or off",
+        "kind": "How it's charged"
       },
       "on": "On",
-      "offValue": "Off"
+      "offValue": "Off",
+      "kind": "How it's charged",
+      "kindHint": {
+        "percent": "A percentage of the trip cost (the cargo's cost or the tickets), like the government's percentages.",
+        "fixed": "The same amount on every bill of that kind of trip."
+      },
+      "rate": "Percentage",
+      "invalidPercent": "Enter percentages from 0 to 100 (up to 2 decimals), and charge it on at least one kind of trip."
     },
     "statements": {
       "title": "Revenue statements",
@@ -1942,6 +2016,158 @@
         "workersUnknown": "The export workers' settings couldn't be read."
       }
     },
-    "historyBehind": "The nightly figures are more than a night behind: the days before today may be incomplete until they catch up."
+    "historyBehind": "The nightly figures are more than a night behind: the days before today may be incomplete until they catch up.",
+    "support": {
+      "title": "Support tickets",
+      "subtitle": "What transport companies' members wrote to AMD. Resolve a ticket with an answer: the member reads it in their Support section.",
+      "filters": {
+        "all": "All"
+      },
+      "empty": "No tickets here.",
+      "from": "From",
+      "phone": "Phone",
+      "resolve": "Resolve",
+      "resolveTitle": "Resolve the ticket",
+      "answer": "Answer to the member",
+      "answerHint": "Up to 1,000 characters. The member reads it in the company portal.",
+      "resolved": "Resolved {{date}}"
+    }
+  },
+  "support": {
+    "title": "Support",
+    "subtitle": "Write to AMD's support team about your account or a problem with the system. You'll find the answer here.",
+    "newTicket": "New ticket",
+    "mine": "Your tickets",
+    "none": "You haven't sent a ticket yet.",
+    "sent": "Your ticket is sent. The support team will answer here.",
+    "sentAt": "Sent {{date}}",
+    "answer": "Support's answer, {{date}}",
+    "statuses": {
+      "open": "Open",
+      "resolved": "Resolved"
+    },
+    "form": {
+      "username": "Username",
+      "phone": "Phone",
+      "phoneHint": "A number we can call you back on.",
+      "subject": "Subject",
+      "message": "Message",
+      "messageHint": "Up to 2,000 characters. You can send 2 tickets every 10 minutes and have 5 open at once.",
+      "send": "Send the ticket"
+    },
+    "dialog": {
+      "title": "Contact support",
+      "body": "Tell us what happened; the answer appears in the Support section."
+    },
+    "errors": {
+      "invalid_ticket": "Write a subject (up to 120 characters) and a message, and a valid phone number if you give one.",
+      "too_many_tickets": "You can send 2 tickets every 10 minutes. Try again in a few minutes.",
+      "too_many_open_tickets": "You already have 5 open tickets. Wait for an answer before sending another.",
+      "ticket_not_found": "This ticket could not be found.",
+      "ticket_closed": "This ticket is already resolved.",
+      "invalid_resolution": "Write an answer of up to 1,000 characters.",
+      "unknown": "Something went wrong. Try again.",
+      "invalid_request": "Something in the form isn't valid."
+    }
+  },
+  "companyDocuments": {
+    "owner_id": "ID (national ID card or passport)",
+    "tax_certificate": "Certificate of tax registration"
+  },
+  "verification": {
+    "title": "Verification",
+    "signUpHint": "The Taxation Chamber checks your TIN against these documents before your company can generate bills. You can sign in and set up your company meanwhile.",
+    "idType": "ID type",
+    "idNumber": "ID number",
+    "idNumberHint": {
+      "national_id": "Your 11-digit national number.",
+      "passport": "As printed on your passport."
+    },
+    "fileHint": "PDF, JPG or PNG, up to 20 MB",
+    "choose": "Choose a file",
+    "removeOf": "Remove the {{name}} file",
+    "status": {
+      "pending": "Awaiting approval",
+      "approved": "Approved",
+      "declined": "Declined"
+    },
+    "statusBody": {
+      "pending": "A government supervisor is reviewing your documents. You can use the portal meanwhile, but you can't generate bills yet.",
+      "approved": "Your company is active: it can generate bills.",
+      "declined": "Your documents were declined. Send them again, or contact support."
+    },
+    "comment": "Supervisor's comment",
+    "sentAt": "Sent",
+    "documents": "Documents",
+    "resend": "Send the documents again",
+    "resendHint": "Send your TIN, your ID and both documents again. A supervisor reviews them again.",
+    "changeTin": "Change the TIN",
+    "changeTinHint": "A new TIN needs a new review: send it with your ID and both documents. Until it's approved, your company can't generate bills.",
+    "send": "Send for review",
+    "sent": "Your documents are sent. A supervisor will review them.",
+    "banner": {
+      "pending": "Your company is awaiting approval: you can't generate bills until a government supervisor approves it.",
+      "declined": "Your company's documents were declined: it can't generate bills."
+    },
+    "approvedToast": "Your company is approved and active: you can now generate bills.",
+    "declinedTitle": "Your company's documents were declined",
+    "declinedBody": "A government supervisor declined them, for this reason. Send your documents again, or contact support.",
+    "contactSupport": "Contact support",
+    "supportSubject": "Our company was declined"
+  },
+  "approvals": {
+    "tab": "Company approvals",
+    "title": "Company approvals",
+    "subtitle": "Transport companies that signed up or changed their TIN. Check the TIN against the certificate and the applicant's ID, then approve the company or decline it with a comment it reads.",
+    "filter": "Status",
+    "all": "All",
+    "statuses": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "declined": "Declined"
+    },
+    "empty": "No companies here.",
+    "company": "Company",
+    "applicant": "Applicant",
+    "sent": "Sent",
+    "status": "Status",
+    "sentAt": "Sent {{date}}",
+    "decidedBy": "Decided by {{name}}, {{date}}",
+    "back": "All companies",
+    "view": "View",
+    "history": "Earlier reviews",
+    "commentHint": "Up to 1,000 characters. The company reads it.",
+    "approve": {
+      "action": "Approve",
+      "title": "Approve the company?",
+      "body": "It can generate bills from now on, and its members are told.",
+      "comment": "Note to the company",
+      "confirm": "Approve"
+    },
+    "decline": {
+      "action": "Decline",
+      "title": "Decline the company?",
+      "body": "It can't generate bills. It reads your comment and can send its documents again.",
+      "comment": "Reason, for the company",
+      "confirm": "Decline"
+    },
+    "errors": {
+      "invalid_comment": "Write a comment of up to 1,000 characters (a decline needs one).",
+      "review_closed": "This review was already decided.",
+      "review_not_found": "This review could not be found.",
+      "unknown": "Something went wrong. Try again.",
+      "forbidden": "You don't have permission to do this."
+    }
+  },
+  "checkpoint": {
+    "tab": "Checkpoint",
+    "title": "Check a manifest",
+    "subtitle": "The receipt and the full manifest (driver, cargo or passengers), as issued. Scan the QR code while signed in, or type the document's number.",
+    "number": "Manifest or receipt number",
+    "numberHint": "MNF-…, PSG-… or MSR-…, e.g. MNF-2026-000042",
+    "open": "Open",
+    "notFound": "No manifest has this number.",
+    "scanHint": "Scanning a manifest's QR code with your phone while signed in opens it the same way.",
+    "validUntil": "valid until {{date}}"
   }
 }

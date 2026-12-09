@@ -44,7 +44,7 @@ The government portal's routes are done: `/govt/reference`, `/govt/companies`,
 unpaid, `govt.reports.review`), the reports (`routes/reports.ts`, `services/reviews.ts`):
 `POST /govt/reports` (report a certified trip, `govt.reports.create`), `GET /govt/reports` (paged,
 by status) and `POST /govt/reports/:id/{dismiss,revoke}` (`govt.reports.review`; each change answers
-the trip's page), `GET|POST /govt/charges` and `PUT /govt/charges/:id` (taxes and fees, `govt.charges`; `GET` lists the manifest fee too, and `PUT` on the manifest fee's id answers `charge_locked`: it's the platform's), `GET|PUT /govt/settings` (validity margin and average speeds, `govt.settings`), the data exports
+the trip's page), `GET|POST /govt/charges` and `PUT /govt/charges/:id` (taxes and fees, `govt.charges`; `GET` lists the manifest fee too, and `PUT` on the manifest fee's id answers `charge_locked`: it's the platform's), `GET /govt/pricing` and `PUT /govt/pricing/:code` (the pricing rates per km per ton, liter or seat, `govt.charges`, each change logged), `GET|PUT /govt/settings` (validity margin and average speeds, `govt.settings`), the data exports
 (`govt.exports`, `services/exportQueue.ts`; prepared by the export worker, one at a time per account): `POST /govt/exports`
 (queue one: 202 with the job; `export_in_progress` while another is under way), `GET /govt/exports/current` (the latest,
 for the dialog), `GET /govt/exports/:id` (queued with how many are ahead, being prepared, done, failed or cancelled),
@@ -54,12 +54,16 @@ for the dialog), `GET /govt/exports/:id` (queued with how many are ahead, being 
 
 The platform operators' routes (`routes/ops.ts`, ops accounts only): `GET /ops/overview` and
 `GET /ops/trips` (`?period=today|month|ytd`, trips also `&level=city|state`) and `GET /ops/reference`
-(`ops.business`, `services/opsFigures.ts`), `GET|PUT /ops/manifest-fee` (the manifest fee per kind of
+(`ops.business`, `services/opsFigures.ts`), `GET|PUT /ops/manifest-fee` (the manifest fee, a percentage or a fixed amount, per kind of
 trip and its change log, `ops.fee`; `services/opsFee.ts`), the monthly revenue statement
 (`ops.statements`, `services/revenueStatement.ts`, on the export queue): `POST /ops/statements` (202;
 `invalid_month` for a month not started), `GET /ops/statements/current`, `GET /ops/statements/:id`,
 `GET /ops/statements/:id/file` and `DELETE /ops/statements/:id`, and `GET /ops/system` (the
-developer's status page, `ops.system`, `services/opsSystem.ts`).
+developer's status page, `ops.system`, `services/opsSystem.ts`), `GET /ops/tickets` and
+`POST /ops/tickets/:id/resolve` (the companies' support tickets, `ops.support`, `services/support.ts`).
+
+Support (`routes/support.ts`, company accounts only, any member): `GET /support/tickets` (their own,
+newest first) and `POST /support/tickets` (2 in 10 minutes, 5 open at most).
 
 Public: `GET /verify/:token`, what a manifest's QR code opens (rate-limited per IP).
 
@@ -70,3 +74,14 @@ time) and `ping`.
 
 The Electron main process's startup work (`clearStaging`, `removeOrphanFolders`, `ensureDemoData` in
 demo mode) runs at the API's startup, in `src/index.ts`.
+
+Company verification (`services/companyReviews.ts`): `POST /auth/signup` is multipart (the fields,
+`idDocument` and `taxCertificate`), `POST /auth/approval-seen`, `GET /company/verification` (every
+member) and `POST /company/verification` (multipart, `company.profile`); the government's
+`GET /govt/company-reviews`, `GET /govt/company-reviews/:id`,
+`GET /govt/company-reviews/documents/:id/file`, `POST /govt/company-reviews/:id/approve` and
+`/decline` (`govt.companies.review`).
+
+Checkpoint officers (`govt.checkpoint`, `services/checkpoint.ts`, rate-limited like the verify page):
+`GET /govt/checkpoint/token/:token` and `GET /govt/checkpoint/number/:number` (an MNF-, PSG- or
+MSR- number) answer the trip's page as the government sees it, without attachments or reports.

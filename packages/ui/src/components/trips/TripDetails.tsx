@@ -8,6 +8,7 @@ import {
   Check,
   CircleAlert,
   CircleCheckBig,
+  Clock,
   Copy,
   Eye,
   FileBadge,
@@ -93,6 +94,17 @@ interface TripDetailsProps {
 
 const noop = (): void => undefined
 
+// Why a company can't generate a bill yet: its verification is pending, or was declined
+function NotApprovedNote({ status }: { status: string | undefined }): React.JSX.Element {
+  const { t } = useTranslation()
+  return (
+    <p className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-sm text-amber-900">
+      <CircleAlert size={16} className="mt-0.5 shrink-0" />
+      {t(status === 'declined' ? 'billing.notApproved.declined' : 'billing.notApproved.pending')}
+    </p>
+  )
+}
+
 function TripDetails({
   tripId,
   reference,
@@ -152,7 +164,7 @@ function TripDetails({
       if (result.ok && result.data.trip.status !== details?.trip.status) onChanged()
       if (!mounted.current) return
       if (!result.ok) return setError(result.error)
-      if (action === 'refresh' && result.data.payment?.status !== 'paid') setNotPaid(true)
+      if (action === 'refresh' && result.data.payment?.status === 'pending') setNotPaid(true)
     } catch {
       if (mounted.current) setError('unknown')
     } finally {
@@ -195,7 +207,9 @@ function TripDetails({
     )
   }
 
-  const { trip, payment, certificate } = details
+  const { trip, payment, certificate, expiredBills } = details
+  // Only a company the government approved generates bills (its status, on the account)
+  const approved = readOnly || !company || company.status === 'approved'
   const passengerTrip = trip.category === 'passenger'
   const cityById = (id: number): TripReferenceData['cities'][number] | undefined =>
     reference.cities.find((c) => c.id === id)
@@ -251,7 +265,7 @@ function TripDetails({
           </div>
         )}
         {/* Demo control: kept out of the way so the main view looks like the real product */}
-        {canBill && trip.status === 'billed' && payment && (
+        {canBill && trip.status === 'billed' && payment?.status === 'pending' && (
           <Menu
             label={t('trips.details.moreActions')}
             items={[
@@ -613,11 +627,12 @@ function TripDetails({
                   </div>
                 </div>
               )}
+              {canBill && !approved && <NotApprovedNote status={company?.status} />}
               {canBill && (
                 <button
                   type="button"
                   className="btn btn-primary"
-                  disabled={pending !== null || missing.length > 0}
+                  disabled={pending !== null || missing.length > 0 || !approved}
                   onClick={() => run('generate')}
                 >
                   {spinner('generate')}
@@ -645,6 +660,38 @@ function TripDetails({
               </div>
               <span className="text-sm text-stone-600">{t('billing.cancelled.body')}</span>
             </div>
+          ) : payment.status === 'expired' ? (
+            <>
+              <div className="flex flex-col gap-2 rounded-lg border border-stone-200 bg-stone-50 p-4">
+                <span className="flex items-center gap-2 text-xs font-medium text-stone-700">
+                  <Clock size={14} />
+                  {t('billing.expired.label')}
+                </span>
+                <span
+                  dir="ltr"
+                  className="font-mono text-lg font-semibold tracking-wide text-stone-500 line-through rtl:text-right"
+                >
+                  {groupDigits(payment.billId)}
+                </span>
+                <span className="text-sm text-stone-600">
+                  {t(readOnly ? 'billing.expired.govtBody' : 'billing.expired.body', {
+                    date: format.dateTime(payment.expiresAt)
+                  })}
+                </span>
+              </div>
+              {canBill && !approved && <NotApprovedNote status={company?.status} />}
+              {canBill && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={pending !== null || !approved}
+                  onClick={() => run('generate')}
+                >
+                  {spinner('generate')}
+                  {t('billing.expired.generate')}
+                </button>
+              )}
+            </>
           ) : payment.status !== 'paid' || !certificate ? (
             <>
               <div className="flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50/60 p-4">
@@ -677,6 +724,12 @@ function TripDetails({
                 <span className="text-xs text-stone-500">
                   {t('billing.pending.issuedAt', { date: format.dateTime(payment.createdAt) })}
                 </span>
+                {payment.status === 'pending' && (
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-amber-800">
+                    <Clock size={12} className="shrink-0" />
+                    {t('billing.pending.validUntil', { date: format.dateTime(payment.expiresAt) })}
+                  </span>
+                )}
               </div>
               {canBill && (
                 <>
@@ -701,6 +754,11 @@ function TripDetails({
                   <ShieldX size={36} className="text-red-700" />
                   <span className="font-semibold text-red-800">{t('billing.revoked.title')}</span>
                   <span className="text-sm text-red-800/80">{t('billing.revoked.body')}</span>
+                  {!readOnly && (
+                    <span className="text-sm font-medium text-red-800">
+                      {t('review.decision.dispute')}
+                    </span>
+                  )}
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-2 rounded-lg bg-brand-50 px-4 py-5 text-center">
@@ -755,6 +813,30 @@ function TripDetails({
                 </button>
               )}
             </>
+          )}
+
+          {/* Earlier bills that expired unpaid: each was a bill ID E-Sali cleared at midnight */}
+          {expiredBills.length > 0 && (
+            <div className="flex flex-col gap-2 border-t border-stone-100 pt-4">
+              <span className="text-xs font-medium text-stone-500">
+                {t('billing.earlier.title')}
+              </span>
+              <ul className="flex flex-col gap-1.5 text-xs text-stone-500">
+                {expiredBills.map((bill) => (
+                  <li
+                    key={bill.billId}
+                    className="flex flex-wrap items-baseline justify-between gap-2"
+                  >
+                    <span dir="ltr" className="font-mono line-through">
+                      {groupDigits(bill.billId)}
+                    </span>
+                    <span>
+                      {t('billing.earlier.expiredAt', { date: format.dateTime(bill.expiresAt) })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </aside>
       </div>

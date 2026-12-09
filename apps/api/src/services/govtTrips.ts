@@ -1,6 +1,6 @@
 // The government's trip search: by E-Sali bill ID, receipt or manifest number, trip number,
 // plate, company or city name, and by route
-import { and, desc, eq, inArray, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
+import { and, desc, eq, inArray, ne, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 import { cities, companies, getDb, people, tripViews, vehicles } from '../db'
 import type { GovtSearchInput, GovtSearchResult } from '@amd/shared/billing'
 import { DEFAULT_PAGE_SIZE, isPageSize, type Page } from '@amd/shared/paging'
@@ -227,7 +227,11 @@ export async function searchTrips(
           .from(manifests)
           .innerJoin(vehicles, eq(manifests.vehicleId, vehicles.id))
           .innerJoin(companies, eq(manifests.companyId, companies.id))
-          .leftJoin(payments, eq(payments.manifestId, manifests.id))
+          .leftJoin(
+            payments,
+            // The current bill: a trip has at most one that isn't expired
+            and(eq(payments.manifestId, manifests.id), ne(payments.status, 'expired'))
+          )
           .leftJoin(certificates, eq(certificates.manifestId, manifests.id))
           .where(inArray(manifests.id, ids))
           .orderBy(desc(manifests.departureAt), desc(manifests.id))

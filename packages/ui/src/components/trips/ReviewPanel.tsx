@@ -98,6 +98,10 @@ function ReviewPanel({
                 <bdi className="whitespace-pre-line">{decision.companyNote}</bdi>
               </span>
             )}
+            {/* The company: where to dispute it, or settle what was paid */}
+            {!govt && decision.action === 'revoke' && (
+              <span className="font-medium">{t('review.decision.dispute')}</span>
+            )}
             {decision.decidedBy && (
               <span className="text-xs text-red-800/80">
                 {t('review.decision.by', { name: decision.decidedBy })}

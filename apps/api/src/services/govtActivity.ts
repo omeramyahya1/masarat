@@ -6,7 +6,7 @@
 // HOT_DAYS), and the live tables have the statistics the all_* views lack. Each page picks its ids
 // through an index on the creation time (manifests(created_at, status), payments(created_at,
 // status, amount)), then joins the details to those ids alone.
-import { desc, eq, inArray, ne, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm'
 import { certificates, companies, getDb, manifests, payments, vehicles } from '../db'
 import type { ActivityBill, ActivityQuery, ActivityTrip } from '@amd/shared/billing'
 import { DEFAULT_PAGE_SIZE, isPageSize, type Page } from '@amd/shared/paging'
@@ -70,7 +70,10 @@ export async function latestTrips(query: ActivityQuery): Promise<Page<ActivityTr
           .from(manifests)
           .innerJoin(vehicles, eq(manifests.vehicleId, vehicles.id))
           .innerJoin(companies, eq(manifests.companyId, companies.id))
-          .leftJoin(payments, eq(payments.manifestId, manifests.id))
+          .leftJoin(
+            payments,
+            and(eq(payments.manifestId, manifests.id), ne(payments.status, 'expired'))
+          )
           .leftJoin(certificates, eq(certificates.manifestId, manifests.id))
           .where(inArray(manifests.id, ids))
           .orderBy(desc(manifests.createdAt), desc(manifests.id))

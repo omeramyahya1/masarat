@@ -13,9 +13,9 @@ const owner = drizzle(
 // among it)
 export async function resetData(): Promise<void> {
   await owner.execute(sql`
-    truncate sessions, login_attempts, esali_sim_bills, certificates, payments, manifest_charges,
+    truncate sessions, login_attempts, support_tickets, esali_sim_bills, certificates, payments, manifest_charges,
       trip_documents, manifest_trailers, manifest_cargo_items, manifests, vehicles, drivers,
-      charge_changes, daily_revenue, people, trip_decisions, trip_reports, users,
+      charge_changes, pricing_changes, daily_revenue, people, trip_decisions, trip_reports, users,
       archive.certificates, archive.payments, archive.manifest_charges, archive.trip_documents,
       archive.trip_passengers, archive.manifest_trailers, archive.manifest_cargo_items,
       archive.manifests restart identity cascade
@@ -26,15 +26,24 @@ export async function resetData(): Promise<void> {
   // Back to the four built-in charges as seeded
   await getDb().execute(sql`delete from charges where not builtin`)
   await getDb().execute(sql`
-    update charges set active = true,
+    update charges set active = true, kind = d.kind,
       cargo_value = d.value, passenger_value = d.value, name = d.name, name_ar = d.name_ar
     from (values
-      ('vat', 1700, 'Value added tax', 'ضريبة القيمة المضافة'),
-      ('business_profit', 300, 'Business profit tax', 'ضريبة أرباح الأعمال'),
-      ('locality', 200, 'Locality tax', 'الضريبة المحلية'),
-      ('manifest_fee', 1500, 'Manifest fee', 'رسوم المنفيست')
-    ) as d(code, value, name, name_ar)
+      ('vat', 'percent', 1700, 'Value added tax', 'ضريبة القيمة المضافة'),
+      ('business_profit', 'percent', 300, 'Business profit tax', 'ضريبة أرباح الأعمال'),
+      ('locality', 'percent', 200, 'Locality tax', 'الضريبة المحلية'),
+      ('manifest_fee', 'percent', 200, 'Manifest fee', 'رسوم المنفيست')
+    ) as d(code, kind, value, name, name_ar)
     where charges.code = d.code
+  `)
+  // And the pricing rates as seeded
+  await getDb().execute(sql`
+    update pricing_rates set rate_per_km = d.rate, per_quantity = d.per
+    from (values
+      ('fuel', 2000, 1000), ('containers', 2000, 1), ('general_cargo', 2000, 1),
+      ('liquids', 2000, 1000), ('passenger', 80, 1)
+    ) as d(code, rate, per)
+    where pricing_rates.code = d.code
   `)
 }
 
@@ -49,6 +58,7 @@ export type AccountRole =
   | 'govt_admin'
   | 'govt_supervisor'
   | 'govt_agent'
+  | 'govt_officer'
   | 'ops_admin'
   | 'ops_dev'
 
@@ -69,6 +79,8 @@ export interface AccountOptions {
   companyName?: string
   address?: string | null
   tin?: string | null
+  // Approved unless told (a company signing up is pending)
+  companyStatus?: 'pending' | 'approved' | 'declined'
   // A clerk's branch; the company's first one by default
   branchId?: number
   fullName?: string
@@ -81,6 +93,8 @@ export interface Account {
   companyId: number | null
   branchId: number | null
 }
+
+let tinCounter = 0
 
 // An account with the given built-in role, written straight to the database
 export async function createUser(
@@ -106,7 +120,10 @@ export async function createUser(
       const { company } = await createCompany(db, {
         name: options.companyName ?? `${username} Co.`,
         address: options.address === undefined ? 'Khartoum' : options.address,
-        tin: options.tin === undefined ? '300123' : options.tin
+        // A TIN is unique among the real companies
+        tin:
+          options.tin === undefined ? `300${String(++tinCounter).padStart(6, '0')}` : options.tin,
+        status: options.companyStatus ?? 'approved'
       })
       companyId = company.id
       const [city] = await db.select({ id: cities.id }).from(cities).limit(1)
@@ -189,6 +206,33 @@ export function browser(origin = ORIGIN): Browser {
 }
 
 export const PASSWORD = 'correct-horse'
+
+// A small valid PDF (its first bytes are what the upload checks look at)
+export const SAMPLE_PDF = new TextEncoder().encode('%PDF-1.4\n%sample\n%%EOF\n')
+
+let signUpCounter = 0
+
+// Sign-up's multipart form: the fields given, a unique TIN and a national ID unless given, and
+// the two documents (sample PDFs unless given)
+export function signUpForm(
+  fields: Record<string, string | undefined>,
+  files: { idDocument?: File | null; taxCertificate?: File | null } = {}
+): FormData {
+  const n = String(++signUpCounter).padStart(4, '0')
+  const form = new FormData()
+  const values: Record<string, string | undefined> = {
+    tin: `TIN-${n}`,
+    idType: 'national_id',
+    idNumber: `1234567${n}`,
+    ...fields
+  }
+  for (const [key, value] of Object.entries(values)) if (value !== undefined) form.set(key, value)
+  const pdf = (name: string): File => new File([SAMPLE_PDF], name, { type: 'application/pdf' })
+  if (files.idDocument !== null) form.set('idDocument', files.idDocument ?? pdf('id.pdf'))
+  if (files.taxCertificate !== null)
+    form.set('taxCertificate', files.taxCertificate ?? pdf('tax-certificate.pdf'))
+  return form
+}
 
 // An account with PASSWORD, signed in from a fresh browser
 export async function signedIn(

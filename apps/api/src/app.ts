@@ -21,9 +21,11 @@ import { driverRoutes, vehicleRoutes } from './routes/fleet'
 import { govtRoutes } from './routes/govt'
 import { govtUserRoutes } from './routes/govtUsers'
 import { govtReportRoutes } from './routes/reports'
+import { companyReviewRoutes } from './routes/companyReviews'
 import { opsRoutes } from './routes/ops'
 import { templateRoutes } from './routes/templates'
 import { tripRoutes } from './routes/trips'
+import { supportRoutes } from './routes/support'
 import { verifyRoutes } from './routes/verify'
 
 // Request bodies: JSON stays small; an attachment upload may carry one file of up to 20 MB
@@ -32,6 +34,13 @@ const UPLOAD_LIMIT = bodyLimit({
   maxSize: MAX_DOCUMENT_BYTES + 64 * 1024,
   onError: (c) => fail(c, 'document_too_large')
 })
+
+// A company's verification (sign-up, or sending its documents again) carries two such files
+const VERIFICATION_LIMIT = bodyLimit({
+  maxSize: 2 * MAX_DOCUMENT_BYTES + 64 * 1024,
+  onError: (c) => fail(c, 'document_too_large')
+})
+const VERIFICATION_PATHS = new Set(['/auth/signup', '/company/verification'])
 
 export const app = new Hono<AppEnv>()
   .use(requestLog)
@@ -61,7 +70,11 @@ export const app = new Hono<AppEnv>()
   .use(shedLoad)
   .use(originCheck)
   .use((c, next) =>
-    (c.req.method === 'POST' && c.req.path === '/documents' ? UPLOAD_LIMIT : JSON_LIMIT)(c, next)
+    (c.req.method === 'POST' && c.req.path === '/documents'
+      ? UPLOAD_LIMIT
+      : c.req.method === 'POST' && VERIFICATION_PATHS.has(c.req.path)
+        ? VERIFICATION_LIMIT
+        : JSON_LIMIT)(c, next)
   )
   .use(session)
   // Liveness (the process answers) and readiness (it reaches Postgres, Redis and the storage)
@@ -79,6 +92,7 @@ export const app = new Hono<AppEnv>()
   .route('/members', companyMemberRoutes)
   .route('/govt/users', govtUserRoutes)
   .route('/govt/reports', govtReportRoutes)
+  .route('/govt/company-reviews', companyReviewRoutes)
   .route('/govt', govtRoutes)
   .route('/ops', opsRoutes)
   .route('/vehicles', vehicleRoutes)
@@ -87,6 +101,7 @@ export const app = new Hono<AppEnv>()
   .route('/templates', templateRoutes)
   .route('/documents', documentRoutes)
   .route('/verify', verifyRoutes)
+  .route('/support', supportRoutes)
 
 // The API's description (OpenAPI 3.1), built from the routes' schemas; development only
 if (!config.production) {

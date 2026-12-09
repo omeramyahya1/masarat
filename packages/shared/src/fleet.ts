@@ -409,6 +409,10 @@ export type FleetErrorCode =
   // A revenue statement's month must have started (YYYY-MM)
   | 'invalid_month'
   | 'invalid_fee'
+  // A pricing rate: whole SDG per km up to 1,000,000, per a whole quantity from 1 to 100,000
+  // (a ticket is always per seat)
+  | 'invalid_rate'
+  | 'rate_not_found'
   | 'invalid_registration'
   | 'invalid_phone'
   | 'phone_taken'
@@ -420,6 +424,10 @@ export type FleetErrorCode =
   | 'invalid_document'
   | 'document_too_large'
   | 'zero_bill'
+  // The company isn't approved yet (or was declined): it can't generate bills
+  | 'company_not_active'
+  // E-Sali cleared the unpaid bill at midnight: a new bill ID has to be generated
+  | 'bill_expired'
   // Reviews (packages/shared/src/reviews.ts): only an issued clearance can be reported or revoked
   | 'not_certified'
   // Only a trip whose bill is still unpaid can be cancelled

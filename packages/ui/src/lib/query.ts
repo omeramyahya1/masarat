@@ -60,6 +60,7 @@ export const queryKeys = {
   dashboard: (filters: unknown, view: unknown) => ['govt', 'dashboard', filters, view] as const,
   search: (params: unknown) => ['govt', 'search', params] as const,
   charges: ['govt', 'charges'] as const,
+  pricing: ['govt', 'pricing'] as const,
   reports: (params: unknown) => ['govt', 'reports', params] as const,
   // The Activity section's latest trips or bills, a page
   activity: (tab: string, params: unknown) => ['govt', 'activity', tab, params] as const,
@@ -71,6 +72,13 @@ export const queryKeys = {
   opsTrips: (period: string, level: string) => ['ops', 'trips', period, level] as const,
   opsReference: ['ops', 'reference'] as const,
   manifestFee: ['ops', 'manifestFee'] as const,
+  // The company's verification (status, latest review), and the government's company approvals
+  verification: ['company', 'verification'] as const,
+  companyReviews: (params: unknown) => ['govt', 'companyReviews', params] as const,
+  companyReview: (id: number) => ['govt', 'companyReview', id] as const,
+  // A company member's own support tickets, and the developer's list (a page)
+  supportTickets: ['support', 'tickets'] as const,
+  opsTickets: (params: unknown) => ['ops', 'tickets', params] as const,
   statementJob: ['ops', 'statementJob'] as const,
   opsSystem: ['ops', 'system'] as const
 }

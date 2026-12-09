@@ -179,7 +179,9 @@ describe('user:reset-password', () => {
 describe('user:replace', () => {
   test('the holder is disabled and moved off the role; the new one gets a temporary password', async () => {
     const holder = (await holderOf('ops_dev'))!
-    expect(holder).toBeTruthy()
+    // The trial developer (restored above), who can sign in until replaced
+    expect(holder.username).toBe('amd.dev')
+    expect(await logsIn('amd.dev', 'amd2026')).toBe(true)
     // The new username and phone must be free (the old holder keeps theirs)
     expect(
       await replaceHolder('ops_dev', holder.id, {
@@ -211,8 +213,8 @@ describe('user:replace', () => {
     expect(fresh).toMatchObject({ kind: 'ops', mustChangePassword: true })
     expect(fresh.roleId).toBe(await roleId('ops_dev'))
     expect(await logsIn('new.dev', replaced.password)).toBe(true)
-    // An ops account parked on a government role has no permissions
-    expect(await logsIn(holder.username, 'anything')).toBe(false)
+    // The old holder is disabled: even their right password is refused
+    expect(await logsIn(holder.username, 'amd2026')).toBe(false)
 
     // The confirmed holder no longer holds it: a second replacement of them is refused
     expect(

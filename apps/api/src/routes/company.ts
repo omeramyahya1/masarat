@@ -5,8 +5,10 @@ import {
   companySchema,
   memberRoleSchema,
   newMemberSchema,
-  roleSchema
+  roleSchema,
+  verificationSchema
 } from '@amd/shared/schemas'
+import { z } from 'zod'
 import { GOVT_ROLE_KEYS, type GovtRoleKey } from '@amd/shared/permissions'
 import { createBranch, listBranches, updateBranch } from '../services/branches'
 import { updateCompany } from '../services/companies'
@@ -22,7 +24,13 @@ import { createRole, deleteRole, listRoles, updateRole } from '../services/roles
 import { fail, idParam, send, type AppContext, type AppEnv } from '../http/context'
 import { companyId, requireCompany, userId } from '../http/company'
 import { requirePermission } from '../http/middleware'
-import { body, doc } from '../http/validate'
+import { body, doc, form } from '../http/validate'
+import { ownVerification, submitVerification } from '../services/companyReviews'
+
+const verificationFormSchema = verificationSchema.extend({
+  idDocument: z.instanceof(File),
+  taxCertificate: z.instanceof(File)
+})
 
 const side = (c: AppContext): Side => ({ kind: 'company', companyId: companyId(c) })
 
@@ -34,6 +42,31 @@ export const companyRoutes = new Hono<AppEnv>()
     requirePermission('company.profile'),
     body(companySchema, 'missing_fields'),
     async (c) => send(c, await updateCompany(companyId(c), c.req.valid('json')))
+  )
+  // Its verification: the status and the latest review (every member), and sending its documents
+  // again after a decline, or to change its TIN (multipart, with the two files)
+  .get('/verification', doc('Company', 'The company’s verification'), async (c) =>
+    send(c, { ok: true, data: await ownVerification(companyId(c)) })
+  )
+  .post(
+    '/verification',
+    doc('Company', 'Send the company’s documents for a new review'),
+    requirePermission('company.profile'),
+    form(verificationFormSchema, 'missing_fields'),
+    async (c) => {
+      const { idDocument, taxCertificate, ...fields } = c.req.valid('form')
+      const toUpload = async (file: File): Promise<{ name: string; bytes: Uint8Array }> => ({
+        name: file.name,
+        bytes: new Uint8Array(await file.arrayBuffer())
+      })
+      return send(
+        c,
+        await submitVerification(c.get('user')!, fields, {
+          owner_id: await toUpload(idDocument),
+          tax_certificate: await toUpload(taxCertificate)
+        })
+      )
+    }
   )
 
 export const branchRoutes = new Hono<AppEnv>()

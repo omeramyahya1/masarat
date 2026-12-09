@@ -29,7 +29,10 @@ export const toCompanyProfile = (company: Company): CompanyProfile => ({
   id: company.id,
   name: company.name,
   address: company.address,
-  tin: company.tin
+  tin: company.tin,
+  status: company.status,
+  reviewedAt: company.reviewedAt?.getTime() ?? null,
+  reviewComment: company.reviewComment
 })
 
 export const toBranchSummary = (branch: Branch): BranchSummary => ({
@@ -80,7 +83,12 @@ export async function accountOf(user: User): Promise<AuthUser> {
     branch: row.role.scope === 'branch' && row.branch ? toBranchSummary(row.branch) : null,
     // A role of another side can't grant anything here (the CHECKs and services prevent it)
     permissions: permissions.filter((p) => KIND_PERMISSIONS[user.kind].includes(p)),
-    mustChangePassword: user.mustChangePassword
+    mustChangePassword: user.mustChangePassword,
+    // Approved since the member last saw it (a company approved by a migration has no review date)
+    approvalNotice:
+      row.company?.status === 'approved' &&
+      row.company.reviewedAt !== null &&
+      (user.reviewSeenAt === null || user.reviewSeenAt < row.company.reviewedAt)
   }
 }
 

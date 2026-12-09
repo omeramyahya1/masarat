@@ -66,6 +66,24 @@ const SIGNATURES: Record<string, number[][]> = {
 const hasSignature = (bytes: Uint8Array, extension: string): boolean =>
   (SIGNATURES[extension] ?? []).some((signature) => signature.every((b, i) => bytes[i] === b))
 
+// An uploaded file's checks, shared by trip attachments and a company's verification documents:
+// a PDF, JPG or PNG by its name, up to MAX_DOCUMENT_BYTES, whose first bytes match its type.
+// Answers the file's extension.
+export function checkUpload(
+  fileName: string,
+  bytes: Uint8Array
+):
+  | { ok: true; extension: string }
+  | { ok: false; error: 'invalid_document' | 'document_too_large' } {
+  const extension = extname(fileName).slice(1).toLowerCase()
+  if (!(DOCUMENT_EXTENSIONS as readonly string[]).includes(extension)) {
+    return { ok: false, error: 'invalid_document' }
+  }
+  if (bytes.byteLength > MAX_DOCUMENT_BYTES) return { ok: false, error: 'document_too_large' }
+  if (!hasSignature(bytes, extension)) return { ok: false, error: 'invalid_document' }
+  return { ok: true, extension }
+}
+
 // Stores an uploaded file and stages it, for the trip form to attach when the trip is saved
 export async function stageDocument(
   userId: number,
@@ -74,13 +92,10 @@ export async function stageDocument(
   bytes: Uint8Array
 ): Promise<FleetResult<StagedDocument>> {
   if (!isDocumentType(docType)) return { ok: false, error: 'invalid_document' }
-  const extension = extname(fileName).slice(1).toLowerCase()
-  if (!(DOCUMENT_EXTENSIONS as readonly string[]).includes(extension)) {
-    return { ok: false, error: 'invalid_document' }
-  }
+  const checked = checkUpload(fileName, bytes)
+  if (!checked.ok) return checked
+  const { extension } = checked
   const size = bytes.byteLength
-  if (size > MAX_DOCUMENT_BYTES) return { ok: false, error: 'document_too_large' }
-  if (!hasSignature(bytes, extension)) return { ok: false, error: 'invalid_document' }
 
   const token = randomBytes(16).toString('hex')
   const storedName = `${uploadPrefix(new Date())}${token}.${extension}`

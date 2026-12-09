@@ -239,8 +239,10 @@ export async function generateBill(
     if (current && !rebilling) return { ok: true, data: null }
     if (trip.status !== 'draft' && !rebilling) return { ok: false, error: 'already_billed' }
 
-    // The manifest has to be complete, including the company's carrier details
+    // Only a company the government approved bills (services/companyReviews.ts)
     const { company } = trip
+    if (company.status !== 'approved') return { ok: false, error: 'company_not_active' }
+    // The manifest has to be complete, including the company's carrier details
     const driver =
       trip.driverId === null ? undefined : await findOwnedDriver(scope.companyId, trip.driverId)
     if (!driver || missingForBilling(await toTripRecord(trip), company).length > 0) {

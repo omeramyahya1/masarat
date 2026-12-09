@@ -7,11 +7,14 @@ import { DEMO_GOVT_ACCOUNTS, DEMO_OPS_ACCOUNTS } from '@amd/shared/demo'
 import type { BuiltinRoleKey } from '@amd/shared/permissions'
 import {
   chargeChanges,
+  companyReviews,
   getDb,
   loginAttempts,
   isUniqueViolation,
+  pricingChanges,
   roles,
   sessions,
+  supportTickets,
   tripDecisions,
   tripReports,
   users
@@ -375,6 +378,18 @@ export async function restoreTrialAccounts(
         .update(chargeChanges)
         .set({ changedBy: heir })
         .where(eq(chargeChanges.changedBy, other.id))
+      await tx
+        .update(pricingChanges)
+        .set({ changedBy: heir })
+        .where(eq(pricingChanges.changedBy, other.id))
+      await tx
+        .update(companyReviews)
+        .set({ decidedBy: heir })
+        .where(eq(companyReviews.decidedBy, other.id))
+      await tx
+        .update(supportTickets)
+        .set({ resolvedBy: heir })
+        .where(eq(supportTickets.resolvedBy, other.id))
       summary.removed.push(other.username)
     }
     if (others.length > 0) {

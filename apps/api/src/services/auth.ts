@@ -15,9 +15,19 @@ import {
   type ProfileInput,
   type SignUpInput
 } from '@amd/shared/auth'
+import type { CompanyDocumentType } from '@amd/shared/companyReview'
 import { normalizeSudanPhone } from '@amd/shared/phone'
 import { accountOf } from './access'
 import { checkCarrierDetails, createCompany } from './companies'
+import {
+  checkVerificationFields,
+  insertReview,
+  isTinConflict,
+  storeCompanyFiles,
+  tinTaken,
+  type UploadedFile
+} from './companyReviews'
+import { removeStoredObjects } from './documents'
 import {
   createSession,
   createSessionIfCurrent,
@@ -161,9 +171,15 @@ class Refused extends Error {
   }
 }
 
-// Creates a transport company with its built-in roles, and its first member as the company admin.
-// Government accounts are created by a government admin.
-export async function signUp(input: SignUpInput, client: ClientInfo): Promise<LoginResult> {
+// Creates a transport company with its built-in roles, and its first member as the company admin,
+// with the company's first review: its TIN, the applicant's ID number and the two documents
+// (services/companyReviews.ts). The company is pending until a supervisor approves it. Government
+// accounts are created by a government admin.
+export async function signUp(
+  input: SignUpInput,
+  files: Record<CompanyDocumentType, UploadedFile>,
+  client: ClientInfo
+): Promise<LoginResult> {
   const fullName = asText(input?.fullName)
   const username = asText(input?.username).toLowerCase()
   const password = asPassword(input?.password)
@@ -177,19 +193,25 @@ export async function signUp(input: SignUpInput, client: ClientInfo): Promise<Lo
   const phone = accountPhone(input.phone)
   if (!phone) return { ok: false, error: 'invalid_phone' }
   const address = asText(input.address)
-  const tin = asText(input.tin)
-  const carrierError = checkCarrierDetails(address, tin)
+  const carrierError = checkCarrierDetails(address, asText(input.tin))
   if (carrierError) return { ok: false, error: carrierError }
+  const verification = checkVerificationFields(input)
+  if (!verification.ok) return verification
+  const { tin, idType, idNumber } = verification.data
   if (await phoneTaken(phone)) return { ok: false, error: 'phone_taken' }
+  if (await tinTaken(tin)) return { ok: false, error: 'tin_taken' }
 
   const passwordHash = await hashPassword(password)
+  // The files last: nothing is stored for a sign-up refused above
+  const stored = await storeCompanyFiles(files)
+  if (!stored.ok) return stored
   let created: User
   try {
     created = await getDb().transaction(async (tx) => {
       const { company, adminRoleId } = await createCompany(tx, {
         name: companyName,
         address: address || null,
-        tin: tin || null
+        tin
       })
       const [user] = await tx
         .insert(users)
@@ -206,11 +228,21 @@ export async function signUp(input: SignUpInput, client: ClientInfo): Promise<Lo
         .onConflictDoNothing({ target: users.username })
         .returning()
       if (!user) throw new Refused('username_taken')
+      await insertReview(tx, {
+        companyId: company.id,
+        submittedBy: user.id,
+        tin,
+        idType,
+        idNumber,
+        files: stored.data
+      })
       return user
     })
   } catch (error) {
+    await removeStoredObjects(stored.data.map((f) => f.storedName))
     if (error instanceof Refused) return { ok: false, error: error.code }
     if (isPhoneConflict(error)) return { ok: false, error: 'phone_taken' }
+    if (isTinConflict(error)) return { ok: false, error: 'tin_taken' }
     throw error
   }
   const token = await createSession(created.id, client)

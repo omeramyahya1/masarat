@@ -1003,9 +1003,10 @@
         "nameAr": "Arabic name",
         "cargoValue": "Cargo trips",
         "passengerValue": "Passenger trips",
-        "active": "On or off"
+        "active": "On or off",
+        "kind": "Type"
       },
-      "fixed": "Fixed fee",
+      "fixed": "AMD fee",
       "fixedHint": "Set by the AMD platform. It appears on every bill and can’t be changed here.",
       "search": "Search the taxes and fees",
       "noMatches": "No tax or fee matches this search."
@@ -1796,7 +1797,7 @@
     },
     "fee": {
       "title": "Manifest fee",
-      "subtitle": "AMD's fee on every bill. The government sees it as a fixed fee and can't change it.",
+      "subtitle": "AMD's fee on every bill: a percentage of the trip cost or a fixed amount. The government sees it on bills and can't change it.",
       "cargo": "Cargo trips",
       "passenger": "Passenger trips",
       "notCharged": "Not charged",
@@ -1809,7 +1810,7 @@
       "invalid": "Enter whole amounts from 0 to 1,000,000 SDG, and charge it on at least one kind of trip.",
       "confirm": {
         "title": "Change the manifest fee?",
-        "body": "It applies at once to every bill generated from now on. Bills already issued keep their amounts.",
+        "body": "It applies at once to every bill generated from now on. Bills already issued keep their lines.",
         "confirm": "Change the fee",
         "back": "Back"
       },
@@ -1829,10 +1830,18 @@
         "nameAr": "Name (Arabic)",
         "cargoValue": "Cargo trips",
         "passengerValue": "Passenger trips",
-        "active": "On or off"
+        "active": "On or off",
+        "kind": "How it's charged"
       },
       "on": "On",
-      "offValue": "Off"
+      "offValue": "Off",
+      "kind": "How it's charged",
+      "kindHint": {
+        "percent": "A percentage of the trip cost (the cargo's cost or the tickets), like the government's percentages.",
+        "fixed": "The same amount on every bill of that kind of trip."
+      },
+      "rate": "Percentage",
+      "invalidPercent": "Enter percentages from 0 to 100 (up to 2 decimals), and charge it on at least one kind of trip."
     },
     "statements": {
       "title": "Revenue statements",

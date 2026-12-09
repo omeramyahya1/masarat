@@ -4,10 +4,18 @@ import { useTranslation } from 'react-i18next'
 import { ArrowRight } from 'lucide-react'
 import type { FleetErrorCode } from '@amd/shared/fleet'
 import type { ManifestFeeChange, ManifestFeeInput } from '@amd/shared/ops'
-import { MAX_FEE, TRIP_CATEGORIES, type TripCategory } from '@amd/shared/tax'
+import {
+  CHARGE_KINDS,
+  TRIP_CATEGORIES,
+  chargeValueText,
+  parseChargeValue,
+  type ChargeKind,
+  type TripCategory
+} from '@amd/shared/tax'
 import { api } from '@amd/api-client'
 import { FormAlert, NumberField } from '@amd/ui/components/form/fields'
 import { Card } from '@amd/ui/components/ui/Card'
+import { Segmented } from '@amd/ui/components/ui/Segmented'
 import Modal from '@amd/ui/components/ui/Modal'
 import { useFormat } from '@amd/ui/lib/format'
 import { queryKeys, unwrap } from '@amd/ui/lib/query'
@@ -19,31 +27,41 @@ const FIELD: Record<TripCategory, 'cargoValue' | 'passengerValue'> = {
   passenger: 'passengerValue'
 }
 
-// What the form holds per kind of trip: the amount as typed, and whether it's charged at all
-type Draft = Record<TripCategory, { amount: string; charged: boolean }>
+// What the form holds: the fee's kind, and per kind of trip the value as typed (a percentage or
+// an amount) and whether it's charged at all
+interface Draft {
+  kind: ChargeKind
+  values: Record<TripCategory, { text: string; charged: boolean }>
+}
 
 const draftOf = (fee: ManifestFeeInput): Draft => ({
-  cargo: { amount: String(fee.cargoValue ?? ''), charged: fee.cargoValue !== null },
-  passenger: { amount: String(fee.passengerValue ?? ''), charged: fee.passengerValue !== null }
+  kind: fee.kind,
+  values: {
+    cargo: { text: chargeValueText(fee.kind, fee.cargoValue), charged: fee.cargoValue !== null },
+    passenger: {
+      text: chargeValueText(fee.kind, fee.passengerValue),
+      charged: fee.passengerValue !== null
+    }
+  }
 })
 
-// The form's values, or null when one isn't a whole amount from 0 to MAX_FEE or nothing is charged
+// The form's values, or null when one isn't in range for the kind or nothing is charged
 function inputOf(draft: Draft): ManifestFeeInput | null {
   const value = (category: TripCategory): number | null | undefined => {
-    const { amount, charged } = draft[category]
+    const { text, charged } = draft.values[category]
     if (!charged) return null
-    const n = Number(amount)
-    return amount !== '' && Number.isInteger(n) && n >= 0 && n <= MAX_FEE ? n : undefined
+    return parseChargeValue(draft.kind, text) ?? undefined
   }
   const cargoValue = value('cargo')
   const passengerValue = value('passenger')
   if (cargoValue === undefined || passengerValue === undefined) return null
   if (cargoValue === null && passengerValue === null) return null
-  return { cargoValue, passengerValue }
+  return { kind: draft.kind, cargoValue, passengerValue }
 }
 
-// The platform admin sets AMD's manifest fee, per kind of trip, after a confirmation; every
-// change is listed below it. The government sees the fee read-only.
+// The platform admin sets AMD's manifest fee, a percentage of the trip cost or a fixed amount,
+// per kind of trip, after a confirmation; every change is listed below it. The government sees
+// the fee read-only.
 function ManifestFeePanel(): React.JSX.Element {
   const { t } = useTranslation()
   const format = useFormat()
@@ -64,20 +82,30 @@ function ManifestFeePanel(): React.JSX.Element {
   const fee = view.fee
   const form = draft ?? draftOf(fee)
   const current: ManifestFeeInput = {
+    kind: fee.kind,
     cargoValue: fee.cargoValue,
     passengerValue: fee.passengerValue
   }
-  const amount = (value: number | null): string =>
-    value === null ? t('ops.fee.notCharged') : format.currency(value)
+  const amount = (kind: ChargeKind, value: number | null): string =>
+    value === null ? t('ops.fee.notCharged') : format.chargeValue(kind, value)
+  const setValue = (category: TripCategory, next: Partial<Draft['values'][TripCategory]>): void =>
+    setDraft({
+      ...form,
+      values: { ...form.values, [category]: { ...form.values[category], ...next } }
+    })
 
   const review = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
     const input = inputOf(form)
     if (!input) {
-      setNotice({ tone: 'error', message: t('ops.fee.invalid') })
+      setNotice({
+        tone: 'error',
+        message: t(form.kind === 'percent' ? 'ops.fee.invalidPercent' : 'ops.fee.invalid')
+      })
       return
     }
     if (
+      input.kind === current.kind &&
       input.cargoValue === current.cargoValue &&
       input.passengerValue === current.passengerValue &&
       fee.active
@@ -119,10 +147,17 @@ function ManifestFeePanel(): React.JSX.Element {
     }
   }
 
-  const changeText = (change: ManifestFeeChange, value: string | null): string => {
+  const changeText = (
+    change: ManifestFeeChange,
+    value: string | null,
+    kind: ChargeKind | null
+  ): string => {
     if (change.field === 'active') return value === 'true' ? t('ops.fee.on') : t('ops.fee.offValue')
+    if (change.field === 'kind')
+      return value === null ? '—' : t(`govt.taxes.kinds.${value as ChargeKind}`)
     if (change.field === 'cargoValue' || change.field === 'passengerValue')
-      return amount(value === null ? null : Number(value))
+      // Each value in the kind it was logged in (null on rows from before the kind could change)
+      return amount(kind ?? fee.kind, value === null ? null : Number(value))
     return value ?? '—'
   }
 
@@ -138,13 +173,36 @@ function ManifestFeePanel(): React.JSX.Element {
           <div key={category} className="card flex flex-col gap-1 p-5">
             <span className="text-sm text-stone-500">{t(`ops.fee.${category}`)}</span>
             <span className="text-2xl font-semibold text-stone-900 tabular-nums">
-              {amount(current[FIELD[category]])}
+              {amount(current.kind, current[FIELD[category]])}
             </span>
+            <span className="text-xs text-stone-500">{t(`govt.taxes.kinds.${current.kind}`)}</span>
           </div>
         ))}
       </div>
 
       <form className="card flex flex-col gap-5 p-5" onSubmit={review} noValidate>
+        <div className="flex flex-col items-start gap-2">
+          <span className="text-sm font-semibold text-stone-800">{t('ops.fee.kind')}</span>
+          <Segmented
+            label={t('ops.fee.kind')}
+            options={CHARGE_KINDS.map((kind) => ({
+              value: kind,
+              label: t(`govt.taxes.kinds.${kind}`)
+            }))}
+            value={form.kind}
+            // The typed values mean something else in the other kind: start them over
+            onChange={(kind) =>
+              setDraft({
+                kind,
+                values: {
+                  cargo: { ...form.values.cargo, text: '' },
+                  passenger: { ...form.values.passenger, text: '' }
+                }
+              })
+            }
+          />
+          <p className="text-xs text-stone-500">{t(`ops.fee.kindHint.${form.kind}`)}</p>
+        </div>
         <div className="grid gap-6 md:grid-cols-2">
           {TRIP_CATEGORIES.map((category) => (
             <fieldset key={category} className="flex flex-col gap-3">
@@ -154,25 +212,20 @@ function ManifestFeePanel(): React.JSX.Element {
               <label className="flex items-center gap-2 text-sm text-stone-700">
                 <input
                   type="checkbox"
-                  checked={form[category].charged}
-                  onChange={(e) =>
-                    setDraft({
-                      ...form,
-                      [category]: { ...form[category], charged: e.target.checked }
-                    })
-                  }
+                  checked={form.values[category].charged}
+                  onChange={(e) => setValue(category, { charged: e.target.checked })}
                 />
                 {t('ops.fee.charge', { kind: t(`ops.fee.${category}`) })}
               </label>
-              {form[category].charged && (
+              {form.values[category].charged && (
                 <NumberField
-                  label={t('ops.fee.amount')}
-                  value={form[category].amount}
-                  maxDigits={7}
-                  suffix={t('govt.taxes.feeUnit')}
-                  onValueChange={(next) =>
-                    setDraft({ ...form, [category]: { ...form[category], amount: next } })
-                  }
+                  key={form.kind}
+                  label={t(form.kind === 'percent' ? 'ops.fee.rate' : 'ops.fee.amount')}
+                  value={form.values[category].text}
+                  allowDecimal={form.kind === 'percent'}
+                  maxDigits={form.kind === 'percent' ? 5 : 7}
+                  suffix={form.kind === 'percent' ? '%' : t('govt.taxes.feeUnit')}
+                  onValueChange={(next) => setValue(category, { text: next })}
                 />
               )}
             </fieldset>
@@ -217,10 +270,10 @@ function ManifestFeePanel(): React.JSX.Element {
                         '—'
                       ) : (
                         <span className="inline-flex flex-wrap items-center gap-1.5">
-                          <bdi>{changeText(change, change.oldValue)}</bdi>
+                          <bdi>{changeText(change, change.oldValue, change.oldValueKind)}</bdi>
                           <ArrowRight size={14} className="text-stone-400 rtl:-scale-x-100" />
                           <bdi className="font-medium text-stone-900">
-                            {changeText(change, change.newValue)}
+                            {changeText(change, change.newValue, change.newValueKind)}
                           </bdi>
                         </span>
                       )}
@@ -240,14 +293,26 @@ function ManifestFeePanel(): React.JSX.Element {
           </h2>
           <p className="mb-4 text-sm text-stone-600">{t('ops.fee.confirm.body')}</p>
           <dl className="mb-6 flex flex-col gap-2 text-sm">
+            {confirming.kind !== current.kind && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <dt className="text-stone-600">{t('ops.fee.kind')}</dt>
+                <dd className="inline-flex items-center gap-1.5">
+                  <bdi>{t(`govt.taxes.kinds.${current.kind}`)}</bdi>
+                  <ArrowRight size={14} className="text-stone-400 rtl:-scale-x-100" />
+                  <bdi className="font-semibold text-stone-900">
+                    {t(`govt.taxes.kinds.${confirming.kind}`)}
+                  </bdi>
+                </dd>
+              </div>
+            )}
             {TRIP_CATEGORIES.map((category) => (
               <div key={category} className="flex flex-wrap items-center justify-between gap-2">
                 <dt className="text-stone-600">{t(`ops.fee.${category}`)}</dt>
                 <dd className="inline-flex items-center gap-1.5 tabular-nums">
-                  <bdi>{amount(current[FIELD[category]])}</bdi>
+                  <bdi>{amount(current.kind, current[FIELD[category]])}</bdi>
                   <ArrowRight size={14} className="text-stone-400 rtl:-scale-x-100" />
                   <bdi className="font-semibold text-stone-900">
-                    {amount(confirming[FIELD[category]])}
+                    {amount(confirming.kind, confirming[FIELD[category]])}
                   </bdi>
                 </dd>
               </div>

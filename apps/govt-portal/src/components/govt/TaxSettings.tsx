@@ -7,12 +7,12 @@ import type { FleetErrorCode } from '@amd/shared/fleet'
 import {
   CHARGE_KINDS,
   MAX_CHARGE_NAME_LENGTH,
-  MAX_FEE,
-  MAX_TAX_BPS,
   TRIP_CATEGORIES,
   calculateCharges,
   chargeValueFor,
+  chargeValueText,
   isPlatformCharge,
+  parseChargeValue,
   type ChargeChange,
   type ChargeInput,
   type ChargeKind,
@@ -31,19 +31,6 @@ import { api } from '@amd/api-client'
 
 // Trip cost used for the "what a trip pays" example
 const EXAMPLE_TRIP_COST = 1_000_000
-
-// A value as typed: a percentage ("17", "12.5") stored as basis points, or whole SDG
-const parseValue = (kind: ChargeKind, text: string): number | null => {
-  if (text === '') return null
-  if (kind === 'percent') {
-    const bps = Math.round(Number(text) * 100)
-    return Number.isFinite(bps) && bps >= 0 && bps <= MAX_TAX_BPS ? bps : null
-  }
-  const amount = Number(text)
-  return Number.isInteger(amount) && amount >= 0 && amount <= MAX_FEE ? amount : null
-}
-const valueText = (kind: ChargeKind, value: number | null): string =>
-  value === null ? '' : kind === 'percent' ? String(value / 100) : String(value)
 
 interface Draft {
   name: string
@@ -64,8 +51,8 @@ const draftFrom = (charge: ChargeRecord | null): Draft => ({
     passenger: charge ? charge.passengerValue !== null : true
   },
   values: {
-    cargo: charge ? valueText(charge.kind, charge.cargoValue) : '',
-    passenger: charge ? valueText(charge.kind, charge.passengerValue) : ''
+    cargo: charge ? chargeValueText(charge.kind, charge.cargoValue) : '',
+    passenger: charge ? chargeValueText(charge.kind, charge.passengerValue) : ''
   },
   active: charge?.active ?? true
 })
@@ -111,7 +98,7 @@ function ChargeDialog({
   const parsed = Object.fromEntries(
     TRIP_CATEGORIES.map((c) => [
       c,
-      draft.applies[c] ? parseValue(draft.kind, draft.values[c]) : null
+      draft.applies[c] ? parseChargeValue(draft.kind, draft.values[c]) : null
     ])
   ) as Record<TripCategory, number | null>
   const invalid = TRIP_CATEGORIES.filter((c) => draft.applies[c] && parsed[c] === null)
@@ -271,17 +258,20 @@ function TaxSettings(): React.JSX.Element {
 
   // A value as stored: a percentage or an amount; "not charged" when it doesn't apply
   const formatValue = (kind: ChargeKind, value: number | null): string =>
-    value === null
-      ? t('govt.taxes.notCharged')
-      : kind === 'percent'
-        ? format.taxRate(value)
-        : format.currency(value)
+    value === null ? t('govt.taxes.notCharged') : format.chargeValue(kind, value)
 
-  const changeText = (change: ChargeChange, value: string | null): string => {
+  const changeText = (
+    change: ChargeChange,
+    value: string | null,
+    kind: ChargeKind | null
+  ): string => {
     switch (change.field) {
       case 'cargoValue':
       case 'passengerValue':
-        return formatValue(change.kind, value === null ? null : Number(value))
+        // Each value in the kind it was logged in (the manifest fee's kind can change)
+        return formatValue(kind ?? change.kind, value === null ? null : Number(value))
+      case 'kind':
+        return value === null ? '—' : t(`govt.taxes.kinds.${value as ChargeKind}`)
       case 'active':
         return t(value === 'true' ? 'govt.taxes.on' : 'govt.taxes.off')
       default:
@@ -435,10 +425,10 @@ function TaxSettings(): React.JSX.Element {
                           t('govt.taxes.added')
                         ) : (
                           <span className="inline-flex flex-wrap items-center gap-1.5">
-                            <bdi>{changeText(change, change.oldValue)}</bdi>
+                            <bdi>{changeText(change, change.oldValue, change.oldValueKind)}</bdi>
                             <ArrowRight size={14} className="text-stone-400 rtl:-scale-x-100" />
                             <bdi className="font-medium text-stone-900">
-                              {changeText(change, change.newValue)}
+                              {changeText(change, change.newValue, change.newValueKind)}
                             </bdi>
                           </span>
                         )}

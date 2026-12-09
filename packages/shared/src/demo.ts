@@ -119,6 +119,17 @@ export const DEMO_COMPANIES: readonly DemoCompany[] = [
   }
 ]
 
+// A company that has just signed up: waiting for a supervisor to approve its documents (sample
+// PDFs), to show the approval flow. Seeded with the demo companies, without trips.
+export const DEMO_PENDING_COMPANY = {
+  name: 'Darfur Express Cargo',
+  address: 'نيالا، السوق الكبير، شارع المطار',
+  tin: '300199004',
+  idType: 'national_id' as const,
+  idNumber: '19870412345',
+  admin: member('darfur.express', 'darfur2026', 'Adam Ishag', '+249912301201')
+}
+
 // Kept across "Regenerate demo data", so the presenter who runs it stays signed in
 export const DEMO_GOVT_ACCOUNTS: readonly (DemoAccount & { role: GovtRoleKey })[] = [
   {
@@ -149,8 +160,8 @@ export const DEMO_OPS_ACCOUNTS: readonly (DemoAccount & { role: OpsRoleKey })[] 
 ]
 
 // What the login page lists in demo mode: every company admin, one company's clerk and
-// accountant (to show what a branch-scoped role sees), the three government roles and the platform's
-// two operators. The other clerks sign in the same way (see DEMO_COMPANIES).
+// accountant (to show what a branch-scoped role sees), the company waiting for approval, the
+// government roles and the platform's two operators. The other clerks sign in the same way (see DEMO_COMPANIES).
 export interface DemoLogin extends DemoAccount {
   role: BuiltinRoleKey
   // The company's name; null for the government and the platform
@@ -169,6 +180,11 @@ export const DEMO_ACCOUNTS: readonly DemoLogin[] = [
     companyName: DEMO_COMPANIES[0].name
   },
   { ...DEMO_COMPANIES[0].accountant, role: 'accountant', companyName: DEMO_COMPANIES[0].name },
+  {
+    ...DEMO_PENDING_COMPANY.admin,
+    role: 'company_admin',
+    companyName: DEMO_PENDING_COMPANY.name
+  },
   ...DEMO_GOVT_ACCOUNTS.map((a) => ({ ...a, companyName: null })),
   ...DEMO_OPS_ACCOUNTS.map((a) => ({ ...a, companyName: null }))
 ]

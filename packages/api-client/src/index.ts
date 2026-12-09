@@ -60,6 +60,16 @@ import type { AnalyticsFilters, DashboardView, CompanyOption } from '@amd/shared
 import type { ExportInput, ExportJob, ExportRows } from '@amd/shared/exports'
 import type { SystemSettings } from '@amd/shared/settings'
 import type {
+  ApproveInput,
+  CompanyReviewDetails,
+  CompanyReviewListQuery,
+  CompanyReviewRecord,
+  CompanyReviewResult,
+  DeclineInput,
+  OwnVerification,
+  VerificationFields
+} from '@amd/shared/companyReview'
+import type {
   ResolveTicketInput,
   SupportResult,
   TicketInput,
@@ -156,10 +166,18 @@ export interface MembersAPI {
 
 // The company's own administration
 export interface CompanyAPI {
-  // company.profile: the name, address and TIN printed on its manifests
+  // company.profile: the name and address printed on its manifests (the TIN changes only through
+  // a new review)
   update: (
     input: CompanyInput
   ) => Promise<{ ok: true; data: CompanyProfile } | { ok: false; error: AuthErrorCode }>
+  // Its verification: the status and the latest review (every member)
+  verification: () => Promise<CompanyReviewResult<OwnVerification>>
+  // company.profile: its documents again, after a decline or to change the TIN
+  submitVerification: (
+    fields: VerificationFields,
+    files: { idDocument: File; taxCertificate: File }
+  ) => Promise<CompanyReviewResult<null>>
   // Every member can list them
   branches: () => Promise<MemberResult<BranchRecord[]>>
   addBranch: (input: BranchInput) => Promise<MemberResult<BranchRecord>>
@@ -172,8 +190,18 @@ export interface CompanyAPI {
   members: MembersAPI
 }
 
+// Government portal → Company approvals (govt.companies.review)
+export interface CompanyReviewsAPI {
+  list: (query: CompanyReviewListQuery) => Promise<CompanyReviewResult<Page<CompanyReviewRecord>>>
+  get: (id: number) => Promise<CompanyReviewResult<CompanyReviewDetails>>
+  documentFile: (documentId: number) => Promise<FleetResult<DownloadedFile>>
+  approve: (id: number, input: ApproveInput) => Promise<CompanyReviewResult<CompanyReviewDetails>>
+  decline: (id: number, input: DeclineInput) => Promise<CompanyReviewResult<CompanyReviewDetails>>
+}
+
 export interface GovtAPI {
   users: MembersAPI
+  companyReviews: CompanyReviewsAPI
   getReferenceData: () => Promise<FleetResult<TripReferenceData>>
   dashboard: (filters: AnalyticsFilters, view: DashboardView) => Promise<FleetResult<DashboardData>>
   // The dashboard in two parts the portal adds together (mergeDashboard): whole past days from the
@@ -285,9 +313,18 @@ export interface StatementsAPI {
   file: (id: string) => Promise<FleetResult<DownloadedFile>>
 }
 
+// What sign-up uploads with its fields (multipart): the applicant's ID and the certificate of tax
+// registration, each a PDF, JPG or PNG of up to 20 MB
+export interface SignUpFiles {
+  idDocument: File
+  taxCertificate: File
+}
+
 export interface AuthAPI {
-  // Creates a company and signs in as its admin
-  signUp: (input: SignUpInput) => Promise<AuthResult>
+  // Creates a company (pending approval, with its two documents) and signs in as its admin
+  signUp: (input: SignUpInput, files: SignUpFiles) => Promise<AuthResult>
+  // The member saw that their company was approved
+  approvalSeen: () => Promise<{ ok: boolean }>
   logIn: (input: LogInInput) => Promise<AuthResult>
   logOut: () => Promise<void>
   // The signed-in user, or null
@@ -386,6 +423,15 @@ async function file(path: string): Promise<FleetResult<DownloadedFile>> {
     : result
 }
 
+// A multipart body from text fields and files (the empty and missing fields left out)
+function formOf(values: Record<string, string | File | undefined | null>): FormData {
+  const form = new FormData()
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== undefined && value !== null && value !== '') form.set(key, value)
+  }
+  return form
+}
+
 // Query string from the set values; arrays and objects aren't used here
 function queryString(values: object): string {
   const params = new URLSearchParams()
@@ -441,7 +487,8 @@ const documents: DocumentsAPI = {
 }
 
 const auth: AuthAPI = {
-  signUp: (input) => request('POST', '/auth/signup', input),
+  signUp: (input, files) => request('POST', '/auth/signup', formOf({ ...input, ...files })),
+  approvalSeen: () => request('POST', '/auth/approval-seen'),
   logIn: (input) => request('POST', '/auth/login', input),
   logOut: async () => {
     await request('POST', '/auth/logout')
@@ -466,6 +513,9 @@ const membersAt = (base: string): MembersAPI => ({
 
 const company: CompanyAPI = {
   update: (input) => request('PUT', '/company', input),
+  verification: () => request('GET', '/company/verification'),
+  submitVerification: (fields, files) =>
+    request('POST', '/company/verification', formOf({ ...fields, ...files })),
   branches: () => request('GET', '/branches'),
   addBranch: (input) => request('POST', '/branches', input),
   updateBranch: (id, input) => request('PUT', `/branches/${id}`, input),
@@ -478,6 +528,13 @@ const company: CompanyAPI = {
 
 const govt: GovtAPI = {
   users: membersAt('/govt/users'),
+  companyReviews: {
+    list: (query) => request('GET', `/govt/company-reviews${queryString(query)}`),
+    get: (id) => request('GET', `/govt/company-reviews/${id}`),
+    documentFile: (id) => file(`/govt/company-reviews/documents/${id}/file`),
+    approve: (id, input) => request('POST', `/govt/company-reviews/${id}/approve`, input),
+    decline: (id, input) => request('POST', `/govt/company-reviews/${id}/decline`, input)
+  },
   getReferenceData: () => request('GET', '/govt/reference'),
   dashboard: (filters, view) => request('POST', '/govt/dashboard', { filters, view }),
   dashboardHistory: (filters, view) =>

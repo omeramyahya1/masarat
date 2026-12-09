@@ -44,7 +44,9 @@ export const GOVT_PERMISSIONS = [
   // isn't paid yet
   'govt.reports.review',
   // The Activity section: the latest trips and bills of every company, without revenue figures
-  'govt.activity'
+  'govt.activity',
+  // Company approvals: a new company's (or a changed TIN's) documents, approved or declined
+  'govt.companies.review'
 ] as const
 export type GovtPermission = (typeof GOVT_PERMISSIONS)[number]
 
@@ -183,7 +185,13 @@ export const BUILTIN_ROLES: Record<
   govt_supervisor: {
     kind: 'govt',
     scope: 'company',
-    permissions: ['govt.search', 'govt.activity', 'govt.reports.create', 'govt.reports.review']
+    permissions: [
+      'govt.search',
+      'govt.activity',
+      'govt.reports.create',
+      'govt.reports.review',
+      'govt.companies.review'
+    ]
   },
   // Checks clearances: finds a trip, views it read-only and reports it
   govt_agent: {

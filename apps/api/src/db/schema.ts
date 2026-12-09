@@ -39,6 +39,7 @@ import {
 } from '@amd/shared/tax'
 import { ID_TYPES } from '@amd/shared/passengers'
 import { TICKET_STATUSES } from '@amd/shared/support'
+import { COMPANY_DOCUMENT_TYPES, COMPANY_STATUSES } from '@amd/shared/companyReview'
 import { DECISION_ACTIONS, REPORT_REASONS, REPORT_STATUSES } from '@amd/shared/reviews'
 import { BUILTIN_ROLE_KEYS, PERMISSIONS, ROLE_SCOPES, USER_KINDS } from '@amd/shared/permissions'
 
@@ -112,15 +113,32 @@ export const cities = pgTable(
 
 // A transport company (شركة النقل). Its name, address and TIN are printed on its manifests as the
 // carrier. Vehicles and drivers belong to the company; trips are booked at one of its branches.
-export const companies = pgTable('companies', {
-  id,
-  name: text('name').notNull(),
-  address: text('address'),
-  tin: text('tin'),
-  // Seeded demo companies (see services/demoData.ts); "Regenerate demo data" only touches these
-  isDemo: boolean('is_demo').notNull().default(false),
-  ...timestamps
-})
+//
+// A company is verified by the government (services/companyReviews.ts): `pending` until a
+// supervisor approves or declines its latest review (company_reviews). Only an approved company
+// generates bills. Its TIN is unique among the real companies.
+export const companies = pgTable(
+  'companies',
+  {
+    id,
+    name: text('name').notNull(),
+    address: text('address'),
+    tin: text('tin'),
+    status: text('status', { enum: COMPANY_STATUSES }).notNull().default('pending'),
+    // When its latest review was decided, and the supervisor's comment for the company
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    reviewComment: text('review_comment'),
+    // Seeded demo companies (see services/demoData.ts); "Regenerate demo data" only touches these
+    isDemo: boolean('is_demo').notNull().default(false),
+    ...timestamps
+  },
+  (t) => [
+    check('companies_status_check', sql`${t.status} IN (${inList(COMPANY_STATUSES)})`),
+    uniqueIndex('companies_tin_idx')
+      .on(t.tin)
+      .where(sql`NOT ${t.isDemo} AND ${t.tin} IS NOT NULL`)
+  ]
+)
 
 // Where a company sells tickets and books cargo: often a booth at a land port
 export const branches = pgTable(
@@ -206,6 +224,8 @@ export const users = pgTable(
     disabledAt: timestamp('disabled_at', { withTimezone: true }),
     // Set when an admin creates the account or resets its password
     mustChangePassword: boolean('must_change_password').notNull().default(false),
+    // When the member last saw their company's approval (the portal tells them once)
+    reviewSeenAt: timestamp('review_seen_at', { withTimezone: true }),
     ...timestamps
   },
   (t) => [
@@ -315,6 +335,69 @@ export const pricingRates = pgTable(
     check('pricing_rates_code_check', sql`${t.code} IN (${inList(PRICING_CODES)})`),
     check('pricing_rates_unit_check', sql`${t.unit} IN (${inList(RATE_UNITS)})`),
     check('pricing_rates_rate_check', sql`${t.ratePerKm} >= 0 AND ${t.perQuantity} > 0`)
+  ]
+)
+
+// A company's submissions for verification (services/companyReviews.ts): its TIN and its
+// applicant's ID number as sent, and the supervisor's decision. One pending review per company;
+// decided ones are its history, never deleted.
+export const companyReviews = pgTable(
+  'company_reviews',
+  {
+    id,
+    companyId: integer('company_id')
+      .notNull()
+      .references(() => companies.id, { onDelete: 'restrict' }),
+    status: text('status', { enum: COMPANY_STATUSES }).notNull().default('pending'),
+    tin: text('tin').notNull(),
+    idType: text('id_type', { enum: ID_TYPES }).notNull(),
+    // Normalized (normalizeIdNumber)
+    idNumber: text('id_number').notNull(),
+    submittedBy: integer('submitted_by')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    decidedBy: integer('decided_by').references(() => users.id, { onDelete: 'restrict' }),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    comment: text('comment'),
+    ...timestamps
+  },
+  (t) => [
+    uniqueIndex('company_reviews_one_pending_idx')
+      .on(t.companyId)
+      .where(sql`${t.status} = 'pending'`),
+    index('company_reviews_company_idx').on(t.companyId, t.createdAt),
+    // The supervisors' list by status
+    index('company_reviews_status_created_idx').on(t.status, t.createdAt),
+    check('company_reviews_status_check', sql`${t.status} IN (${inList(COMPANY_STATUSES)})`),
+    check('company_reviews_id_type_check', sql`${t.idType} IN (${inList(ID_TYPES)})`),
+    check(
+      'company_reviews_decided_check',
+      sql`(${t.status} = 'pending') = (${t.decidedAt} IS NULL)`
+    )
+  ]
+)
+
+// A review's files, in object storage under company-documents/<company id>/ (out of the trip
+// uploads' daily sweep)
+export const companyDocuments = pgTable(
+  'company_documents',
+  {
+    id,
+    reviewId: integer('review_id')
+      .notNull()
+      .references(() => companyReviews.id, { onDelete: 'restrict' }),
+    companyId: integer('company_id')
+      .notNull()
+      .references(() => companies.id, { onDelete: 'restrict' }),
+    docType: text('doc_type', { enum: COMPANY_DOCUMENT_TYPES }).notNull(),
+    fileName: text('file_name').notNull(),
+    storedName: text('stored_name').notNull(),
+    size: integer('size').notNull(),
+    ...timestamps
+  },
+  (t) => [
+    uniqueIndex('company_documents_review_type_idx').on(t.reviewId, t.docType),
+    check('company_documents_type_check', sql`${t.docType} IN (${inList(COMPANY_DOCUMENT_TYPES)})`)
   ]
 )
 

@@ -424,6 +424,8 @@ export type FleetErrorCode =
   | 'invalid_document'
   | 'document_too_large'
   | 'zero_bill'
+  // The company isn't approved yet (or was declined): it can't generate bills
+  | 'company_not_active'
   // E-Sali cleared the unpaid bill at midnight: a new bill ID has to be generated
   | 'bill_expired'
   // Reviews (packages/shared/src/reviews.ts): only an issued clearance can be reported or revoked

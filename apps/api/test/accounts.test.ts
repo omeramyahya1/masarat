@@ -7,7 +7,9 @@ import { DEMO_GOVT_ACCOUNTS, DEMO_OPS_ACCOUNTS } from '@amd/shared/demo'
 import { chargeChanges, charges, getDb, roles, sessions, users } from '../src/db'
 import {
   RestoreChanged,
+  holderOf,
   listManagedAccounts,
+  replaceHolder,
   resetPassword,
   restoreTrialAccounts,
   updateAccount
@@ -171,5 +173,65 @@ describe('user:reset-password', () => {
     // A disabled holder stays disabled
     await getDb().update(users).set({ disabledAt: new Date() }).where(eq(users.id, demo.id))
     expect((await resetPassword('govt_admin', demo.id)).ok).toBe(false)
+  })
+})
+
+describe('user:replace', () => {
+  test('the holder is disabled and moved off the role; the new one gets a temporary password', async () => {
+    const holder = (await holderOf('ops_dev'))!
+    expect(holder).toBeTruthy()
+    // The new username and phone must be free (the old holder keeps theirs)
+    expect(
+      await replaceHolder('ops_dev', holder.id, {
+        username: holder.username,
+        phone: '0915550101',
+        fullName: 'New Dev'
+      })
+    ).toMatchObject({ ok: false, message: 'Not replaced: username_taken' })
+    expect(
+      await replaceHolder('ops_dev', holder.id, {
+        username: 'new.dev',
+        phone: holder.phone,
+        fullName: 'New Dev'
+      })
+    ).toMatchObject({ ok: false, message: 'Not replaced: phone_taken' })
+
+    const replaced = await replaceHolder('ops_dev', holder.id, {
+      username: 'new.dev',
+      phone: '0915550101',
+      fullName: 'New Dev'
+    })
+    expect(replaced).toMatchObject({ ok: true, replaced: holder.username, username: 'new.dev' })
+    if (!replaced.ok) return
+    const old = (await userNamed(holder.username))!
+    expect(old.disabledAt).not.toBeNull()
+    expect(old.roleId).toBe(await roleId('govt_agent'))
+    expect(await getDb().$count(sessions, eq(sessions.userId, old.id))).toBe(0)
+    const fresh = (await userNamed('new.dev'))!
+    expect(fresh).toMatchObject({ kind: 'ops', mustChangePassword: true })
+    expect(fresh.roleId).toBe(await roleId('ops_dev'))
+    expect(await logsIn('new.dev', replaced.password)).toBe(true)
+    // An ops account parked on a government role has no permissions
+    expect(await logsIn(holder.username, 'anything')).toBe(false)
+
+    // The confirmed holder no longer holds it: a second replacement of them is refused
+    expect(
+      await replaceHolder('ops_dev', holder.id, {
+        username: 'third.dev',
+        phone: '0915550102',
+        fullName: 'Third Dev'
+      })
+    ).toMatchObject({ ok: false, message: 'That account no longer holds the ops_dev role' })
+  })
+
+  test('the government admin too', async () => {
+    const holder = (await holderOf('govt_admin'))!
+    const replaced = await replaceHolder('govt_admin', holder.id, {
+      username: 'next.admin',
+      phone: '0915550103',
+      fullName: 'Next Admin'
+    })
+    expect(replaced.ok).toBe(true)
+    expect((await holderOf('govt_admin'))?.username).toBe('next.admin')
   })
 })

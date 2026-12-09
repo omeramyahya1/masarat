@@ -143,4 +143,22 @@ test.describe('The verify page', () => {
     await page.goto(`${URLS.site}/verify/${token}`)
     await expect(page.getByText(/Expired manifest|منتهي/).first()).toBeVisible()
   })
+
+  test('GOV-13 the admin changes a pricing rate; it is logged', async ({ page }) => {
+    try {
+      await logIn(page, ACCOUNTS.govtAdmin, URLS.govt)
+      await openSection(page, 'Taxes and fees')
+      await expect(page.getByRole('heading', { name: 'Pricing rates' })).toBeVisible()
+      await page.getByRole('button', { name: 'Change the rate for General cargo' }).click()
+      await page.getByRole('textbox', { name: 'SDG per km' }).fill('2100')
+      await page.getByRole('button', { name: 'Save' }).click()
+      await expect(page.getByText('The pricing rate is saved.')).toBeVisible()
+      const history = page.locator('section').filter({ hasText: 'Rate changes' }).last()
+      await expect(history.getByText('Rate per km').first()).toBeVisible()
+    } finally {
+      // Back to the seeded rate for the other scenarios
+      const govt = await apiAs(ACCOUNTS.govtAdmin, URLS.govt)
+      await govt.put('/govt/pricing/general_cargo', { data: { ratePerKm: 2000, perQuantity: 1 } })
+    }
+  })
 })

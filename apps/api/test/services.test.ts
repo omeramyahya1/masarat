@@ -31,8 +31,8 @@ import {
 import { getDashboard } from '../src/services/dashboard'
 import { searchTrips } from '../src/services/govtTrips'
 import { createCharge, getChargesView, listCharges, updateCharge } from '../src/services/charges'
-import { assertPricingAllowed, pricing } from '../src/services/pricing'
-import { config } from '../src/config'
+import { pricing } from '../src/services/pricing'
+import { updatePricingRate } from '../src/services/pricingRates'
 import { calculateCharges, type ChargeInput, type ChargeRecord } from '@amd/shared/tax'
 import { ensureDemoData } from '../src/services/demoData'
 import { DEMO_OPS_ACCOUNTS } from '@amd/shared/demo'
@@ -404,15 +404,24 @@ describe('pricing', () => {
     expect(await pricing.ticketPrice(875)).toBe(70_000)
   })
 
-  test('production refuses the development formula', () => {
-    expect(() => assertPricingAllowed()).not.toThrow()
-    config.appEnv = 'production'
+  test('a changed rate prices new drafts and bills; an issued bill keeps its cost', async () => {
+    const issued = await createTrip(scope, ownerId, tripInput)
+    if (!issued.ok) throw new Error(issued.error)
+    const billed = await generateBill(scope, issued.data.id)
+    if (!billed.ok) throw new Error(billed.error)
+    const cost = billed.data.trip.tripCost
     try {
-      expect(() => assertPricingAllowed()).toThrow(/development formula/)
-      // A real pricing service is allowed
-      expect(() => assertPricingAllowed({ ...pricing, isFormula: false })).not.toThrow()
+      const changed = await updatePricingRate(govtId, 'general_cargo', {
+        ratePerKm: 3000,
+        perQuantity: 1
+      })
+      expect(changed.ok).toBe(true)
+      const draft = await createTrip(scope, ownerId, tripInput)
+      if (!draft.ok) throw new Error(draft.error)
+      expect(draft.data.tripCost).toBe(cost * 1.5)
+      expect((await getTripDetails(scope, issued.data.id)).data?.trip.tripCost).toBe(cost)
     } finally {
-      config.appEnv = 'development'
+      await updatePricingRate(govtId, 'general_cargo', { ratePerKm: 2000, perQuantity: 1 })
     }
   })
 })

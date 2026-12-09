@@ -378,6 +378,73 @@ describe('taxes and fees', () => {
     expect(added.body.data.charges.at(-1)).toMatchObject({ name: 'Bridge fee', builtin: false })
     expect((await govt.call('PUT', '/govt/charges/999999', locality)).status).toBe(404)
   })
+
+  test('the admin changes a pricing rate; each changed value is logged under them', async () => {
+    const view = (await govt.call('GET', '/govt/pricing')).body.data
+    expect(view.rates.map((r: { code: string }) => r.code).at(-1)).toBe('passenger')
+    expect(view.rates.find((r: { code: string }) => r.code === 'fuel')).toMatchObject({
+      ratePerKm: 2000,
+      unit: 'liter',
+      perQuantity: 1000
+    })
+    try {
+      const updated = await govt.call('PUT', '/govt/pricing/fuel', {
+        ratePerKm: 2500,
+        perQuantity: 500
+      })
+      expect(updated.status).toBe(200)
+      expect(
+        updated.body.data.rates.find((r: { code: string }) => r.code === 'fuel')
+      ).toMatchObject({ ratePerKm: 2500, perQuantity: 500 })
+      expect(updated.body.data.history.slice(0, 2)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            code: 'fuel',
+            field: 'ratePerKm',
+            oldValue: 2000,
+            newValue: 2500,
+            changedBy: 'inspector'
+          }),
+          expect.objectContaining({ code: 'fuel', field: 'perQuantity', oldValue: 1000 })
+        ])
+      )
+      // The same values log nothing
+      const again = await govt.call('PUT', '/govt/pricing/fuel', {
+        ratePerKm: 2500,
+        perQuantity: 500
+      })
+      expect(again.body.data.history).toHaveLength(updated.body.data.history.length)
+      // The ticket rate is per seat only
+      const ticket = await govt.call('PUT', '/govt/pricing/passenger', {
+        ratePerKm: 90,
+        perQuantity: 1
+      })
+      expect(ticket.status).toBe(200)
+      for (const [code, input, status, error] of [
+        ['passenger', { ratePerKm: 90, perQuantity: 2 }, 400, 'invalid_rate'],
+        ['fuel', { ratePerKm: -1, perQuantity: 1 }, 400, 'invalid_rate'],
+        ['fuel', { ratePerKm: 10.5, perQuantity: 1 }, 400, 'invalid_rate'],
+        ['fuel', { ratePerKm: 100, perQuantity: 0 }, 400, 'invalid_rate'],
+        ['fuel', { ratePerKm: 1_000_001, perQuantity: 1 }, 400, 'invalid_rate'],
+        ['fuel', { ratePerKm: '100', perQuantity: 1 }, 400, 'invalid_request'],
+        ['gold', { ratePerKm: 100, perQuantity: 1 }, 404, 'rate_not_found']
+      ] as const) {
+        const refused = await govt.call('PUT', `/govt/pricing/${code}`, input)
+        expect([refused.status, refused.body.error]).toEqual([status, error])
+      }
+    } finally {
+      await govt.call('PUT', '/govt/pricing/fuel', { ratePerKm: 2000, perQuantity: 1000 })
+      await govt.call('PUT', '/govt/pricing/passenger', { ratePerKm: 80, perQuantity: 1 })
+    }
+  })
+
+  test('only government admins see or change the pricing rates', async () => {
+    expect((await agent.call('GET', '/govt/pricing')).status).toBe(403)
+    expect(
+      (await agent.call('PUT', '/govt/pricing/fuel', { ratePerKm: 1, perQuantity: 1 })).status
+    ).toBe(403)
+    expect((await owner.call('GET', '/govt/pricing')).status).toBe(403)
+  })
 })
 
 describe('export', () => {

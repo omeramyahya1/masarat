@@ -74,3 +74,10 @@ time) and `ping`.
 
 The Electron main process's startup work (`clearStaging`, `removeOrphanFolders`, `ensureDemoData` in
 demo mode) runs at the API's startup, in `src/index.ts`.
+
+Company verification (`services/companyReviews.ts`): `POST /auth/signup` is multipart (the fields,
+`idDocument` and `taxCertificate`), `POST /auth/approval-seen`, `GET /company/verification` (every
+member) and `POST /company/verification` (multipart, `company.profile`); the government's
+`GET /govt/company-reviews`, `GET /govt/company-reviews/:id`,
+`GET /govt/company-reviews/documents/:id/file`, `POST /govt/company-reviews/:id/approve` and
+`/decline` (`govt.companies.review`).

@@ -26,8 +26,15 @@ test.describe('Platform operators', () => {
     try {
       await logIn(page, ACCOUNTS.opsAdmin, URLS.ops)
       await openSection(page, 'Manifest fee')
+      // 2% of the trip cost by default; switched to a fixed amount here
+      await expect(
+        page.getByRole('radio', { name: 'Percentage of the trip cost' })
+      ).toHaveAttribute('aria-checked', 'true')
+      await page.getByRole('radio', { name: 'Fixed amount' }).click()
       const cargo = page.locator('fieldset').filter({ hasText: 'Cargo trips' })
       await cargo.getByRole('textbox').fill('2000')
+      const passenger = page.locator('fieldset').filter({ hasText: 'Passenger trips' })
+      await passenger.getByRole('textbox').fill('1500')
       await page.getByRole('button', { name: 'Review the change' }).click()
       await expect(page.getByRole('heading', { name: 'Change the manifest fee?' })).toBeVisible()
       await page.getByRole('button', { name: 'Change the fee' }).click()
@@ -39,19 +46,21 @@ test.describe('Platform operators', () => {
       const trip = (await (await owner.get(`/trips/${id}`)).json()).data.trip
       expect(trip.taxes.find((l: { code: string }) => l.code === 'manifest_fee').amount).toBe(2000)
 
-      // The government sees it as a fixed fee, changed by the platform, and can't edit it
+      // The government sees it as AMD's fee, changed by the platform, and can't edit it
       const govt = await page.context().browser()!.newPage()
       await logIn(govt, ACCOUNTS.govtAdmin, URLS.govt)
       await openSection(govt, 'Taxes and fees')
       const row = govt.locator('main table tbody tr').filter({ hasText: 'Manifest fee' }).first()
-      await expect(row.getByText('Fixed fee')).toBeVisible()
+      await expect(row.getByText('AMD fee')).toBeVisible()
       await expect(row.getByRole('button')).toHaveCount(0)
       await expect(govt.getByText('AMD platform').first()).toBeVisible()
       await govt.close()
     } finally {
-      // Back to 1,500 for the other scenarios, whatever happened above
+      // Back to 2% for the other scenarios, whatever happened above
       const ops = await apiAs(ACCOUNTS.opsAdmin, URLS.ops)
-      await ops.put('/ops/manifest-fee', { data: { cargoValue: 1500, passengerValue: 1500 } })
+      await ops.put('/ops/manifest-fee', {
+        data: { kind: 'percent', cargoValue: 200, passengerValue: 200 }
+      })
     }
   })
 

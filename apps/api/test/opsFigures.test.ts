@@ -5,7 +5,10 @@ import { publishWorkerConfig, whereTo, withoutCredentials } from '../src/service
 import { config } from '../src/config'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import ExcelJS from 'exceljs'
+import { eq } from 'drizzle-orm'
 import { STATEMENT_LABEL_KEYS } from '@amd/shared/ops'
+import { MANIFEST_FEE_CODE } from '@amd/shared/tax'
+import { charges, getDb } from '../src/db'
 import { resetDashboardFacts } from '../src/services/dashboardFacts'
 import { exportConcurrency } from '../src/services/exportQueue'
 import { exportThrough, resetData, signedIn, type Browser } from './helpers'
@@ -74,6 +77,11 @@ beforeAll(async () => {
   await resetData()
   // Earlier files' nightly aggregates would count their trips
   await resetDashboardFacts()
+  // A fixed fee, so AMD's cut is a round 1,500 SDG a bill whatever the trips cost
+  await getDb()
+    .update(charges)
+    .set({ kind: 'fixed', cargoValue: 1500, passengerValue: 1500 })
+    .where(eq(charges.code, MANIFEST_FEE_CODE))
   opsAdmin = (await signedIn('figures.admin', 'ops_admin')).b
   opsDev = (await signedIn('figures.dev', 'ops_dev', { fullName: 'Dev Person' })).b
   govtAdmin = (await signedIn('figures.govt', 'govt_admin')).b

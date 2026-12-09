@@ -35,6 +35,10 @@ type Lines = { code: string; amount: number }[]
 const linesOf = async (id: number): Promise<Lines> =>
   (await owner.call('GET', `/trips/${id}`)).body.data.trip.taxes
 
+// A trip's cost before taxes and fees
+const costOf = async (id: number): Promise<number> =>
+  (await owner.call('GET', `/trips/${id}`)).body.data.trip.tripCost
+
 // A cargo trip of the owner's, booked and billed: its id
 async function billedTrip(): Promise<number> {
   const reference = await owner.call('GET', '/trips/reference')
@@ -73,15 +77,16 @@ async function billedTrip(): Promise<number> {
   return id
 }
 
-// The fee as a test starts from (written directly, unlogged)
+// The fee as a test starts from (written directly, unlogged): a fixed amount unless told
 const setFee = async (
   cargo: number | null,
   passenger: number | null,
-  active = true
+  active = true,
+  kind: 'fixed' | 'percent' = 'fixed'
 ): Promise<void> => {
   await getDb()
     .update(charges)
-    .set({ cargoValue: cargo, passengerValue: passenger, active })
+    .set({ kind, cargoValue: cargo, passengerValue: passenger, active })
     .where(eq(charges.code, 'manifest_fee'))
 }
 
@@ -175,7 +180,13 @@ describe('the manifest fee', () => {
   test('the government sees it read-only: a change is refused', async () => {
     const view = (await govtAdmin.call('GET', '/govt/charges')).body.data
     const fee = view.charges.find((c: { code: string }) => c.code === 'manifest_fee')
-    expect(fee).toMatchObject({ cargoValue: 1500, passengerValue: 1500, active: true })
+    // 2% of the trip cost by default (migration 0023)
+    expect(fee).toMatchObject({
+      kind: 'percent',
+      cargoValue: 200,
+      passengerValue: 200,
+      active: true
+    })
     const refused = await govtAdmin.call('PUT', `/govt/charges/${fee.id}`, {
       name: fee.name,
       nameAr: fee.nameAr,
@@ -195,11 +206,18 @@ describe('the manifest fee', () => {
     await govtAdmin.call('PUT', `/govt/charges/${vat.id}`, { ...vat, cargoValue: 1700 })
   })
 
+  test('by default it is 2% of the trip cost', async () => {
+    const trip = await billedTrip()
+    expect(feeLine(await linesOf(trip))).toBe(Math.round((await costOf(trip)) * 0.02))
+  })
+
   test('the platform admin changes it; new bills carry it, issued bills keep theirs', async () => {
+    await setFee(1500, 1500)
     const before = await billedTrip()
     expect(feeLine(await linesOf(before))).toBe(1500)
 
     const changed = await opsAdmin.call('PUT', '/ops/manifest-fee', {
+      kind: 'fixed',
       cargoValue: 2000,
       passengerValue: 1500
     })
@@ -210,6 +228,8 @@ describe('the manifest fee', () => {
       field: 'cargoValue',
       oldValue: '1500',
       newValue: '2000',
+      oldValueKind: 'fixed',
+      newValueKind: 'fixed',
       changedBy: 'Platform Admin',
       changedByKind: 'ops'
     })
@@ -230,21 +250,27 @@ describe('the manifest fee', () => {
     await setFee(2000, 1500)
     const before = (await opsAdmin.call('GET', '/ops/manifest-fee')).body.data.history.length
     const same = await opsAdmin.call('PUT', '/ops/manifest-fee', {
+      kind: 'fixed',
       cargoValue: 2000,
       passengerValue: 1500
     })
     expect(same.body.data.history).toHaveLength(before)
     for (const [input, error] of [
-      [{ cargoValue: -1, passengerValue: 1500 }, 'invalid_fee'],
-      [{ cargoValue: 1.5, passengerValue: 1500 }, 'invalid_fee'],
-      [{ cargoValue: 1_000_001, passengerValue: 1500 }, 'invalid_fee'],
-      [{ cargoValue: null, passengerValue: null }, 'invalid_charge'],
-      [{ cargoValue: '2000', passengerValue: 1500 }, 'invalid_request']
+      [{ kind: 'fixed', cargoValue: -1, passengerValue: 1500 }, 'invalid_fee'],
+      [{ kind: 'fixed', cargoValue: 1.5, passengerValue: 1500 }, 'invalid_fee'],
+      [{ kind: 'fixed', cargoValue: 1_000_001, passengerValue: 1500 }, 'invalid_fee'],
+      // A percentage is in basis points, up to 100%
+      [{ kind: 'percent', cargoValue: 10_001, passengerValue: 200 }, 'invalid_fee'],
+      [{ kind: 'fixed', cargoValue: null, passengerValue: null }, 'invalid_charge'],
+      [{ kind: 'fixed', cargoValue: '2000', passengerValue: 1500 }, 'invalid_request'],
+      [{ kind: 'flat', cargoValue: 2000, passengerValue: 1500 }, 'invalid_request'],
+      [{ cargoValue: 2000, passengerValue: 1500 }, 'invalid_request']
     ] as const) {
       expect((await opsAdmin.call('PUT', '/ops/manifest-fee', input)).body.error).toBe(error)
     }
     // "Not charged" on one kind of trip is allowed
     const passengersOnly = await opsAdmin.call('PUT', '/ops/manifest-fee', {
+      kind: 'fixed',
       cargoValue: null,
       passengerValue: 1500
     })
@@ -254,6 +280,7 @@ describe('the manifest fee', () => {
   test('saving switches it back on if the government had switched it off before', async () => {
     await setFee(null, 1500, false)
     const saved = await opsAdmin.call('PUT', '/ops/manifest-fee', {
+      kind: 'fixed',
       cargoValue: null,
       passengerValue: 1500
     })
@@ -264,6 +291,50 @@ describe('the manifest fee', () => {
       newValue: 'true',
       changedByKind: 'ops'
     })
+  })
+
+  test('changing the kind logs it with both values, each in its own kind', async () => {
+    await setFee(1500, 1500)
+    const changed = await opsAdmin.call('PUT', '/ops/manifest-fee', {
+      kind: 'percent',
+      cargoValue: 250,
+      passengerValue: 1500
+    })
+    expect(changed.status).toBe(200)
+    expect(changed.body.data.fee).toMatchObject({
+      kind: 'percent',
+      cargoValue: 250,
+      passengerValue: 1500
+    })
+    const latest = changed.body.data.history.slice(0, 3)
+    expect(latest).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: 'kind', oldValue: 'fixed', newValue: 'percent' }),
+        expect.objectContaining({
+          field: 'cargoValue',
+          oldValue: '1500',
+          newValue: '250',
+          oldValueKind: 'fixed',
+          newValueKind: 'percent'
+        }),
+        // Same number, but 1,500 SDG became 15%: logged too
+        expect.objectContaining({
+          field: 'passengerValue',
+          oldValue: '1500',
+          newValue: '1500',
+          oldValueKind: 'fixed',
+          newValueKind: 'percent'
+        })
+      ])
+    )
+    // A new bill carries 2.5% of its trip cost
+    const trip = await billedTrip()
+    expect(feeLine(await linesOf(trip))).toBe(Math.round((await costOf(trip)) * 0.025))
+    // The government's history reads each value in its kind
+    const govtView = (await govtAdmin.call('GET', '/govt/charges')).body.data
+    expect(govtView.history.find((h: { field: string }) => h.field === 'cargoValue')).toMatchObject(
+      { oldValueKind: 'fixed', newValueKind: 'percent', changedBy: null }
+    )
   })
 })
 

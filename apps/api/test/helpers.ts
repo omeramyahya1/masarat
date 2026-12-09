@@ -26,14 +26,14 @@ export async function resetData(): Promise<void> {
   // Back to the four built-in charges as seeded
   await getDb().execute(sql`delete from charges where not builtin`)
   await getDb().execute(sql`
-    update charges set active = true,
+    update charges set active = true, kind = d.kind,
       cargo_value = d.value, passenger_value = d.value, name = d.name, name_ar = d.name_ar
     from (values
-      ('vat', 1700, 'Value added tax', 'ضريبة القيمة المضافة'),
-      ('business_profit', 300, 'Business profit tax', 'ضريبة أرباح الأعمال'),
-      ('locality', 200, 'Locality tax', 'الضريبة المحلية'),
-      ('manifest_fee', 1500, 'Manifest fee', 'رسوم المنفيست')
-    ) as d(code, value, name, name_ar)
+      ('vat', 'percent', 1700, 'Value added tax', 'ضريبة القيمة المضافة'),
+      ('business_profit', 'percent', 300, 'Business profit tax', 'ضريبة أرباح الأعمال'),
+      ('locality', 'percent', 200, 'Locality tax', 'الضريبة المحلية'),
+      ('manifest_fee', 'percent', 200, 'Manifest fee', 'رسوم المنفيست')
+    ) as d(code, kind, value, name, name_ar)
     where charges.code = d.code
   `)
 }

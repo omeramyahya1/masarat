@@ -112,7 +112,7 @@ describe('company trip', () => {
     tripId = created.data.id
     expect(created.data.status).toBe('draft')
     expect(created.data.items).toHaveLength(1)
-    // 20 t of general cargo at 2000 SDG per km per ton, plus 22% in taxes and the 1500 SDG fee
+    // 20 t of general cargo at 2000 SDG per km per ton, plus 22% in taxes and the 2% fee
     expect(created.data.tripCost).toBe(created.data.distanceKm * 2000 * 20)
     expect(created.data.taxes.map((t) => t.code)).toEqual([
       'vat',
@@ -357,20 +357,21 @@ describe('taxes and fees', () => {
       'manifest_fee',
       port.code
     ])
-    expect(cargo.total).toBe(17_000 + 3_000 + 2_000 + 1_500 + 500)
+    expect(cargo.total).toBe(17_000 + 3_000 + 2_000 + 2_000 + 500)
     const passenger = calculateCharges(100_000, list, 'passenger')
-    // Percentages before fixed fees
+    // Percentages before fixed fees, each group in list order (the manifest fee is a percentage
+    // by default, listed before the custom ones)
     expect(passenger.lines.map((l) => l.name)).toEqual([
       'Value added tax',
       'Business profit tax',
       'Locality tax',
-      'Road levy',
-      'Manifest fee'
+      'Manifest fee',
+      'Road levy'
     ])
-    expect(passenger.total).toBe(17_000 + 3_000 + 2_000 + 2_500 + 1_500)
+    expect(passenger.total).toBe(17_000 + 3_000 + 2_000 + 2_000 + 2_500)
 
     await updateCharge(govtId, port.id, { ...asInput(port), active: false })
-    expect(calculateCharges(100_000, await listCharges(), 'cargo').total).toBe(23_500)
+    expect(calculateCharges(100_000, await listCharges(), 'cargo').total).toBe(24_000)
   })
 
   test('a bill keeps the lines it was issued with, whatever changes later', async () => {

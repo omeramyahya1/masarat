@@ -13,19 +13,26 @@ interface Loaded {
   type: string
 }
 
-// A trip's attachments, previewed in the page: PDFs in the browser's own viewer, images as they
-// are. Previous / next (and the arrow keys) go through the trip's documents without closing.
-// Files come from the API as blobs, so the API never has to allow being framed.
+// What the preview needs of a document: a trip's attachment, or a company's verification document
+type PreviewDocument = Pick<TripDocumentRecord, 'id' | 'fileName'> & { docType: string }
+
+// A trip's attachments (or a company's verification documents), previewed in the page: PDFs in the
+// browser's own viewer, images as they are. Previous / next (and the arrow keys) go through the
+// documents without closing. Files come from the API as blobs, so the API never has to allow being
+// framed.
 function DocumentPreview({
   documents,
   startIndex,
   load,
-  onClose
+  onClose,
+  // The title of a document: its trip document type by default
+  labelKey = (docType) => `documentTypes.${docType}`
 }: {
-  documents: readonly TripDocumentRecord[]
+  documents: readonly PreviewDocument[]
   startIndex: number
   load: (documentId: number) => Promise<FleetResult<DownloadedFile>>
   onClose: () => void
+  labelKey?: (docType: string) => string
 }): React.JSX.Element {
   const { t, i18n } = useTranslation()
   const titleId = useId()
@@ -81,7 +88,7 @@ function DocumentPreview({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 id={titleId} className="text-lg font-semibold">
-            {t(`documentTypes.${document.docType}`)}
+            {t(labelKey(document.docType))}
           </h2>
           <p className="truncate text-xs text-stone-500" dir="auto">
             {document.fileName}

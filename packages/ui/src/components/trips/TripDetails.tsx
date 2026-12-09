@@ -94,6 +94,17 @@ interface TripDetailsProps {
 
 const noop = (): void => undefined
 
+// Why a company can't generate a bill yet: its verification is pending, or was declined
+function NotApprovedNote({ status }: { status: string | undefined }): React.JSX.Element {
+  const { t } = useTranslation()
+  return (
+    <p className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-sm text-amber-900">
+      <CircleAlert size={16} className="mt-0.5 shrink-0" />
+      {t(status === 'declined' ? 'billing.notApproved.declined' : 'billing.notApproved.pending')}
+    </p>
+  )
+}
+
 function TripDetails({
   tripId,
   reference,
@@ -197,6 +208,8 @@ function TripDetails({
   }
 
   const { trip, payment, certificate, expiredBills } = details
+  // Only a company the government approved generates bills (its status, on the account)
+  const approved = readOnly || !company || company.status === 'approved'
   const passengerTrip = trip.category === 'passenger'
   const cityById = (id: number): TripReferenceData['cities'][number] | undefined =>
     reference.cities.find((c) => c.id === id)
@@ -614,11 +627,12 @@ function TripDetails({
                   </div>
                 </div>
               )}
+              {canBill && !approved && <NotApprovedNote status={company?.status} />}
               {canBill && (
                 <button
                   type="button"
                   className="btn btn-primary"
-                  disabled={pending !== null || missing.length > 0}
+                  disabled={pending !== null || missing.length > 0 || !approved}
                   onClick={() => run('generate')}
                 >
                   {spinner('generate')}
@@ -665,11 +679,12 @@ function TripDetails({
                   })}
                 </span>
               </div>
+              {canBill && !approved && <NotApprovedNote status={company?.status} />}
               {canBill && (
                 <button
                   type="button"
                   className="btn btn-primary"
-                  disabled={pending !== null}
+                  disabled={pending !== null || !approved}
                   onClick={() => run('generate')}
                 >
                   {spinner('generate')}

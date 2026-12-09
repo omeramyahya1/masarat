@@ -24,6 +24,7 @@ import { govtReportRoutes } from './routes/reports'
 import { opsRoutes } from './routes/ops'
 import { templateRoutes } from './routes/templates'
 import { tripRoutes } from './routes/trips'
+import { supportRoutes } from './routes/support'
 import { verifyRoutes } from './routes/verify'
 
 // Request bodies: JSON stays small; an attachment upload may carry one file of up to 20 MB
@@ -87,6 +88,7 @@ export const app = new Hono<AppEnv>()
   .route('/templates', templateRoutes)
   .route('/documents', documentRoutes)
   .route('/verify', verifyRoutes)
+  .route('/support', supportRoutes)
 
 // The API's description (OpenAPI 3.1), built from the routes' schemas; development only
 if (!config.production) {

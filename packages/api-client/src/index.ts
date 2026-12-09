@@ -60,6 +60,13 @@ import type { AnalyticsFilters, DashboardView, CompanyOption } from '@amd/shared
 import type { ExportInput, ExportJob, ExportRows } from '@amd/shared/exports'
 import type { SystemSettings } from '@amd/shared/settings'
 import type {
+  ResolveTicketInput,
+  SupportResult,
+  TicketInput,
+  TicketListQuery,
+  TicketRecord
+} from '@amd/shared/support'
+import type {
   ChargeInput,
   ChargesView,
   PricingCode,
@@ -257,6 +264,17 @@ export interface OpsAPI {
   statements: StatementsAPI
   // The developer's status page
   system: () => Promise<FleetResult<OpsSystem>>
+  // The developer: the companies' support tickets
+  tickets: (query: TicketListQuery) => Promise<SupportResult<Page<TicketRecord>>>
+  resolveTicket: (id: number, input: ResolveTicketInput) => Promise<SupportResult<TicketRecord>>
+}
+
+// A company member's support tickets, answered by AMD's developer
+export interface SupportAPI {
+  // Their own, newest first
+  list: () => Promise<SupportResult<TicketRecord[]>>
+  // 2 in 10 minutes, 5 open at most
+  send: (input: TicketInput) => Promise<SupportResult<TicketRecord>>
 }
 
 export interface StatementsAPI {
@@ -302,6 +320,7 @@ export interface AmdApi {
   documents: DocumentsAPI
   govt: GovtAPI
   ops: OpsAPI
+  support: SupportAPI
 }
 
 // api.amd.gov.sd in production; set per web app in its .env (VITE_API_URL)
@@ -520,7 +539,14 @@ const ops: OpsAPI = {
     cancel: (id) => request('DELETE', `/ops/statements/${id}`),
     file: (id) => file(`/ops/statements/${id}/file`)
   },
-  system: () => request('GET', '/ops/system')
+  system: () => request('GET', '/ops/system'),
+  tickets: (query) => request('GET', `/ops/tickets${queryString(query)}`),
+  resolveTicket: (id, input) => request('POST', `/ops/tickets/${id}/resolve`, input)
+}
+
+const support: SupportAPI = {
+  list: () => request('GET', '/support/tickets'),
+  send: (input) => request('POST', '/support/tickets', input)
 }
 
 const config: ConfigAPI = {
@@ -542,5 +568,6 @@ export const api: AmdApi = {
   billing,
   documents,
   govt,
-  ops
+  ops,
+  support
 }

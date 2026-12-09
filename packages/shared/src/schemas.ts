@@ -32,6 +32,15 @@ import {
   type StatementLabelKey
 } from './ops'
 import { PAGE_SIZES, DEFAULT_PAGE_SIZE } from './paging'
+import {
+  MAX_TICKET_MESSAGE,
+  MAX_TICKET_RESOLUTION,
+  MAX_TICKET_SUBJECT,
+  TICKET_STATUSES,
+  type ResolveTicketInput,
+  type TicketInput,
+  type TicketListQuery
+} from './support'
 import { COMPANY_PERMISSIONS, ROLE_SCOPES } from './permissions'
 import {
   REPORT_REASONS,
@@ -367,6 +376,28 @@ export const cancelTripSchema = shape<CancelTripInput>()(
     reason: z.enum(REPORT_REASONS),
     note: reviewNote,
     companyNote: reviewNote.optional()
+  })
+)
+
+// --- Support tickets (support.ts) -----------------------------------------------------------------
+
+export const ticketSchema = shape<TicketInput>()(
+  z.object({
+    subject: text(MAX_TICKET_SUBJECT),
+    phone: text(40).nullable(),
+    message: text(MAX_TICKET_MESSAGE)
+  })
+)
+
+export const resolveTicketSchema = shape<ResolveTicketInput>()(
+  z.object({ note: text(MAX_TICKET_RESOLUTION) })
+)
+
+export const ticketListQuerySchema = shape<TicketListQuery>()(
+  z.object({
+    status: optionalQuery(z.enum(TICKET_STATUSES)),
+    page: optionalQuery(queryInt),
+    pageSize: optionalQuery(queryInt)
   })
 )
 

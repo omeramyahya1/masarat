@@ -12,13 +12,16 @@ export const PORTAL_URLS: Record<UserKind, string> = {
   ops: trim(import.meta.env.VITE_OPS_URL ?? 'http://localhost:5176')
 }
 
-// The page to return to after logging in: `next` only when it's on the user's own portal, so a
-// crafted link can't send someone to another site (open redirect)
+// The page to return to after logging in: `next` only when it's on the user's own portal, or a
+// manifest's verify page on this site (a checkpoint officer signs in from it), so a crafted link
+// can't send someone to another site (open redirect)
 export function destinationFor(kind: UserKind, next: string | null): string {
   if (next) {
     try {
       const url = new URL(next)
       if (url.origin === new URL(PORTAL_URLS[kind]).origin) return url.href
+      if (url.origin === new URL(SITE_URL).origin && /^\/verify\/[0-9a-f]{32}$/.test(url.pathname))
+        return url.href
     } catch {
       // Not a URL: go to the portal's home
     }

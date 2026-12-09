@@ -176,6 +176,13 @@
       "when": 1796814750980,
       "tag": "0024_pricing_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796815190712,
+      "tag": "0025_bill_expiry",
+      "breakpoints": true
     }
   ]
 }

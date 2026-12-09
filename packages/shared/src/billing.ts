@@ -16,6 +16,9 @@ export interface PaymentRecord {
   paymentRef: string | null
   paidAt: number | null
   createdAt: number
+  // E-Sali clears an unpaid bill ID at midnight: the next midnight (Sudan time) after it was
+  // issued. Unpaid by then, it's `expired`, and the trip can be billed again.
+  expiresAt: number
 }
 
 // The documents issued once a bill is paid: the electronic payment receipt and the authorized
@@ -40,7 +43,11 @@ export interface TripDetails {
   company: { id: number; name: string }
   bookedBy: { fullName: string; phone: string } | null
   vehicleCapacity: number
+  // The trip's current bill: the latest one (pending, paid, cancelled, or expired until a new one
+  // is generated)
   payment: PaymentRecord | null
+  // Its earlier bills that expired unpaid, newest first
+  expiredBills: PaymentRecord[]
   certificate: CertificateRecord | null
   // Older than the live window: moved to the archive, read-only
   archived: boolean

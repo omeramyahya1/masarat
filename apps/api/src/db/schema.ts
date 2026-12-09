@@ -651,14 +651,16 @@ function defineTripTables(table: PgTableFn, id: typeof liveId) {
     (t) => [uniqueIndex('manifest_charges_manifest_code_idx').on(t.manifestId, t.code)]
   )
 
-  // One bill per manifest for the MVP. Amounts are whole SDG.
+  // A manifest's E-Sali bills. Amounts are whole SDG. E-Sali clears unpaid bill IDs at midnight,
+  // so a bill expires then (expires_at, services/billExpiry.ts) and the trip can be billed again:
+  // a trip has at most one bill that isn't expired (pending, paid or cancelled), and any number of
+  // expired ones, kept as its history.
   const payments = table(
     'payments',
     {
       id: id(),
       manifestId: integer('manifest_id')
         .notNull()
-        .unique()
         .references(() => manifests.id, { onDelete: 'restrict' }),
       billId: text('bill_id').notNull().unique(),
       amount: integer('amount').notNull(),
@@ -667,9 +669,21 @@ function defineTripTables(table: PgTableFn, id: typeof liveId) {
       bank: text('bank'),
       paymentRef: text('payment_ref').unique(),
       paidAt: timestamp('paid_at', { withTimezone: true }),
+      // The next midnight (Sudan time) after it was issued, when E-Sali clears it if it's unpaid
+      expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
       ...timestamps
     },
     (t) => [
+      // One current bill per trip; expired ones are its history
+      uniqueIndex('payments_manifest_current_idx')
+        .on(t.manifestId)
+        .where(sql`${t.status} <> 'expired'`),
+      // A trip's bills, newest first
+      index('payments_manifest_created_idx').on(t.manifestId, t.createdAt),
+      // Unpaid bills past their midnight (the expiry job)
+      index('payments_pending_expiry_idx')
+        .on(t.expiresAt)
+        .where(sql`${t.status} = 'pending'`),
       // Paid in a period (the dashboard, exports) and pending bills
       index('payments_status_paid_at_idx').on(t.status, t.paidAt),
       // Billed in a period (collection rate, exports)

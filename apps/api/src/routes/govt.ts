@@ -45,6 +45,8 @@ import { download, exportId } from '../http/exports'
 import { requireKind, requirePermission, requireUser } from '../http/middleware'
 import { body, doc, query } from '../http/validate'
 import { sendTrip } from './reports'
+import { rateLimit } from '../http/rateLimit'
+import { checkpointView, tripIdByNumber, tripIdByToken } from '../services/checkpoint'
 
 const G = 'Government'
 
@@ -132,6 +134,24 @@ export const govtRoutes = new Hono<AppEnv>()
       const id = idParam(c)
       return await sendFile(c, id === null ? undefined : await findOwnedDocumentFile(null, id))
     }
+  )
+  // A checkpoint officer opens a manifest online, from its QR code or its number
+  // (services/checkpoint.ts); rate-limited like the public verify page
+  .get(
+    '/checkpoint/token/:token',
+    doc(G, 'A manifest online, by its QR code'),
+    requirePermission('govt.checkpoint'),
+    rateLimit('checkpoint', () => config.verifyRateLimit, 60 * 1000),
+    async (c) =>
+      send(c, await checkpointView(await tripIdByToken(c.req.param('token')), c.get('user')!.id))
+  )
+  .get(
+    '/checkpoint/number/:number',
+    doc(G, 'A manifest online, by its MNF-, PSG- or MSR- number'),
+    requirePermission('govt.checkpoint'),
+    rateLimit('checkpoint', () => config.verifyRateLimit, 60 * 1000),
+    async (c) =>
+      send(c, await checkpointView(await tripIdByNumber(c.req.param('number')), c.get('user')!.id))
   )
   // A supervisor cancels a trip whose bill isn't paid yet (services/reviews.ts)
   .post(

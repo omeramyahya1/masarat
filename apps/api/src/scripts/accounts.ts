@@ -242,6 +242,7 @@ const HISTORY_HEIR: Record<string, string> = {
   govt_admin: 'ministry.demo',
   govt_supervisor: 'ministry.supervisor',
   govt_agent: 'ministry.supervisor',
+  govt_officer: 'ministry.supervisor',
   ops_admin: 'amd.admin',
   ops_dev: 'amd.dev'
 }

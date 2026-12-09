@@ -202,6 +202,12 @@ export interface CompanyReviewsAPI {
 export interface GovtAPI {
   users: MembersAPI
   companyReviews: CompanyReviewsAPI
+  // A checkpoint officer: a manifest online (receipt and full manifest), by its QR code's token or
+  // its MNF-, PSG- or MSR- number
+  checkpoint: {
+    byToken: (token: string) => Promise<FleetResult<TripDetails>>
+    byNumber: (number: string) => Promise<FleetResult<TripDetails>>
+  }
   getReferenceData: () => Promise<FleetResult<TripReferenceData>>
   dashboard: (filters: AnalyticsFilters, view: DashboardView) => Promise<FleetResult<DashboardData>>
   // The dashboard in two parts the portal adds together (mergeDashboard): whole past days from the
@@ -528,6 +534,11 @@ const company: CompanyAPI = {
 
 const govt: GovtAPI = {
   users: membersAt('/govt/users'),
+  checkpoint: {
+    byToken: (token) => request('GET', `/govt/checkpoint/token/${encodeURIComponent(token)}`),
+    byNumber: (number) =>
+      request('GET', `/govt/checkpoint/number/${encodeURIComponent(number.trim())}`)
+  },
   companyReviews: {
     list: (query) => request('GET', `/govt/company-reviews${queryString(query)}`),
     get: (id) => request('GET', `/govt/company-reviews/${id}`),

@@ -24,6 +24,7 @@ import RolesPanel from './company/RolesPanel'
 import TemplatesPanel from './company/TemplatesPanel'
 import DriversPanel from './fleet/DriversPanel'
 import VehiclesPanel from './fleet/VehiclesPanel'
+import CompanyStatusNotices from './owner/CompanyStatusNotices'
 import ProfilePanel from './owner/ProfilePanel'
 import SupportPanel from './support/SupportPanel'
 import TripsPanel from './trips/TripsPanel'
@@ -77,17 +78,31 @@ function OwnerWorkspace({
   const can = useCan()
   const sections = SECTIONS.filter((s) => s.needs === null || can(s.needs))
   const [section, setSection] = useState<Section>(sections[0].id)
+  // Profile opened at its Verification card, with the form to send the documents again
+  const [verificationOpen, setVerificationOpen] = useState(false)
+  const openVerification = (): void => {
+    setVerificationOpen(true)
+    setSection('profile')
+  }
   // Cached and shared with the sections (lib/queries.ts); a branch saved in Branches refreshes them
   const cities = useReference().data?.cities ?? []
   const branches = useBranches().data ?? []
 
   return (
     <div className="flex flex-1 flex-col">
+      <CompanyStatusNotices
+        user={user}
+        onUserChange={onUserChange}
+        onOpenVerification={openVerification}
+      />
       <SectionNav
         label={t('owner.sections')}
         sections={sections.map(({ id }) => ({ id, label: t(`owner.${id}`), icon: ICONS[id] }))}
         value={section}
-        onChange={setSection}
+        onChange={(next) => {
+          setVerificationOpen(false)
+          setSection(next)
+        }}
       />
 
       {/* A section that fails to draw shows an error in its place; another section starts afresh */}
@@ -108,7 +123,12 @@ function OwnerWorkspace({
           ) : section === 'support' ? (
             <SupportPanel />
           ) : section === 'profile' ? (
-            <ProfilePanel user={user} onUserChange={onUserChange} />
+            <ProfilePanel
+              key={verificationOpen ? 'verification' : 'profile'}
+              user={user}
+              onUserChange={onUserChange}
+              verificationOpen={verificationOpen}
+            />
           ) : (
             <TripsPanel
               onGoToVehicles={() => setSection('vehicles')}

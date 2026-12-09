@@ -17,11 +17,13 @@ const RUN_BUDGET_MS = 4 * 60 * 1000
 export interface ExpiryRun {
   paid: number
   expired: number
+  // Bills that couldn't be settled this time (logged; tried again next run)
+  failed: number
 }
 
 export async function expireDueBills(now = new Date()): Promise<ExpiryRun> {
   const started = Date.now()
-  const run: ExpiryRun = { paid: 0, expired: 0 }
+  const run: ExpiryRun = { paid: 0, expired: 0, failed: 0 }
   let afterId = 0
   for (;;) {
     // The pending bills past their midnight, through their partial index, in id order so a bill
@@ -44,10 +46,17 @@ export async function expireDueBills(now = new Date()): Promise<ExpiryRun> {
       .orderBy(asc(payments.id))
       .limit(billExpiryLimits.batch)
     for (const { payment, trip } of due) {
-      const outcome = await settleBill(trip, payment, now)
-      if (outcome === 'paid') run.paid++
-      else if (outcome === 'expired') run.expired++
       afterId = payment.id + 1
+      // One bill E-Sali (or the database) fails on doesn't hold up the others: it's logged, and
+      // the next run tries it again
+      try {
+        const outcome = await settleBill(trip, payment, now)
+        if (outcome === 'paid') run.paid++
+        else if (outcome === 'expired') run.expired++
+      } catch (err) {
+        run.failed++
+        log.error('Settling an unpaid bill failed', err, { paymentId: payment.id })
+      }
     }
     if (due.length < billExpiryLimits.batch) break
     if (Date.now() - started > RUN_BUDGET_MS) {
@@ -55,6 +64,6 @@ export async function expireDueBills(now = new Date()): Promise<ExpiryRun> {
       break
     }
   }
-  if (run.paid + run.expired > 0) log.info('Unpaid bills settled after midnight', run)
+  if (run.paid + run.expired + run.failed > 0) log.info('Unpaid bills settled after midnight', run)
   return run
 }

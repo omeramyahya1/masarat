@@ -362,8 +362,8 @@ export async function settleBill(
   if (payment.status !== 'pending') return 'pending'
   const bill = await esali.getBillStatus(payment.billId)
   if (bill?.status === 'paid') {
-    await recordPaidBill(trip, payment.id, bill)
-    return 'paid'
+    // Nothing recorded (another refresh did it, or the trip was cancelled meanwhile): not counted
+    return (await recordPaidBill(trip, payment.id, bill)) ? 'paid' : 'pending'
   }
   if (bill?.status === 'expired' || payment.expiresAt.getTime() <= now.getTime()) {
     await expireBill(payment)

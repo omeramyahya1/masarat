@@ -569,7 +569,9 @@ billed AS (
   FROM (
     SELECT m.*, to_char(m.created_at, 'YYYYMM') || '0' || to_char(m.created_at, 'DD') || lpad(m.id::text, 13, '0') AS bill_id,
            m.created_at + interval '10 minutes' AS billed_at,
-           m.created_at + make_interval(mins => (20 + m.id % 200)::int) AS paid_at,
+           -- Paid before the bill's midnight (a bill paid later would have expired)
+           least(m.created_at + make_interval(mins => (20 + m.id % 200)::int),
+                 date_trunc('day', m.created_at + interval '10 minutes') + interval '1 day' - interval '1 minute') AS paid_at,
            -- E-Sali clears an unpaid bill at the midnight after it's issued (the session is on
            -- Sudan time)
            date_trunc('day', m.created_at + interval '10 minutes') + interval '1 day' AS expires_at

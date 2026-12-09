@@ -1341,8 +1341,11 @@ export async function ensureDemoData(): Promise<void> {
       await seedCompanies()
     }
     if (await isSummaryStale()) await rebuildDailyRevenue()
-    // A database seeded before company approvals existed gets its pending company too
-    await createPendingDemoCompany()
+    // A database seeded before company approvals existed gets its pending company too. It's an
+    // extra for the demo: a failure (the object store unreachable) is logged, not fatal
+    await createPendingDemoCompany().catch((err) =>
+      log.error('Seeding the demo company awaiting approval failed', err)
+    )
     await createGovtAccounts()
   })
 }

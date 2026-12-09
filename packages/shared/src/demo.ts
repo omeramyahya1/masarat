@@ -143,6 +143,10 @@ export const DEMO_GOVT_ACCOUNTS: readonly (DemoAccount & { role: GovtRoleKey })[
   {
     ...member('ministry.agent', 'govt2026', 'Revenue Analyst', '+249912301009'),
     role: 'govt_agent'
+  },
+  {
+    ...member('ministry.officer', 'govt2026', 'Checkpoint Officer', '+249912301007'),
+    role: 'govt_officer'
   }
 ]
 

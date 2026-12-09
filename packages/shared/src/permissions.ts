@@ -46,7 +46,10 @@ export const GOVT_PERMISSIONS = [
   // The Activity section: the latest trips and bills of every company, without revenue figures
   'govt.activity',
   // Company approvals: a new company's (or a changed TIN's) documents, approved or declined
-  'govt.companies.review'
+  'govt.companies.review',
+  // At a checkpoint: a manifest's receipt and full manifest online (driver, cargo or passengers),
+  // opened from its QR code or its number
+  'govt.checkpoint'
 ] as const
 export type GovtPermission = (typeof GOVT_PERMISSIONS)[number]
 
@@ -129,14 +132,20 @@ export const BUILTIN_ROLE_KEYS = [
   'govt_admin',
   'govt_supervisor',
   'govt_agent',
+  'govt_officer',
   'ops_admin',
   'ops_dev'
 ] as const
 export type BuiltinRoleKey = (typeof BUILTIN_ROLE_KEYS)[number]
 
 export const COMPANY_ROLE_KEYS = ['company_admin', 'clerk', 'accountant'] as const
-// Highest first: the admin, the supervisor (reviews reports), the agent
-export const GOVT_ROLE_KEYS = ['govt_admin', 'govt_supervisor', 'govt_agent'] as const
+// Highest first: the admin, the supervisor (reviews reports), the agent, the checkpoint officer
+export const GOVT_ROLE_KEYS = [
+  'govt_admin',
+  'govt_supervisor',
+  'govt_agent',
+  'govt_officer'
+] as const
 export type GovtRoleKey = (typeof GOVT_ROLE_KEYS)[number]
 // The platform's two accounts, one of each (migration 0020): the platform admin and the developer
 export const OPS_ROLE_KEYS = ['ops_admin', 'ops_dev'] as const
@@ -158,6 +167,7 @@ export const LOCKED_ROLE_KEYS: readonly BuiltinRoleKey[] = [
   'govt_admin',
   'govt_supervisor',
   'govt_agent',
+  'govt_officer',
   'ops_admin',
   'ops_dev'
 ]
@@ -199,6 +209,9 @@ export const BUILTIN_ROLES: Record<
     scope: 'company',
     permissions: ['govt.search', 'govt.activity', 'govt.reports.create']
   },
+  // At a checkpoint: opens a manifest online from its QR code (signed in) or its number, nothing
+  // else
+  govt_officer: { kind: 'govt', scope: 'company', permissions: ['govt.checkpoint'] },
   // The platform admin: AMD's business figures, the manifest fee and the settlement statement
   ops_admin: {
     kind: 'ops',

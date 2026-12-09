@@ -38,6 +38,7 @@ import {
   TRIP_CATEGORIES
 } from '@amd/shared/tax'
 import { ID_TYPES } from '@amd/shared/passengers'
+import { TICKET_STATUSES } from '@amd/shared/support'
 import { DECISION_ACTIONS, REPORT_REASONS, REPORT_STATUSES } from '@amd/shared/reviews'
 import { BUILTIN_ROLE_KEYS, PERMISSIONS, ROLE_SCOPES, USER_KINDS } from '@amd/shared/permissions'
 
@@ -314,6 +315,36 @@ export const pricingRates = pgTable(
     check('pricing_rates_code_check', sql`${t.code} IN (${inList(PRICING_CODES)})`),
     check('pricing_rates_unit_check', sql`${t.unit} IN (${inList(RATE_UNITS)})`),
     check('pricing_rates_rate_check', sql`${t.ratePerKm} >= 0 AND ${t.perQuantity} > 0`)
+  ]
+)
+
+// Support tickets from company members (services/support.ts), resolved by AMD's developer. The
+// sender's username is kept as it was, so a renamed account's ticket still says who wrote it.
+export const supportTickets = pgTable(
+  'support_tickets',
+  {
+    id,
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    companyId: integer('company_id').references(() => companies.id, { onDelete: 'restrict' }),
+    username: text('username').notNull(),
+    subject: text('subject').notNull(),
+    phone: text('phone'),
+    message: text('message').notNull(),
+    status: text('status', { enum: TICKET_STATUSES }).notNull().default('open'),
+    resolvedBy: integer('resolved_by').references(() => users.id, { onDelete: 'restrict' }),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    resolutionNote: text('resolution_note'),
+    ...timestamps
+  },
+  (t) => [
+    // An account's tickets, newest first, and its recent ones (the rate limit)
+    index('support_tickets_user_created_idx').on(t.userId, t.createdAt),
+    // The developer's list by status
+    index('support_tickets_status_created_idx').on(t.status, t.createdAt),
+    check('support_tickets_status_check', sql`${t.status} IN (${inList(TICKET_STATUSES)})`),
+    check('support_tickets_resolved_check', sql`(${t.status} = 'open') = (${t.resolvedAt} IS NULL)`)
   ]
 )
 

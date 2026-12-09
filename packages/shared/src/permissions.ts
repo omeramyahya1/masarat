@@ -57,7 +57,9 @@ export const OPS_PERMISSIONS = [
   // The monthly statement of AMD's fees, for settling with the Ministry of Finance
   'ops.statements',
   // The system's technical health: sessions, the database, Redis, jobs
-  'ops.system'
+  'ops.system',
+  // The companies' support tickets: read and resolve them
+  'ops.support'
 ] as const
 export type OpsPermission = (typeof OPS_PERMISSIONS)[number]
 
@@ -195,8 +197,8 @@ export const BUILTIN_ROLES: Record<
     scope: 'company',
     permissions: ['ops.business', 'ops.fee', 'ops.statements']
   },
-  // The developer: the system's technical health only, no business figures
-  ops_dev: { kind: 'ops', scope: 'company', permissions: ['ops.system'] }
+  // The developer: the system's technical health and the support tickets, no business figures
+  ops_dev: { kind: 'ops', scope: 'company', permissions: ['ops.system', 'ops.support'] }
 }
 
 export const isBuiltinRoleKey = (value: unknown): value is BuiltinRoleKey =>

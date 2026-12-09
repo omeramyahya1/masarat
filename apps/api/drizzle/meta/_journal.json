@@ -183,6 +183,13 @@
       "when": 1796815190712,
       "tag": "0025_bill_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796816175904,
+      "tag": "0026_support_tickets",
+      "breakpoints": true
     }
   ]
 }

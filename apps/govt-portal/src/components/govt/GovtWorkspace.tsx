@@ -6,6 +6,7 @@ import {
   Flag,
   LayoutDashboard,
   Percent,
+  ScanLine,
   Search,
   SlidersHorizontal,
   UsersRound
@@ -26,18 +27,22 @@ import ReportsPanel from './ReportsPanel'
 import SettingsPanel from './SettingsPanel'
 import TaxSettings from './TaxSettings'
 import CompanyApprovals from './CompanyApprovals'
+import CheckpointPanel from './CheckpointPanel'
 import PricingRates from './PricingRates'
 import { api } from '@amd/api-client'
 
-type Section = 'overview' | 'reports' | 'approvals' | 'activity' | 'taxes' | 'settings' | 'users'
+type Section =
+  'overview' | 'reports' | 'approvals' | 'activity' | 'checkpoint' | 'taxes' | 'settings' | 'users'
 
 // Each section, and what the user's role needs to see it. The first one the user has is their
-// home: the admin's overview, the supervisor's reports, the agent's activity.
+// home: the admin's overview, the supervisor's reports, the agent's activity, the checkpoint
+// officer's checkpoint.
 const SECTIONS: { id: Section; needs: Permission; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', needs: 'govt.dashboard', icon: LayoutDashboard },
   { id: 'reports', needs: 'govt.reports.review', icon: Flag },
   { id: 'approvals', needs: 'govt.companies.review', icon: BadgeCheck },
   { id: 'activity', needs: 'govt.activity', icon: Activity },
+  { id: 'checkpoint', needs: 'govt.checkpoint', icon: ScanLine },
   { id: 'taxes', needs: 'govt.charges', icon: Percent },
   { id: 'settings', needs: 'govt.settings', icon: SlidersHorizontal },
   { id: 'users', needs: 'govt.users', icon: UsersRound }
@@ -48,6 +53,7 @@ const SECTION_LABELS: Record<Section, string> = {
   reports: 'review.section.tab',
   approvals: 'approvals.tab',
   activity: 'govt.activity.tab',
+  checkpoint: 'checkpoint.tab',
   taxes: 'govt.taxes.tab',
   settings: 'govt.settings.tab',
   users: 'members.tab'
@@ -138,6 +144,8 @@ function GovtWorkspace(): React.JSX.Element {
               <ReportsPanel cities={reference?.cities ?? []} onOpenTrip={setOpenTrip} />
             ) : section === 'activity' ? (
               <ActivityPanel cities={reference?.cities ?? []} onOpenTrip={setOpenTrip} />
+            ) : section === 'checkpoint' ? (
+              <CheckpointPanel />
             ) : section === 'approvals' ? (
               <CompanyApprovals />
             ) : section === 'taxes' ? (

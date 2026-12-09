@@ -41,16 +41,7 @@ The Electron demo showed both panels in one window with a toggle. The web apps d
 - **Sign-up creates a transport company** (`signUp` in `services/auth.ts`, `createCompany` in `services/companies.ts`): a **multipart** form (`POST /auth/signup`, two files of up to 20 MB each, `VERIFICATION_LIMIT` in `app.ts`) with the company (name and **TIN required**, address optional), the applicant's **ID** (national ID or passport, `normalizeIdNumber`) and two documents (the ID and the certificate of tax registration), its three built-in roles, and the person signing up as its **company admin**. The company starts **pending** (see _Company verification_). Government accounts are never self-made.
 - **Accounts are managed by admins** (`services/members.ts`, one set of rules for both sides; UI `packages/ui/src/components/members/TeamPanel.tsx`): a company admin in Company portal → _Team_ (`/members`), a government admin in Government portal → _Users_ (`/govt/users`). Create (a 12-character temporary password shown once, a role and, for a branch role, the branch), disable / enable, reset password, change role / branch. An admin can't change their own account there, and each side always keeps one active admin (`last_admin`; the admins' rows are locked, so two admins demoting each other at once can't both succeed). Accounts with a temporary password (`must_change_password`) can only call `/auth/me`, `/auth/change-password` and `/auth/logout` until they pick their own. One person belongs to one company.
 - **There is exactly one government admin** (migration 0010's unique index `users_one_govt_admin_idx`; `admin_exists`). It comes from the server: `bun run --filter @amd/api user:create` (interactive, `scripts/createUser.ts`; or with `--role govt_admin --username … --phone … --name "…"`, or the older `user:create-admin <username> <phone> "<full name>"`) prints its temporary password. The logic is in `scripts/accounts.ts` and `scripts/singleAccount.ts`.
-  - With `APP_ENV=production` the command only creates the admin when there is none; replacing it means taking the role from the current admin by hand first, as the owner role (their history stays):
-    ```sql
-    BEGIN;
-    UPDATE users SET role_id = (SELECT id FROM roles WHERE company_id IS NULL AND key = 'govt_agent'),
-                     disabled_at = now()
-    WHERE role_id = (SELECT id FROM roles WHERE company_id IS NULL AND key = 'govt_admin');
-    DELETE FROM sessions WHERE user_id NOT IN (SELECT id FROM users WHERE disabled_at IS NULL);
-    COMMIT;
-    ```
-    The replacement needs a username and phone no other account has (the old holder keeps theirs): check both before committing. If the command then fails, fix its input and run it again; the role stays empty meanwhile.
+  - With `APP_ENV=production` the command only creates the admin when there is none. **Replacing it is `user:replace`** (`scripts/replaceUser.ts`, `replaceHolder` in `scripts/accounts.ts`; interactive, or `--role govt_admin --username … --phone … --name "…" --approved-by "…" --yes`): in one transaction the current admin is disabled, moved to the agent's role (their history stays) and signed out, and the new admin is created with a temporary password. Replacing the government admin is the Taxation Authority's decision: the command asks for their approval (who, and a reference) and logs it with the replacement. The new username and phone must be free (the old holder keeps theirs).
   - In development it **only updates**: `user:create` lists the existing government and platform accounts (the trial ones first) to pick from with the arrow keys, then asks the username, phone and full name, each prefilled (Enter keeps it); the account gets a new temporary password, is enabled again and signed out (`updateAccount`). It never creates one there: a development database gets its accounts from the demo data, or `accounts:restore-trial`.
   - **`user:reset-password`** (`scripts/resetPassword.ts`, `resetPassword`) is the safety net when the government admin or a platform operator is locked out: pick the role and confirm (or `--role … --yes`), and the holder gets a new temporary password and is signed out everywhere, in production too. A disabled holder is refused. The reset is logged.
   - **`accounts:restore-trial`** (`scripts/restoreTrialAccounts.ts`, `restoreTrialAccounts`; development with `DEMO_MODE=true` only, and it asks first): the government and platform accounts become exactly the trial ones, with their roles, names, phones and passwords, enabled. Every other government or platform account is removed, its reports, decisions and tax changes moved to the trial account of the same rank (`HISTORY_HEIR`), in one transaction.
@@ -279,18 +270,7 @@ AMD's own side (`ops.amd.gov.sd`), apart from the government: business figures, 
   - **platform admin** (`ops_admin`: `ops.business`, `ops.fee`, `ops.statements`): the only one who changes the manifest fee. Opens in Arabic.
   - **developer** (`ops_dev`: `ops.system`, `ops.support`): the technical side and the support tickets, no business figures. Opens in English (`ROLE_DEFAULT_LANGUAGE`).
 - **Made from the server's shell**, like the government admin: `bun run --filter @amd/api user:create` (pick _Platform admin_ or _Developer_; or `--role ops_admin|ops_dev …`, or the older `ops:create-user <admin|dev> <username> <phone> "<full name>"`) prints a temporary password. Production only creates a role's account when nobody holds it; development only updates an existing one. `user:reset-password` resets either one's password.
-- **Replacing an ops account in production** is a manual step, as the owner role, then `ops:create-user` again. The holder can't be deleted (the fee's change log points to it) nor moved to the other ops role (one account each), so it's disabled and moved to a government role, which gives an `ops` account no permissions:
-  ```sql
-  BEGIN;
-  -- The current holder keeps their row (the fee's change log points to it), disabled and moved
-  -- off the role. An ops account keeps only ops permissions, so a government role gives it none.
-  UPDATE users SET role_id = (SELECT id FROM roles WHERE company_id IS NULL AND key = 'govt_agent'),
-                   disabled_at = now()
-  WHERE role_id = (SELECT id FROM roles WHERE company_id IS NULL AND key = 'ops_admin');  -- or 'ops_dev'
-  DELETE FROM sessions WHERE user_id NOT IN (SELECT id FROM users WHERE disabled_at IS NULL);
-  COMMIT;
-  ```
-  The replacement needs a username and phone no other account has (the old holder keeps theirs): check both before committing. If the command then fails, fix its input and run it again; the role stays empty meanwhile.
+- **Replacing an ops account** is `user:replace` (pick _Platform admin_ or _Developer_, or `--role ops_admin|ops_dev … --yes`), in production too. The holder can't be deleted (the fee's change log points to it) nor moved to the other ops role (one account each), so it's disabled and moved to a government role, which gives an `ops` account no permissions; the new holder gets a temporary password, in the same transaction.
 - They log in on amd.gov.sd like everyone (`PORTAL_URLS.ops`). The government's _Users_ never offers or lists them: the government's roles are its fixed keys (`sideRoles` in `services/members.ts`), not every role without a company. `accountOf` keeps only the permissions of the account's own kind (`KIND_PERMISSIONS`).
 - Routes: `routes/ops.ts`, under `/ops` (`requireKind('ops')` and the permission per route).
 - **The portal** (`apps/ops-portal/src/components/ops/OpsWorkspace.tsx`), one section per permission:
@@ -376,6 +356,7 @@ All from the repo root:
 - `bun run --filter @amd/api worker:exports`: the export worker (its own process in production; `bun run dev` starts it)
 - `bun run --filter @amd/api user:create`: production creates the government admin, the platform admin or the developer (one of each); development updates an existing government or platform account. Interactive, or with flags (see `scripts/createUser.ts`). The older `user:create-admin <username> <phone> "<full name>"` and `ops:create-user <admin|dev> …` still work.
 - `bun run --filter @amd/api user:reset-password`: a new temporary password for the government admin or a platform operator (production too)
+- `bun run --filter @amd/api user:replace`: someone else takes the government admin's or a platform operator's role (production too; the government admin's needs the Taxation Authority's approval, `--approved-by`)
 - `bun run --filter @amd/api accounts:restore-trial`: development only, puts the government and platform accounts back to the trial ones
 - `bun run dev:demo`: the desktop demo (builds the web apps, then runs Electron). `bun run --filter amd-mvp build:desktop` builds it, and `build:linux` / `build:win` package it.
 - `bun run typecheck`, `bun run test` (API), `bun run e2e` (end to end, its own stack), `bun run build` (the three web apps), `bun run lint`, `bun run format`

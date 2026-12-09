@@ -19,8 +19,8 @@ The full plan, with the restore procedures and the roles, is in
 
 ## Setting it up
 
-1. Install pgBackRest (2.55 or later for `repo-sftp`) on the database server and the drill
-   machine. Copy `pgbackrest.conf` to `/etc/pgbackrest/pgbackrest.conf`, with the real paths,
+1. Install a current pgBackRest (one with SFTP repositories, for `repo2`) on the database server
+   and the drill machine. Copy `pgbackrest.conf` to `/etc/pgbackrest/pgbackrest.conf`, with the real paths,
    hosts and the cipher passphrases from the secret store.
 2. Apply `postgresql.auto.conf.sample` (`ALTER SYSTEM …`), then restart Postgres.
 3. As `postgres`: `pgbackrest --stanza=amd stanza-create`, then `pgbackrest --stanza=amd check`.

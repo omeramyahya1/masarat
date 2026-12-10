@@ -1,6 +1,6 @@
 {
   "name": "amd-mvp",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "AMD demo: the current web system (site, Company portal, Government portal and API) in one Electron app, on an embedded Postgres",
   "main": "./out/main/index.js",
   "type": "module",
